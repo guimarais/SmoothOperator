@@ -27,11 +27,14 @@
 
 ## 3. Prove that one purchase matters
 
-- [ ] 3.1 Implement fuel purchases and track stock. Reconcile cash and fuel separately, then show fuel consumed and shift profit.
-- [ ] 3.1a Cap sales at demand each interval. Check bonus qualification at and immediately below 90% accepted energy. Test a trip after partial sales and update the estimated shifts of fuel remaining after a batch purchase.
-- [ ] 3.2 Offer the switchable turbine follower and fuel efficiency upgrade after the first profitable shift. Show price and benefit for each. Check manual override and the player’s ability to afford either option.
-- [ ] 3.3 Repeat the same shift with the same inputs before and after purchase. Record delivered energy, fuel expense and profit. Verify the advertised benefit and charge the purchase only once.
+- [x] 3.1 Implement fuel purchases and track stock. Reconcile cash and fuel separately, then show fuel consumed and shift profit.
+- [x] 3.1a Cap sales at demand each interval. Check bonus qualification at and immediately below 90% accepted energy. Test a trip after partial sales and update the estimated shifts of fuel remaining after a batch purchase.
+- [x] 3.2 Offer the switchable turbine follower and fuel efficiency upgrade after the first profitable shift. Show price and benefit for each. Check manual override and the player’s ability to afford either option.
+- [x] 3.3 Repeat the same shift with the same inputs before and after purchase. Record delivered energy, fuel expense and profit. Verify the advertised benefit and charge the purchase only once.
 - [ ] 3.4 Run the [automation playtest](../../../docs/research/shift-patterns.md) before adding more automation. Check whether maximum flow is always the most profitable choice.
+
+- [x] 3.5 Implement six-shift nominal fuel cycles, three visible fuel batches, advance orders and a dedicated offline reload screen. Verify oldest-batch replacement and emergency recovery.
+- [ ] 3.6 Expand outage activities with maintenance, major equipment installation and personnel training once these systems are playable.
 
 ## 4. Expand the plant
 

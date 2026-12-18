@@ -18,6 +18,8 @@ The desktop game puts you in charge of Coastal Station. Adjust control rods, coo
 
 Choose **Training** to practise startup and shutdown, or **Start campaign** for a three-minute shift. Press **Esc** to pause. Deliver at least 90% of requested energy for a bonus.
 
+At handover, review profit and order a replacement fuel batch. A fresh core lasts about six shifts, and the oldest of three batches is replaced during an outage. Order at least one shift before refuelling. Your first profitable shift unlocks two upgrades. Choose the **Turbine follower** to link turbine load to the rods or **Efficiency** to use 20% less fuel. You can install one per handover. Progress lasts for the current session.
+
 ## Play
 
 **Desktop** · Open [desktop/project.godot](desktop/project.godot) in Godot 4.5.1 and press **F5**, or run from the repository root:
@@ -30,6 +32,6 @@ godot --path desktop
 
 ## What's next
 
-The desktop edition is in early development. Purchasing, staff, upgrades, persistent saves and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
+The desktop edition is in early development. Staff, more equipment upgrades, persistent saves and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
 
 The reactor model uses fictional values and simplified behaviour for gameplay.

@@ -3,16 +3,14 @@
 ### Requirement: Account for each shift
 The game SHALL pay for accepted energy each interval, award a separate completion bonus for qualifying shifts and distinguish cash paid for fuel from the expense of fuel consumed.
 
-#### Scenario: Buy fuel
-- **GIVEN** a player with 100 credits and two units in stock
-- **WHEN** the player buys three units for 10 credits each
-- **THEN** the balance is 70 credits and five units are available
+#### Scenario: Pay for a reload in advance
+- **WHEN** the player orders one standard replacement batch
+- **THEN** cash falls by the order price and the batch arrives after one operating shift
 
 #### Scenario: Reconcile a profitable shift
-- **GIVEN** the player starts with 70 credits and five prepaid units worth 10 credits each
-- **WHEN** a successful shift earns 80 credits and consumes three units with no other costs
-- **THEN** the report shows 30 credits of fuel expense and 50 credits of profit
-- **AND** the player has 150 credits and two units left because the fuel was already paid for
+- **GIVEN** the fuel is prepaid
+- **WHEN** a shift earns revenue and consumes some of the core's cycle endurance
+- **THEN** the report shows fuel consumption expense separately and cash is not debited again for consumed fuel
 
 #### Scenario: Avoid duplicate payment
 - **GIVEN** the shift result has been applied to the balance
@@ -28,13 +26,18 @@ The game SHALL pay for accepted energy each interval, award a separate completio
 - **WHEN** the plant trips after earning 60 credits in sales
 - **THEN** the player keeps 60 credits, earns no completion bonus and retains only unconsumed fuel
 
-### Requirement: Manage fuel between shifts
-The player SHALL be able to buy batches between shifts, see estimated shifts remaining and carry unused fuel forward. Fuel consumption SHALL depend on reactor power even when sales are capped.
+### Requirement: Manage fuel cycles
+The starter reactor SHALL start with three fresh batches and approximately six shifts of endurance at normal power. Actual reactor power and efficiency SHALL determine how much endurance is consumed. Reload orders SHALL arrive after one operating shift.
 
-#### Scenario: Replenish inventory
-- **GIVEN** two units remain and the forecast assumes two units per shift
-- **WHEN** the operator purchases four units
-- **THEN** the next shift begins with six units and the estimate rises from one to three shifts
+#### Scenario: Conduct a partial reload
+- **GIVEN** the core is due for a reload and the ordered batch has arrived
+- **WHEN** the player opens a refuelling outage and installs it
+- **THEN** only the oldest batch is reset, nominal cycle endurance is restored and no second payment is charged
+
+#### Scenario: Recover without fuel on site
+- **GIVEN** a reload is due without an available order
+- **WHEN** the operator purchases immediate emergency supply during the outage
+- **THEN** the batch is available at a premium and the player can recover on credit if needed
 
 #### Scenario: Generate excess power
 - **WHEN** two otherwise identical runs meet the same demand but one maintains higher reactor power throughout

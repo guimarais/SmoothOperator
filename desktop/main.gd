@@ -20,7 +20,11 @@ var emergency: Button
 var repair: Button
 var lesson: Button
 var selecting := true
-var retry_state: Dictionary
+var order: Button
+var outage_button: Button
+var follower: Button
+var efficiency: Button
+var link: Button
 
 func button(title, x, y, w, color, action):
 	var b = Button.new()
@@ -61,6 +65,24 @@ func _ready():
 	repair = button("Backup pump",879,397,151,GOLD,func():
 		plant.fault = false
 		refresh())
+	order = button("", 406, 631, 244, GOLD, func():
+		if plant.outage:
+			plant.refuel()
+		else:
+			plant.order_fuel()
+		refresh())
+	outage_button = button("Planned outage", 1072,14,180,GOLD,func():
+		plant.open_outage()
+		refresh())
+	follower = button("", 696, 631, 244, MINT, func():
+		plant.buy_follower()
+		refresh())
+	efficiency = button("", 986, 631, 244, MINT, func():
+		plant.buy_efficiency()
+		refresh())
+	link = button("", 926, 569, 104, MINT, func():
+		plant.set_link(not plant.linked)
+		refresh())
 	for i in range(3):
 		var slider = HSlider.new()
 		slider.position = Vector2(258+i*270,617)
@@ -77,31 +99,17 @@ func _ready():
 		for state in ["grabber","grabber_highlight","grabber_disabled"]:
 			slider.add_theme_icon_override(state,texture)
 		slider.step = 5
-		slider.value_changed.connect(func(value): plant.set(KEYS[i],int(value)); refresh())
+		slider.value_changed.connect(func(value): plant.adjust(KEYS[i],int(value)); refresh())
 		add_child(slider)
 		sliders.append(slider)
-	checkpoint()
 	refresh()
-
-func checkpoint():
-	retry_state = {}
-	for key in ["rods","flow","load","power","output","gross","pump_draw","heat","pressure","fuel","fault","shift"]:
-		retry_state[key] = plant.get(key)
 
 func toggle():
 	if selecting:
 		selecting = false
-	elif plant.phase == Plant.Phase.EMPTY or (plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER]):
+	elif plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		get_tree().reload_current_scene()
 		return
-	elif plant.phase == Plant.Phase.TRIPPED:
-		plant = Plant.new()
-		station.plant = plant
-		for key in retry_state:
-			plant.set(key,retry_state[key])
-	elif plant.phase == Plant.Phase.HANDOVER:
-		plant.toggle()
-		checkpoint()
 	else:
 		plant.toggle()
 	refresh()
@@ -123,16 +131,35 @@ func _physics_process(_delta):
 
 func refresh():
 	var live = plant.phase == Plant.Phase.RUNNING
-	play.text = "Start campaign" if selecting else ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","New campaign"][plant.phase]
+	play.text = "Start campaign" if selecting else ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","Retry shift"][plant.phase]
 	lesson.visible = selecting
-	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER]:
+	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		play.text = "Campaigns"
-	emergency.visible = not selecting
+	var report = plant.at_report()
+	outage_button.visible = report and not plant.outage and (plant.reload_required or plant.estimated_shifts() <= 1.01)
+	play.visible = not outage_button.visible or not plant.reload_required
+	if outage_button.visible and not plant.reload_required:
+		outage_button.position = Vector2(755,397)
+	else:
+		outage_button.position = Vector2(1072,14)
+	play.disabled = report and (plant.reload_required or (plant.outage and not plant.reloaded))
+	if plant.outage:
+		play.text = "Resume plant"
+	order.visible = report
+	follower.visible = report
+	efficiency.visible = report
+	link.visible = plant.follower and not report
+	link.text = "Linked" if plant.linked else "Manual"
+	link.disabled = not (live or plant.phase == Plant.Phase.READY)
+	link.tooltip_text = "Switch between manual turbine control and following the rods."
+	if report:
+		refresh_shop()
+	emergency.visible = not selecting and not report
 	emergency.disabled = not live
 	repair.visible = live and plant.fault
 	for i in range(3):
-		sliders[i].visible = not selecting
-		sliders[i].editable = live or plant.phase == Plant.Phase.READY
+		sliders[i].visible = not selecting and not report
+		sliders[i].editable = (live or plant.phase == Plant.Phase.READY) and not (i == 2 and plant.linked)
 		sliders[i].set_value_no_signal(plant.get(KEYS[i]))
 	sliders[0].tooltip_text = "Rod withdrawal %d%%  •  Power %.1f%%" % [plant.rods,plant.power]
 	sliders[1].tooltip_text = "Flow setting %d%%  •  Actual %d%%  •  Pump draw %.1f%%" % [plant.flow,plant.actual_flow(),plant.pump_draw]
@@ -167,7 +194,11 @@ func _draw():
 		remain = floori(plant.ticks/60.0)
 	label("TRAINING" if plant.training else "SHIFT  %02d" % plant.shift,670,41,17,MUTED)
 	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
-	label(["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 else MINT)
+	if not outage_button.visible or not plant.reload_required:
+		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 or plant.outage else MINT)
+	if plant.at_report():
+		draw_report()
+		return
 	draw_sidebars()
 	draw_dispatch()
 	draw_controls()
@@ -190,14 +221,14 @@ func meter(x, y, value, color, danger := false):
 			panel(x+i*10,y+16,8,2,tint)
 
 func _get_tooltip(at_position: Vector2) -> String:
-	if selecting:
+	if selecting or plant.at_report():
 		return ""
 	if Rect2(20,530,200,70).has_point(at_position):
 		return "Core heat %.1f  •  Warning at 75, trip at 95" % plant.heat
 	if Rect2(20,600,200,100).has_point(at_position):
 		return "Pressure %.1f  •  Warning at 75, trip at 95" % plant.pressure
 	if Rect2(1060,394,200,85).has_point(at_position):
-		return "Fuel remaining %.2f units" % plant.fuel
+		return "Estimated %.1f shifts to reload" % plant.estimated_shifts()
 	if Rect2(1060,479,200,70).has_point(at_position):
 		return "Delivered %.1f%%  •  Bonus target 90%%" % plant.coverage()
 	return ""
@@ -222,20 +253,22 @@ func draw_sidebars():
 		label(["Heat","Pressure"][i],75,y+19,17)
 		meter(41,y+32,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
 	Pixels.draw(self,"fuel",1080,415,3)
-	label("Fuel",1115,434,17)
-	meter(1081,447,plant.fuel,RED if plant.fuel<15 else GOLD)
+	label("Core life",1115,434,17)
+	meter(1081,447,100 * plant.fuel / Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
 	Pixels.draw(self,"heart",1080,486,3)
 	label("Delivery",1115,504,17)
 	meter(1081,518,plant.coverage(),MINT)
 	panel(1224,513,3,24,WHITE)
 	Pixels.draw(self,"coin",1080,562,4)
-	label("Revenue",1125,574,15,MUTED)
+	label("Sales",1125,574,15,MUTED)
 	label("%d cr" % floori(plant.sales),1125,601,21,GOLD)
 
 func draw_dispatch():
 	card(236,394,808,154,PANEL)
 	var message = "Line up the three handles with their markers."
 	var tint = WHITE
+	if plant.linked:
+		message = "Set rods and coolant. The turbine follows the rods."
 	if plant.phase == Plant.Phase.HANDOVER:
 		message = "Delivered %.1f%%   •   " % plant.coverage() + ("Bonus earned!" if plant.coverage()>=90 else "Below bonus target")
 		if plant.training:
@@ -291,7 +324,7 @@ func draw_dispatch():
 
 func draw_controls():
 	var target = plant.target()
-	var guides = [target+5,target+5,target]
+	var guides = [target+5,target+5,target+5 if plant.linked else target]
 	if plant.training and plant.cooling:
 		guides = [0,55,0]
 	for i in range(3):
@@ -309,6 +342,93 @@ func draw_controls():
 		var marker = track+roundi(guides[i]*2.04)
 		for row in range(4):
 			panel(marker-6+row*2,611+row*2,14-row*4,2,GOLD)
+		if i == 2 and plant.linked:
+			label("Following control rods",x+22,681,14,MINT)
+			continue
 		var caption = ["Insert","Low","Low"][i]
 		label(caption,x+22,681,14,MUTED)
 		label(["Withdraw","High","High"][i],x+[176,210,210][i],681,14,MUTED)
+
+func refresh_shop():
+	order.disabled = not (plant.can_refuel() if plant.outage else plant.can_order())
+	if plant.outage:
+		if plant.reloaded:
+			order.text = "Reload complete"
+		elif plant.order_ready:
+			order.text = "Replace oldest batch"
+		else:
+			order.text = "Emergency  ·  %d cr" % Plant.Campaign.EMERGENCY_PRICE
+	elif plant.order_ready:
+		order.text = "Reload batch ready"
+	elif plant.ordered:
+		order.text = "Order in transit"
+	else:
+		order.text = "Order batch  ·  %d cr" % Plant.Campaign.RELOAD_PRICE
+	for item in [follower,efficiency]:
+		var owned = plant.follower if item == follower else plant.efficient
+		item.disabled = owned or not plant.can_upgrade()
+		item.text = "Install  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+		if owned:
+			item.text = "Installed"
+		elif plant.installed_this_stop or plant.phase != Plant.Phase.HANDOVER:
+			item.text = "Next handover"
+		elif not plant.unlocked:
+			item.text = "Earn a shift profit"
+		elif item.disabled:
+			item.text = "Save up  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+
+func draw_report():
+	var complete = plant.phase == Plant.Phase.HANDOVER
+	var title = "Refuelling outage" if plant.outage else ("Shift complete" if complete else plant.reason)
+	Pixels.draw(self,"cat",26,392,3,not complete)
+	label(title,100,418,23,WHITE if complete else RED)
+	var summary = "%.1f%% delivered" % plant.coverage()
+	if plant.outage:
+		summary = "Offline   •   Replace the oldest batch •   No grid revenue"
+	elif plant.reload_required:
+		summary += "   •   Refuelling due"
+	elif not complete:
+		summary += "   •   Sales retained"
+	elif plant.bonus:
+		summary += "   •   Bonus earned"
+	if complete and plant.unlocked and not (plant.efficient and plant.follower):
+		summary += "   •   One installation per handover"
+	label(summary,100,444,16,MUTED)
+	Pixels.draw(self,"coin",965,405,4)
+	label("Cash   %.2f cr" % plant.cash,1010,432,22,GOLD)
+	card(20,464,344,236,PANEL)
+	label("Shift statement",40,497,20)
+	var entries = [
+		["Grid sales",plant.sales],
+		["Completion bonus",plant.bonus],
+		["Upkeep",-plant.upkeep()],
+		["Fuel used  ·  %.1f units" % plant.burned,-plant.burned * Plant.Campaign.FUEL_PRICE],
+		["Profit",plant.profit()]]
+	for i in entries.size():
+		var y = 531 + i*30
+		var color = MUTED
+		if i == 4:
+			y += 16
+			panel(40,y-29,304,2,BG)
+			color = MINT if plant.profit() >= 0 else RED
+		label(entries[i][0],40,y,16,color)
+		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f cr" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
+	for i in range(3):
+		var x = 386+i*290
+		card(x,464,284,236,[Color("353048"),Color("223c47"),Color("283551")][i])
+		Pixels.draw(self,["fuel","load","bolt"][i],x+20,485,4)
+		label(["Core & reload","Turbine follower","Efficiency"][i],x+63,509,19)
+	for i in range(3):
+		var age = plant.batch_age[i]
+		var tint = MINT if age < 0.5 else GOLD if age < 1.5 else RED
+		for j in range(5):
+			panel(408+i*76+j*9,543,6,26,tint)
+		if plant.outage and not plant.reloaded and i == plant.batch_age.find(plant.batch_age.max()):
+			panel(408+i*76,574,42,3,WHITE)
+	label("Est. %.1f shifts to reload" % plant.estimated_shifts(),406,608,15,MUTED)
+	label("Link turbine load to the",696,551,17)
+	label("rod setting you choose.",696,576,17)
+	label("Switch to manual anytime.",696,607,15,MUTED)
+	label("Use 20% less fuel for",986,551,17)
+	label("the same power output.",986,576,17)
+	label("Applies to future shifts.",986,607,15,MUTED)

@@ -14,13 +14,19 @@ Smooth Operator is a game with multiple campaigns. The six-chapter PWR-to-fleet 
 
 ### Shift loop
 
-Start with a tutorial covering startup and shutdown. Each normal shift lasts 180 seconds of active play. Pausing freezes the plant, clock, fuel consumption and sales. Show the animated plant cutaway above the controls, with current and upcoming demand, delivered output, stock and estimated fuel endurance visible. At [handover](../../../docs/adr/0002-continuous-career.md), show sales, bonus, fuel expense and profit. Allow batch purchases and upgrades before resuming from the previous plant state. Reset the contract clock and shift totals only. Outages and special contracts can interrupt that sequence.
+Start with a tutorial covering startup and shutdown. Each normal shift lasts 180 seconds of active play. Pausing freezes the plant, clock, fuel consumption and sales. Show the animated plant cutaway above the controls, with current and upcoming demand, delivered output, stock and estimated fuel endurance visible. At [handover](../../../docs/adr/0002-continuous-career.md), show sales, bonus, fuel expense and profit. Allow reload orders and upgrades before resuming from the previous plant state. Reset the contract clock and shift totals only. Outages and special contracts can interrupt that sequence.
 
 ### Economy
 
 For each interval multiply the lesser of requested and delivered power by interval duration and the sale price. Accumulate sales and deduct consumed units from inventory as the reactor runs. Award the completion bonus when the player finishes the full shift online without a trip and supplies at least 90% of requested energy, measured using accepted energy accumulated over the shift. A trip ends the shift with accrued sales and no bonus. A purchase reduces cash and increases stock. Consuming prepaid fuel reduces profit without a second cash deduction.
 
 Example with fixed illustrative prices: start with 100 credits and two units, buy three at 10 each, consume three, earn 80 including any bonus. Close with 150 cash, two units and 50 profit.
+
+### Refuelling
+
+The starter PWR begins with three fresh fuel batches. A nominal cycle lasts six three-minute shifts (18 months of fictional game time). Actual reactor power and efficiency affect the cycle endurance. A refuelling outage replaces only the oldest batch, retaining the age of the other two. The core is shown as three colour-coded groups.
+
+Order a replacement batch at least one operating shift before the outage. Advance purchases cost 354 credits, with a 25% premium for immediate emergency supply. Fuel shortages can be recovered on credit. The outage takes place at handover with the plant offline and no electricity sales. In later milestones it also provides a maintenance, major upgrade and training window. Fleet outages can be staggered.
 
 ### Equipment improvements
 

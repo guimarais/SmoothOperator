@@ -137,6 +137,18 @@ A commercial fuel-cycle facility represented through civilian enrichment service
 **Final contract**:
 The concluding objective of the finite career campaign.
 
+**Fuel cycle**:
+The operating period between refuelling outages.
+
+**Fuel batch**:
+One of three groups of fuel in the starter reactor core, replaced in order of age.
+
+**Refuelling outage**:
+A planned period of offline operation during which one fuel batch is replaced.
+
+**Reload order**:
+A paid request for replacement fuel delivered after one operating shift.
+
 ## Reference
 
 [U.S. Nuclear Regulatory Commission, Pressurized Water Reactors](https://www.nrc.gov/reactors/power/pwrs)
