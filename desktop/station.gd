@@ -169,3 +169,22 @@ func _draw():
 		for j in range(3):
 			box(x+3+5*j,116,2,9,EDGE)
 			box(x+2+5*j,118,4,2,INK)
+	# New hardware uses visible mint and gold details, with different silhouettes.
+	if plant.upgraded_rpv:
+		for y in [70,109,129]:
+			box(52,y,5,4,"69e3bf")
+			box(112,y,5,4,"69e3bf")
+		box(53,61,61,3,"69e3bf")
+	if plant.upgraded_steam:
+		box(211,77,9,38,INK)
+		box(213,79,6,34,"69e3bf")
+		for y in range(82,110,5):
+			box(211,y,10,2,"ffce66")
+	if plant.efficient:
+		box(350,78,58,4,"69e3bf")
+		for x in range(355,406,7):
+			box(x,85,3,7,"ffce66")
+	if plant.upgraded_grid:
+		for x in range(436,603,26):
+			box(x+2,126,15,2,"69e3bf")
+			box(x+3,119,13,3,"ffce66")

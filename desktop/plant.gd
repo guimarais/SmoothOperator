@@ -40,6 +40,9 @@ var installed_this_stop := false
 var follower := false
 var linked := false
 var efficient := false
+var upgraded_rpv := false
+var upgraded_steam := false
+var upgraded_grid := false
 var starting_state := {}
 var training := false
 var cooling := false
@@ -66,10 +69,35 @@ func start_training():
 func period() -> int:
 	return mini(ticks / INTERVAL, Campaign.PROFILE.size() - 1)
 
+func profile() -> Array:
+	return Campaign.EXPANSION_PROFILE if shift >= 7 else Campaign.PROFILE
+
+func thermal_capacity() -> float:
+	return 100.0 if upgraded_rpv else 88.0
+
+func steam_capacity() -> float:
+	return 102.0 if upgraded_steam else 90.0
+
+func export_capacity() -> float:
+	return 100.0 if upgraded_grid else 82.0
+
+func equipment_owned(key: String) -> bool:
+	return bool(get(key))
+
+func can_install_equipment(key: String) -> bool:
+	return at_report() and outage and not equipment_owned(key) and cash >= Campaign.EQUIPMENT_PRICE
+
+func install_equipment(key: String) -> void:
+	if key not in ["upgraded_rpv", "upgraded_steam", "upgraded_grid"]:
+		return
+	if can_install_equipment(key):
+		cash -= Campaign.EQUIPMENT_PRICE
+		set(key, true)
+
 func target() -> int:
 	if training:
 		return 0 if cooling else 45
-	return Campaign.PROFILE[period()]
+	return profile()[period()]
 
 func actual_flow() -> int:
 	return maxi(0, flow - (45 if fault else 0))
@@ -92,7 +120,7 @@ func burn_multiplier() -> float:
 func estimated_shifts() -> float:
 	# Forecast consumption at the suggested rod settings for this contract.
 	var expected := 0.0
-	for demand in Campaign.PROFILE:
+	for demand in profile():
 		expected += (demand + 5) * Campaign.INTERVAL / 1000.0
 	return fuel / (expected * burn_multiplier())
 
@@ -118,7 +146,7 @@ func order_fuel() -> void:
 		order_ticks = 0
 
 func open_outage() -> void:
-	if at_report() and not outage and (reload_required or estimated_shifts() <= 1.01):
+	if at_report() and not outage:
 		outage = true
 		if phase == Phase.HANDOVER:
 			remember_plant()
@@ -133,7 +161,7 @@ func open_outage() -> void:
 		fault = false
 
 func can_refuel() -> bool:
-	return outage and not reloaded and (order_ready or cash >= Campaign.EMERGENCY_PRICE or reload_required)
+	return outage and not reloaded and (reload_required or estimated_shifts() <= 1.01) and (order_ready or cash >= Campaign.EMERGENCY_PRICE or reload_required)
 
 func refuel() -> void:
 	if not can_refuel():
@@ -181,7 +209,7 @@ func adjust(key: String, value: int) -> void:
 
 func toggle() -> void:
 	if at_report():
-		if reload_required or (outage and not reloaded):
+		if reload_required:
 			return
 		if outage:
 			for key in starting_state:
@@ -231,15 +259,15 @@ func tick() -> void:
 		return
 	# Fictional game units. All rates use a fixed 60 Hz simulation clock.
 	var supply := actual_flow()
-	power += (rods - power) / (3.0 * HZ)
+	power += (minf(rods, thermal_capacity()) - power) / (3.0 * HZ)
 	var excess := maxf(power - supply, 0)
 	var unused := maxf(power - load, 0)
 	var draw := supply * 0.05
-	var generation := minf(load + draw, minf(power, supply + 20))
+	var generation := minf(load + draw, minf(steam_capacity(), minf(power, supply + 20)))
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
-	output = gross - pump_draw
-	var heat_goal := 20 + power * 0.54 + excess * 1.12 + unused * 0.42
+	output = minf(export_capacity(), gross - pump_draw)
+	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
 	var delivered := minf(output, target()) / HZ

@@ -38,9 +38,11 @@
 
 ## 4. Expand the plant
 
-- [ ] 4.1 Complete all four equipment families. Document which conditions make each improvement useful and when another component limits its benefit.
-- [ ] 4.2 Create the remaining equipment sprites and operating states. Check that installed improvements remain recognizable during a shift.
-- [ ] 4.3 Play several shifts with different purchase orders. Check whether each family is worth buying under at least one demand profile.
+- [x] 4.1 Complete all four equipment families. Document which conditions make each improvement useful and when another component limits its benefit.
+- [x] 4.2 Add component-specific visuals for installed equipment and verify the equipment screen and plant rendering.
+- [ ] 4.2a Observe players recognizing upgrades during a shift.
+- [x] 4.3 Simulate multiple high-demand shifts with different purchase orders and verify the component benefits.
+- [ ] 4.3a Playtest prices and purchase orders with human players.
 
 ## 5. Prove delegation and fleet management
 

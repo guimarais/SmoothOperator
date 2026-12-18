@@ -37,6 +37,8 @@ Order a replacement batch at least one operating shift before the outage. Advanc
 | Turbine | Better fuel economy per unit of electricity sold |
 | Switchyard | Higher export limit |
 
+The first equipment prices are 450 credits for the vessel, steam generator and switchyard, and 150 for turbine efficiency. Major installations require a planned offline outage. Starting in shift seven, the higher demand profile gives expanded capacity a practical benefit. An installed vessel raises the fictional power ceiling from 88 to 100. The steam generator increases the transfer ceiling from 90 to 102 and reduces heat. The switchyard increases its export ceiling from 82 to 100. The turbine reduces fuel expense by 20%.
+
 Pump operation consumes part of generated electricity. Calculate sales from net output. Expose both gross and net output in the interface.
 
 ### Progression
