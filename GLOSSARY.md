@@ -7,8 +7,8 @@ Terms for the player operating the plant in SmoothOperator.
 **Pressurized water reactor (PWR)**:
 A reactor that keeps the water flowing through its core under enough pressure to stay liquid. A steam generator transfers heat from that water to a separate circuit, where steam drives a turbine.
 
-**Operator**:
-The player responsible for monitoring the plant and adjusting its controls.
+**Player**:
+The person responsible for monitoring the plant and adjusting its controls, personally or through assigned personnel.
 
 **Startup**:
 The transition from a shut-down plant to one supplying electricity to the grid.
@@ -31,7 +31,7 @@ An open-ended practice mode where the operator chooses what to try.
 ## Playing a shift
 
 **Shift**:
-A scored run from startup through load following to a controlled shutdown.
+In the desktop career, a period of paid operation. Normal shifts hand over an online plant. In the HTML edition, a shift runs from startup through controlled shutdown.
 
 **Control rod withdrawal**:
 How far the control rods have been lifted out of the core. Greater withdrawal increases the game's target reactor power.
@@ -49,13 +49,93 @@ A fictional gauge of accumulated heat in the reactor. It rises when the plant pr
 A fictional gauge of stress in the primary circuit as the coolant heats up.
 
 **Trip**:
-A protective stop that ends a scored shift and leaves the plant cooling down.
+A protective stop that ends the current shift. In the desktop career the player keeps accrued sales and forfeits the completion bonus.
 
 **SCRAM**:
 An immediate command to insert all control rods. The power response is rapid, but stored heat remains.
 
 **Cooldown**:
 The period after power production stops while the plant sheds its remaining heat.
+
+## Pixel art edition
+
+**Turbine follower**:
+An optional control that copies the operator’s chosen power setting to turbine load. The operator can switch back to manual control.
+
+**Accepted energy**:
+Electricity delivered to the grid up to the amount requested during each interval.
+
+**Completion bonus**:
+A payment earned for completing a qualifying shift, separate from electricity sales.
+
+**Shift profit**:
+Shift revenue less the value of fuel consumed and any other operating expenses.
+
+**Shift revenue**:
+Money earned from a shift before expenses.
+
+**Fuel inventory**:
+Fuel the player has bought and still has available for generation.
+
+**Fuel purchase**:
+An exchange of cash for fuel inventory.
+
+**Fuel expense**:
+The value of fuel consumed during a shift. Fuel bought but still in stock has not yet been consumed.
+
+**Upgrade**:
+A purchase that changes a component’s performance in later shifts.
+
+**Reactor pressure vessel (RPV)**:
+The vessel containing the reactor core and pressurized coolant.
+
+**Steam generator**:
+The equipment that transfers heat from the primary circuit to make steam in the secondary circuit.
+
+**Turbine**:
+The machine that turns steam energy into rotation to drive the electrical generator.
+
+**Switchyard**:
+The plant’s connection to the grid, through which electricity leaves the station.
+
+**Operating team**:
+The personnel assigned to a reactor’s plant roles.
+
+**Plant role**:
+A set of operating responsibilities that the player or an assigned employee can perform.
+
+**Qualification**:
+Completion of the fictional training required to perform a given role on a reactor type.
+
+**Experience**:
+The accumulated practice of an employee that improves performance in a qualified role.
+
+**Manager**:
+The person coordinating targets, crew assignments and attention to plant events.
+
+**Operator**:
+The person operating the reactor and adjusting its power.
+
+**Turbineer**:
+The person responsible for turbine generation and its output setting.
+
+**AuxOp**:
+The person responsible for supporting plant systems such as coolant circulation.
+
+**Electrician**:
+The person responsible for electrical export and grid coordination.
+
+**Maintenance**:
+The person responsible for equipment upkeep and minor repairs.
+
+**Fleet**:
+The collection of reactor units operated by the player and their teams.
+
+**Enrichment plant**:
+A commercial fuel-cycle facility represented through civilian enrichment service capacity and fuel procurement contracts.
+
+**Final contract**:
+The concluding objective of the finite career campaign.
 
 ## Reference
 

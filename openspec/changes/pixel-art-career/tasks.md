@@ -1,0 +1,61 @@
+## 1. Agree on the game design
+
+- [x] 1.1 Choose Godot 4 with GDScript for Linux and Windows.
+- [x] 1.1a Choose an animated plant cutaway with controls below and player-managed fuel inventory.
+- [x] 1.1b Compare automation patterns and count repeated inputs in the existing game.
+- [x] 1.1c Agree on the first automation purchase, how to replenish fuel and how the grid pays for output.
+- [x] 1.2 Establish online handover, capped sales and loss of the completion bonus on a trip.
+- [x] 1.2a Choose three-minute active shifts with a demand forecast and a 90% accepted-energy threshold for the completion bonus.
+- [ ] 1.2b Finalize outage recovery and emergency fuel rules.
+- [x] 1.3 Agree on the four equipment effects and auxiliary pumping costs.
+- [x] 1.4 Choose a finite campaign with a final contract, cheap fuel, an enrichment investment and staff training for multiple reactors.
+- [x] 1.5 Agree on staff roles, experience-dependent performance, autosave and recoverable failed contracts.
+- [x] 1.5a Confirm the finite career is the first campaign within a game designed for multiple campaigns.
+- [ ] 1.6 Confirm final contract scope and outage recovery mechanics after reviewing campaign research.
+
+## 2. Make one shift playable
+
+- [ ] 2.1 Create a separate Godot 4 project with GDScript. Export a minimal scene for Linux and Windows and verify it launches on each platform. Check that the existing HTML game still opens offline.
+- [ ] 2.1a Define campaign data and its selection entry point. Keep the first campaign’s settings separate from shared simulation rules.
+- [ ] 2.2 Build a repeatable three-minute demand profile with a rise, a plateau and a drop. Show current and upcoming demand alongside delivered output. Verify the pause and resume behavior.
+- [ ] 2.3 Connect player inputs to delayed output and plant feedback. Play through a successful shift and a trip with the same starting equipment.
+- [ ] 2.3a Carry plant state across two online shifts. Exercise startup and shutdown separately in a tutorial, an outage and a special contract.
+- [ ] 2.4 Draw the whole plant as an animated pixel art cutaway with controls below it. Check that a player can distinguish normal operation, a fault and stopped equipment during play.
+
+## 3. Prove that one purchase matters
+
+- [ ] 3.1 Implement fuel purchases and track stock. Reconcile cash and fuel separately, then show fuel consumed and shift profit.
+- [ ] 3.1a Cap sales at demand each interval. Check bonus qualification at and immediately below 90% accepted energy. Test a trip after partial sales and update the estimated shifts of fuel remaining after a batch purchase.
+- [ ] 3.2 Offer the switchable turbine follower and fuel efficiency upgrade after the first profitable shift. Show price and benefit for each. Check manual override and the player’s ability to afford either option.
+- [ ] 3.3 Repeat the same shift with the same inputs before and after purchase. Record delivered energy, fuel expense and profit. Verify the advertised benefit and charge the purchase only once.
+- [ ] 3.4 Run the [automation playtest](../../../docs/research/shift-patterns.md) before adding more automation. Check whether maximum flow is always the most profitable choice.
+
+## 4. Expand the plant
+
+- [ ] 4.1 Complete all four equipment families. Document which conditions make each improvement useful and when another component limits its benefit.
+- [ ] 4.2 Create the remaining equipment sprites and operating states. Check that installed improvements remain recognizable during a shift.
+- [ ] 4.3 Play several shifts with different purchase orders. Check whether each family is worth buying under at least one demand profile.
+
+## 5. Prove delegation and fleet management
+
+- [ ] 5.1 Prototype role-based hiring and training. Delegate turbine and reactor operation first, then test manager coordination.
+- [ ] 5.1a Implement bounded experience gains from completed work and supervised training, with consistent protective behavior. Test a newly qualified employee against an experienced employee under identical demand.
+- [ ] 5.1b Delegate the existing reactor to assigned personnel while manually operating a second one. Test vacancies and manual takeover.
+- [ ] 5.2 Compare manual and delegated shifts under matching profiles. Record time spent on repetitive tasks, interventions, net profit and player understanding.
+- [ ] 5.3 Add a fleet overview, team assignments and notifications. Test two simultaneous faults and crew shortages.
+- [ ] 5.4 Add a distinct advanced reactor and a qualification path so its operation introduces new decisions.
+
+## 6. Add fuel supply and campaign finale
+
+- [ ] 6.1 Balance low fuel expenses against staff, upkeep and capital costs.
+- [ ] 6.2 Add the enrichment plant investment as abstract civilian fuel procurement capacity. Compare purchased service and owned service costs at one and multiple reactors.
+- [ ] 6.3 Prototype the complete six-chapter campaign with provisional prices and art. Compare a short campaign with the proposed 12–24 shifts.
+- [ ] 6.4 Compare a simple revenue-target finale to a three-shift grid reliability finale. Verify that staff qualifications, fleet expansion and fuel procurement matter and both owned-enrichment and contracted-service paths work.
+- [ ] 6.5 Implement the selected final contract, its success conditions and career recap.
+
+## 7. Finish the first playable career
+
+- [ ] 7.1 Verify progression across shifts, including the agreed recovery path after an unsuccessful shift.
+- [ ] 7.1a Implement independent local campaign autosaves after shift settlement and management transactions. Simulate interruption, restart and retry, verifying cash, experience, inventory, assignments and contract results are restored exactly once.
+- [ ] 7.2 Give a new player a build. Check whether they can explain the fuel bill, choose an upgrade and identify its effect without developer guidance.
+- [ ] 7.3 Package Linux and Windows builds and document how to launch them. Complete a shift on each platform without the editor installed and verify that the HTML edition remains accessible.
