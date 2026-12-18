@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smooth Operator · PWR simulator</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e31;--green:#006f5b;--line:#cbd4ce;--muted:#526563;--paper:#fcfdf9;--orange:#f4ae45;--red:#ac392b}
+body{margin:0;color:var(--ink);background:#e8ede8;font:15px/1.4 Lato,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit;accent-color:var(--green)}
+button,select{color:inherit;background:var(--paper);border:1px solid #becbc5;border-radius:7px;cursor:pointer;font-weight:700;padding:10px 15px}
+button:hover:enabled{filter:brightness(.94)}
+button:active:enabled{transform:translateY(1px)}
+button:disabled,input:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #da8d17;outline-offset:3px}
+svg{display:block}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px;letter-spacing:-1px;font-weight:900}
+h2{font-size:19px;letter-spacing:-.4px;font-weight:900}
+h3{font-size:16px}
+.wrap{max-width:1310px;width:94%;margin:auto}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.row,nav,.brand,.tools,.readout,.between,.actions{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+header .wrap{min-height:78px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.brand{gap:11px;white-space:nowrap}
+.mark{color:var(--ink);background:#ffbb51;border-radius:10px;padding:5px;width:43px;height:43px}
+nav{padding:4px;background:#e8ede9;border:1px solid #d5ddd7;gap:2px;border-radius:10px}
+nav button{padding:8px 22px;border:0;background:transparent;color:var(--muted);font-size:14px}
+nav [aria-pressed=true]{color:white;background:var(--ink);box-shadow:0 1px 3px #142c3026}
+.tools{justify-self:end;gap:8px}
+.tools button{display:flex;align-items:center;gap:7px;font-size:14px;background:transparent;padding:9px 11px}
+.tools svg{width:18px;height:18px}
+.card{background:var(--paper);border-radius:13px;border:1px solid #c8d2cb;box-shadow:0 2px 3px #1a332e08}
+.mono,.label,output,.tag,.meter b{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+.label,.tag{font-weight:bold;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+main{padding:21px 0 15px}
+#brief{padding:17px 21px;display:flex;gap:20px;align-items:center;margin-bottom:16px}
+#phaseIcon{width:44px;height:44px;border-radius:50%;background:#dfefe6;color:var(--green);padding:10px;flex-shrink:0}
+#brief .info{flex:1}
+#brief .info .row{gap:10px;margin-bottom:3px}
+#instruction,.hint{color:var(--muted);font-size:14px}
+.tag{color:var(--green);letter-spacing:.6px;background:#e1f1e8;padding:3px 7px;border-radius:4px}
+.actions{gap:24px}
+.readout{gap:22px;border-left:1px solid var(--line);padding-left:24px}
+.readout b{display:block;font-size:21px;line-height:1.25}
+.primary{color:#fff;background:var(--green);border:1px solid #005c4a;box-shadow:inset 0 1px #ffffff30;min-width:135px;padding:13px 15px}
+#run{display:flex;align-items:center;justify-content:center;gap:9px}
+.layout{display:grid;grid-template-columns:minmax(0,2.18fr) minmax(330px,1fr);gap:16px;align-items:stretch}
+.left{display:flex;flex-direction:column;gap:16px;min-width:0}
+.screen{background:#102e32;color:#f5fbf7;border:1px solid #102c30;border-radius:13px;overflow:hidden;flex:1;display:flex;flex-direction:column}
+.screen .between{padding:14px 21px;background:#14363a;border-bottom:1px solid #ffffff1a}
+.screen h2{font-size:17px;letter-spacing:0}
+.lamp{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+#status{color:#8de2bd;display:flex;align-items:center;gap:9px;letter-spacing:1px;font-size:12px;font-weight:bold}
+#status.warn{color:#ffc060}
+#status.trip{color:#ff9281}
+.drawing{background-image:linear-gradient(#85c9bb0c 1px,transparent 1px),linear-gradient(90deg,#85c9bb0c 1px,transparent 1px);background-size:22px 22px;display:flex;align-items:center;flex:1}
+#plant{width:100%;height:auto}
+#plant text{font:600 13px Lato,"Segoe UI",Arial,sans-serif;fill:#d7e9e5}
+#plant .value{font:bold 15px "Liberation Mono",monospace;fill:#ffbf65}
+#plant .tiny{font:11px "Liberation Mono",monospace;fill:#a5c1be;letter-spacing:1px}
+.legend{display:flex;gap:24px;padding:11px 20px 14px;align-items:center;color:#c2d6d2;font-size:12px;flex-wrap:wrap}
+.legend i{display:inline-block;vertical-align:middle;width:19px;height:3px;margin-right:6px;border-radius:2px;background:var(--c)}
+.legend .label{margin-left:auto;color:#94b1ad;letter-spacing:.8px}
+.instruments{display:grid;grid-template-columns:1.65fr 1fr 1fr;overflow:hidden}
+.instruments>div{padding:16px 18px;min-width:0}
+.meter{border-left:1px solid var(--line);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.meter svg{width:100%;max-width:153px}
+.meter small{font-size:11px;font-weight:bold;color:var(--muted)}
+.meter b{font-size:24px}
+.graph svg{margin-top:7px;width:100%;height:72px}
+.graph .key{font-size:12px;color:var(--muted);display:flex;gap:15px;margin-top:8px}
+.key span:before{content:"";display:inline-block;vertical-align:middle;width:13px;margin-right:5px;border-top:3px solid var(--green)}
+.key span+span:before{border-top:2px dashed #c9780c}
+#out{font-size:24px;font-weight:800;color:var(--green)}
+.panel{display:flex;flex-direction:column}
+.panel>h2{padding:14px 21px;border-bottom:1px solid var(--line);font-size:17px;display:flex;align-items:center;gap:10px}
+.control{padding:16px 21px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.control+.control,.emergency{border-top:1px solid #dbe1dc}
+.control label{font-weight:900;font-size:17px}
+output{color:var(--green);font-size:21px;font-weight:bold}
+.adjust{display:grid;grid-template-columns:32px 1fr 32px;gap:12px;align-items:center;margin:10px 0 6px}
+.adjust button{font:500 21px/1 Arial;height:32px;padding:0;background:#f1f5f1}
+input[type=range]{margin:0;width:100%;height:28px;appearance:none;background:transparent;cursor:pointer;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--green) var(--pct),#d6dfda var(--pct));height:7px;border-radius:5px}
+input[type=range]::-moz-range-track{background:#d6dfda;height:7px;border-radius:5px}
+input[type=range]::-moz-range-progress{height:7px;border-radius:5px;background:var(--green)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:var(--green);border:3px solid white;box-shadow:0 0 0 1px #006f5b,0 1px 4px #18393342;border-radius:50%;margin-top:-5.5px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:var(--green);border:3px solid white;box-shadow:0 0 0 1px #006f5b;border-radius:50%}
+.control p,.emergency p{font-size:13px;color:var(--muted)}
+.emergency{padding:18px 21px;text-align:center}
+#scram{display:flex;align-items:center;justify-content:center;gap:9px;color:white;background:#ad3a30;border:1px solid #923326;width:100%;font-size:15px;letter-spacing:1.6px;box-shadow:inset 0 1px #ffffff40;margin-bottom:7px}
+#alert,#extra{margin-bottom:16px;padding:14px 20px}
+#alert{background:#fff1d2;border-color:#e4b059;color:#723c0a}
+#alert button{background:#743c0b;color:white;border:0;white-space:nowrap}
+#alert.danger{background:#ffe5df;border-color:#de998e;color:#8f2e21}
+#extra .row{flex-wrap:wrap}
+#extra button,#extra select{font-size:14px;padding:8px 13px}
+#extra [aria-pressed=true]{background:var(--ink);color:white}
+#lessonText{margin:10px 0}
+#steps{gap:7px}
+#steps button:disabled{opacity:.7}
+footer{padding:14px 2px;color:var(--muted);font-size:12px}
+footer .label{font-size:10px}
+dialog{color:var(--ink);background:var(--paper);padding:24px;border:1px solid var(--line);border-radius:14px;width:min(510px,94%);box-shadow:0 20px 80px #13262640}
+dialog::backdrop{background:#09232785}
+dialog p,dialog li{margin:12px 0}
+dialog ul{padding-left:20px}
+dialog .actions{justify-content:flex-end;gap:8px;margin-top:20px}
+@media(max-width:1050px){
+.layout{grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr)}
+.wrap{width:96%}.readout{padding-left:15px;gap:12px}.actions{gap:14px}
+.control,.emergency{padding:14px 16px}.instruments>div{padding:15px 11px}
+.legend{gap:12px}.legend .label,#phaseIcon{display:none}
+}
+@media(min-width:851px) and (max-height:850px), (min-width:851px) and (max-height:1100px) and (min-aspect-ratio:3/2){
+header .wrap{min-height:62px}main{padding-top:12px}
+#brief,#extra,#alert{padding:10px 16px;margin-bottom:10px}
+.layout,.left{gap:10px}.panel>h2,.screen .between{padding:10px 17px}
+.legend{padding:7px 16px 10px}.control,.emergency{padding:10px 16px}
+.adjust{margin:6px 0}.instruments>div{padding:10px 16px}
+.meter svg{max-width:126px}.graph svg{height:60px}.graph .key{margin-top:5px}
+#plant{max-height:clamp(210px,calc(100vh - 445px),335px)}
+#extra button,#extra select{padding:5px 10px}#lessonText{margin:6px 0}
+}
+@media(min-width:851px){
+body:has(#extra:not([hidden])) #plant,body:has(#alert:not([hidden])) #plant{max-height:clamp(202px,calc(100vh - 575px),310px)}
+#alert:not([hidden])>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;row-gap:2px}
+#alert:not([hidden]) p{font-size:14px}
+}
+@media(max-width:850px){
+header .wrap{grid-template-columns:1fr auto;padding:12px 0}
+nav{grid-column:1/-1;grid-row:2}nav button{flex:1}
+#brief{flex-wrap:wrap;gap:12px;padding:14px}
+#brief .info{flex-basis:100%}.actions{width:100%;justify-content:space-between}.readout{border:0;padding:0;gap:22px}
+.layout{grid-template-columns:1fr}.wrap{max-width:720px;width:94%}.panel{display:grid;grid-template-columns:1fr 1fr}.panel>h2{grid-column:1/-1}
+.control+.control{border-top:0}.control:nth-child(4),.emergency{border-top:1px solid var(--line)}
+}
+@media(max-width:540px){
+h1{font-size:20px}.mark{width:34px;height:34px}.brand{gap:7px}.tools button{padding:8px}.tools span{display:none}
+nav button{padding:7px 5px}main{padding-top:12px}#brief,.left,.layout{gap:10px}#brief{margin-bottom:10px}
+.legend{font-size:11px;gap:10px;padding:8px 10px}.legend i{width:11px;margin-right:4px}
+.screen .between{padding:10px 12px}.instruments{grid-template-columns:1fr 1fr}
+.instruments>div{padding:10px 12px}.graph{grid-column:1/-1;border-bottom:1px solid var(--line)}.graph svg{height:44px}.graph .key{margin-top:3px}
+.meter svg{max-width:120px}.panel{display:flex}.control+.control{border-top:1px solid var(--line)}
+#alert,footer{align-items:flex-start;flex-direction:column}#run{min-width:115px;padding:12px}
+#alert{position:sticky;top:4px;z-index:2;gap:6px;padding:10px 14px;font-size:13px}
+.panel>h2{display:none}.control,.emergency{padding:10px 14px}
+.adjust{margin:4px 0}.control label{font-size:15px}
+#plant text{font-size:16px}#plant .tiny{display:none}
+}
+</style>
+<header>
+<div class="wrap">
+ <div class="brand">
+ <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1"><ellipse id="orbit" cx="18" cy="18" rx="16" ry="6.3"/><use href="#orbit" transform="rotate(60 18 18)"/><use href="#orbit" transform="rotate(120 18 18)"/></g><circle cx="18" cy="18" r="3" fill="currentColor"/></svg>
+ <h1>Smooth Operator</h1></div>
+ <nav aria-label="Game mode"><button aria-pressed="true">Shift</button><button aria-pressed="false">Sandbox</button><button aria-pressed="false">Practice</button></nav>
+ <div class="tools">
+ <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 16v2"/></svg><span>How to play</span></button>
+ <button id="reset" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.2 7"/></svg></button>
+ </div>
+</div>
+</header>
+<main class="wrap">
+<section id="brief" class="card">
+ <svg id="phaseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+ <div class="info"><div class="row"><h2 id="phase"></h2><span class="tag" id="stage"></span></div><p id="instruction"></p></div>
+ <div class="actions"><div class="readout"><div><span class="label">Elapsed</span><b class="mono" id="clock"></b></div><div id="scoreBox"><span class="label">Score</span><b class="mono" id="points"></b></div></div><button class="primary" id="run"></button></div>
+</section>
+<section class="card" id="extra" hidden>
+ <div id="sandbox" class="row"><label for="demand"><b>Grid demand</b></label><select id="demand"></select><button id="inject">Simulate pump fault</button><button id="advance">Advance 5 s</button></div>
+ <div id="practice"><div class="row" id="lessons"></div><p id="lessonText"></p><div id="steps" class="row"></div></div>
+</section>
+<section id="alert" class="card between" role="status" hidden><div><h3 id="alertTitle"></h3><p id="alertText"></p></div><button id="backup">Start standby pump</button></section>
+<div class="layout">
+<div class="left">
+<section class="screen">
+ <div class="between"><h2>Plant schematic</h2><span id="status" class="mono"></span></div>
+ <div class="drawing">
+ <svg id="plant" viewBox="0 0 820 314" role="img" aria-label="Pressurized water reactor, primary coolant pump, steam generator, turbine, generator, grid and condenser">
+ <defs>
+  <linearGradient id="steel"><stop stop-color="#33565c"/><stop offset=".25" stop-color="#668285"/><stop offset=".65" stop-color="#3b5f64"/><stop offset="1" stop-color="#264950"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#1b434b"/><stop offset="1" stop-color="#247276"/></linearGradient>
+  <pattern id="fins" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M1 0v6" stroke="#92afad" stroke-width="2"/></pattern>
+  <pattern id="fuel" width="10" height="8" patternUnits="userSpaceOnUse"><rect width="7" height="8" fill="#ec9944"/><path d="M0 1h7" stroke="#ffc771" stroke-width="1.5"/></pattern>
+  <path id="blade" d="M0 -19L6 -23V23L0 19Z" fill="#8dabac" stroke="#b6ccca" stroke-width="1.2"/>
+  <g id="pump"><circle r="19" fill="#16383c" stroke="#6bcbc4" stroke-width="2.5"/><path d="M-9-11L12 0L-9 11Z" fill="#6bcbc4"/></g>
+ </defs>
+ <g fill="none" stroke="#67888a" stroke-width="1.5"><path d="M23 269V117Q23 19 123 19H262Q365 19 365 117V269Z" fill="#8ebfb804"/><path d="M29 263V117Q29 25 123 25H262Q359 25 359 117V263Z" stroke="#416267"/><path d="M12 269H376M410 269H793" stroke-width="3"/></g>
+ <g text-anchor="middle">
+ <text x="118" y="58">Reactor vessel</text><text x="293" y="58">Steam generator</text>
+ <text x="477" y="58">Turbine</text><text x="612" y="58">Generator</text>
+ <text x="740" y="58">Grid</text>
+ </g>
+ <!-- The primary circuit stays inside the steam generator tubes. -->
+ <g fill="none" stroke-linejoin="round">
+ <path d="M162 130H272M162 212H192V230H293V201M297 95V79H443V105M505 141V201M435 220H340V171H322" stroke="#071f24" stroke-width="13"/>
+ <path d="M162 130H272" stroke="#f8ac52" stroke-width="7"/>
+ <path d="M162 212H192V230H293V201" stroke="#52c8c0" stroke-width="7"/>
+ <path d="M297 95V79H443V105M505 141V201" stroke="#d3e6e2" stroke-width="7"/>
+ <path d="M435 220H340V171H322" stroke="#82b8de" stroke-width="6"/>
+ </g>
+ <path d="M211 122L223 130L211 138" fill="#ffbf62"/>
+ <path d="M208 223L197 230L208 237" fill="#58d2c7"/>
+ <path d="M391 72L402 79L391 86M498 173L505 183L512 173" fill="#d3e6e2"/>
+ <path d="M374 213L363 220L374 227" fill="#82b8de"/>
+ <g stroke="#adc7c4" stroke-width="2">
+ <rect x="64" y="91" width="108" height="157" rx="38" fill="url(#steel)"/>
+ <rect x="73" y="101" width="90" height="138" rx="30" fill="url(#water)" stroke="#93b9b5" stroke-width="1"/>
+ <rect x="58" y="112" width="120" height="10" rx="2" fill="#47666a"/>
+ <path d="M68 117H169" stroke-dasharray="4 10" stroke-width="4"/>
+ <path d="M84 215H152M88 224H148" stroke="#83a6a6" stroke-width="4"/>
+ <rect x="84" y="148" width="68" height="61" fill="url(#fuel)" stroke="#ffd28a" stroke-width="1.5" id="core"/>
+ <path d="M88 78v32M103 78v32M118 78v32M133 78v32M148 78v32" stroke="#77979a" stroke-width="7"/>
+ <path id="bank" d="M88 96V201M103 96V201M118 96V201M133 96V201M148 96V201" stroke="#d4e4de" stroke-width="4"/>
+ <rect x="81" y="74" width="74" height="6" rx="2" fill="#99b4b1"/>
+ <path d="M94 248v16M142 248v16" stroke="#738e8f" stroke-width="8"/>
+ </g>
+ <g>
+ <rect x="253" y="84" width="80" height="128" rx="29" fill="url(#steel)" stroke="#acc7c5" stroke-width="2"/>
+ <rect x="261" y="93" width="64" height="110" rx="23" fill="url(#water)" stroke="#95b6b3"/>
+ <path d="M262 117q8 -5 16 0t16 0t16 0t14 0V104Q319 93 303 93H282Q265 93 262 108" fill="#93b4b8"/>
+ <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M256 130H304Q318 130 318 139T304 148H281Q270 148 270 157T281 166H303" stroke="#f8ac52"/>
+ <path d="M303 166Q316 166 316 175T303 184H294V208" stroke="#52c8c0"/>
+ </g>
+ <path d="M250 121H336M250 192H336" stroke="#a9c1be" stroke-width="4"/>
+ <g fill="none" stroke="#b6d2cf"><circle cx="279" cy="111" r="3"/><circle cx="291" cy="103" r="2"/><circle cx="309" cy="108" r="4"/></g>
+ </g>
+ <use href="#pump" transform="translate(236 230) scale(-1 1)" id="pumpIcon"/>
+ <use href="#pump" transform="translate(397 220) scale(-.66 .66)"/>
+ <path d="M441 129H614" stroke="#9cb8b5" stroke-width="10"/>
+ <path d="M441 127H614" stroke="#dcebe7" stroke-width="2"/>
+ <path d="M430 104L524 82V175L430 153Z" stroke="#b7cdca" stroke-width="2" fill="url(#steel)"/>
+ <path d="M438 110L516 92V165L438 147Z" fill="#163b40"/>
+ <g transform="translate(445 129)"><use href="#blade" transform="scale(1 .8)"/><use href="#blade" transform="translate(14) scale(1 .92)"/><use href="#blade" transform="translate(28) scale(1 1.05)"/><use href="#blade" transform="translate(42) scale(1 1.2)"/><use href="#blade" transform="translate(56) scale(1 1.4)"/></g>
+ <path d="M430 129H525" stroke="#99b4b1" stroke-width="5"/>
+ <g stroke="#aecac6" stroke-width="2">
+ <rect x="564" y="96" width="97" height="66" rx="13" fill="url(#steel)"/>
+ <rect x="574" y="102" width="77" height="54" rx="5" fill="url(#fins)" stroke-width="1"/>
+ <path d="M578 163v9h68v-9" fill="#678788"/>
+ <circle cx="612" cy="129" r="21" fill="#183c40"/>
+ <path d="M618 113L601 132H611L607 145L624 125H614Z" fill="#ffd379" stroke="none"/>
+ <rect x="428" y="196" width="115" height="48" rx="10" fill="url(#steel)"/>
+ </g>
+ <path d="M439 212H527Q535 212 535 220T527 228H439" stroke="#a3d3f0" stroke-width="4" fill="none"/>
+ <path d="M661 129H690V96H722" fill="none" stroke="#ffd576" stroke-width="2.5" stroke-dasharray="6 4" id="wire"/>
+ <g stroke="#a9c2c0" fill="none" stroke-width="2.5" stroke-linejoin="round">
+ <path d="M706 229L740 80L774 229M699 229H781M716 186L757 148H723L764 186ZM721 148L750 119H730L759 148M706 229L764 186M774 229L716 186M711 119L740 97L769 119ZM701 149L740 127L779 149Z"/>
+ <path d="M713 120v9M767 120v9M704 150v10M776 150v10" stroke-width="4"/>
+ </g>
+ <g text-anchor="middle">
+ <text x="612" y="202" class="tiny">OUTPUT</text><text x="612" y="224" class="value" id="svgOutput">0%</text>
+ <text x="740" y="252" class="value" id="svgDemand">40%</text>
+ <text x="486" y="261">Condenser</text>
+ <text x="118" y="294">Power <tspan id="svgPower" class="value">0%</tspan></text>
+ <text x="249" y="294">Pump flow <tspan id="svgFlow" class="value">55%</tspan></text>
+ <text x="603" y="294" class="tiny">TURBINE HALL</text>
+ </g>
+ </svg>
+ </div>
+ <div class="legend"><span><i style="--c:#f8ac52"></i>Hot coolant</span><span><i style="--c:#52c8c0"></i>Cool return</span><span><i style="--c:#d3e6e2"></i>Steam</span><span><i style="--c:#82b8de"></i>Feedwater</span><span class="label">PWR · Unit 01</span></div>
+</section>
+<section class="card instruments" aria-label="Plant instruments">
+ <div class="graph">
+ <div class="between"><h3>Grid output</h3><span class="mono" id="out"></span></div>
+ <svg viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Last 60 seconds of output and demand">
+ <path d="M0 2H300M0 21H300M0 40H300M0 59H300M0 78H300M50 2V78M100 2V78M150 2V78M200 2V78M250 2V78" fill="none" stroke="#dce5de"/>
+ <path id="area" fill="#00866c16"/><path id="targetLine" stroke="#c9780c" stroke-width="2" stroke-dasharray="6 4" fill="none"/><path id="trace" stroke="#00735b" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+ </svg>
+ <div class="key"><span>Output</span><span id="target"></span></div>
+ </div>
+ <div class="meter" id="heat"><h3>Core heat</h3></div>
+ <div class="meter" id="pressure"><h3>Pressure</h3></div>
+</section>
+</div>
+<section class="panel card">
+<h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6H22M2 12H22M2 18H22"/><g fill="#fcfdf9"><circle cx="8" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="10" cy="18" r="2.5"/></g></svg>Operator controls</h2>
+<div class="emergency"><button id="scram"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M8 2H16L22 8V16L16 22H8L2 16V8Z"/><path d="M12 6V14M12 16V18"/></svg> SCRAM</button><p>Emergency stop · Ends a scored shift</p></div>
+</section>
+</div>
+<footer class="between"><span>Gameplay prototype · Can you follow grid demand through a fault and shut down safely?</span><span class="label">Fictional values · For play only</span></footer>
+</main>
+<dialog id="modal"><h2 id="modalTitle"></h2><div id="body"></div><form method="dialog" class="actions"><button value="cancel" id="cancel">Cancel</button><button class="primary" value="ok" id="ok">Got it</button></form></dialog>
+<script>
+// Throwaway gameplay prototype. All quantities are game units, with time in tenths of a second.
+const Plant = (() => {
+  const schedule = [65, 80, 50, 75, 45]
+  function initial(mode, faultAt) {
+    const online = mode === 'Sandbox'
+    return {mode, phase:online?'Free play':'Startup', time:0, held:0, duty:0, score:0,
+      rods:online?50:0, flow:55, load:online?50:0, power:online?50:0, output:online?50:0,
+      target:online?50:40, heat:online?47:20, pressure:online?46:30,
+      faultAt, fault:false, standby:false, cause:''}
+  }
+  const actualFlow = s => Math.max(0,s.flow-(s.fault?45:0))
+  const finished = s => ['Shift complete','Cooled down'].includes(s.phase)
+  const stopped = s => s.phase==='Tripped' || finished(s)
+  function trip(s,cause) {
+    if(stopped(s)) return s
+    return {...s, phase:'Tripped', cause, rods:0, load:0, target:0, output:0}
+  }
+  function change(s, key, value) {
+    if(finished(s) || (stopped(s) && key!=='flow')) return s
+    return {...s,[key]:Math.max(0,Math.min(100,value))}
+  }
+  function backup(s) {
+    return s.fault?{...s,fault:false,standby:true}:s
+  }
+  function tick(prev) {
+    if(finished(prev)) return prev
+    const s = {...prev,time:prev.time+1}
+    const flow = actualFlow(s)
+    const excess = Math.max(0,s.power-flow)
+    const unused = Math.max(0,s.power-s.load)
+    s.power += (s.rods-s.power)/(stopped(s)?7:32)
+    s.output += (Math.min(s.power,s.load,flow+20)-s.output)/15
+    // Deliberately fictional lags let players see the effect of an imbalance.
+    const heatTarget = 20+.54*s.power+.91*excess+.42*unused
+    s.heat += (heatTarget-s.heat)/(heatTarget>s.heat?55:flow<25?220:70)
+    s.pressure += (17+.63*s.heat+.66*unused-s.pressure)/37
+    if(!stopped(s) && Math.max(s.heat,s.pressure)>=95)
+      return trip(s,s.heat>=95?'Core heat reached 95':'Pressure reached 95')
+    if(s.phase==='Tripped' || s.phase==='Shutdown') {
+      if(!s.rods && !s.load && flow>=25 && s.heat<32 && s.power<2 && s.pressure<40) {
+        if(s.phase==='Shutdown'){ s.score+=100; s.phase='Shift complete' }
+        else s.phase='Cooled down'
+      }
+    } else if(s.mode==='Shift') {
+      const error = Math.abs(s.output-s.target)
+      if(s.phase==='Startup'){
+        s.held = error<=5 && Math.abs(s.power-s.target)<=5 && s.heat<75 && s.pressure<75 ? s.held+1 : 0
+        if(s.held>=40){s.phase='Load following'; s.target=schedule[0]}
+      } else {
+        const stable = Math.max(s.heat,s.pressure)<75
+        s.score += Math.max(0,1-error/25)*(stable?1:.5)
+        s.duty++
+        if(s.duty===s.faultAt) s.fault=true
+        if(s.duty===900){s.phase='Shutdown'; s.target=0}
+        else s.target=schedule[Math.floor(s.duty/180)]
+      }
+    }
+    return s
+  }
+  return {initial,change,trip,backup,tick,actualFlow,stopped,finished,schedule}
+})()
+</script>
+<script>
+const $ = id => document.getElementById(id)
+const pct = n => Math.round(n)+'%'
+const time = ticks => [Math.floor(ticks/600),Math.floor(ticks/10)%60].map(n=>String(n).padStart(2,'0')).join(':')
+const controls = [
+ ['rods','Control rods','Withdraw to raise reactor power.','Fully inserted','withdrawn'],
+ ['flow','Coolant flow','Increase flow to carry heat away.','Pump off','pump setting'],
+ ['load','Turbine load','Set the output requested from the turbine.','Turbine closed','requested']
+]
+for(const [key,name,hint] of controls) {
+  document.querySelector('.emergency').insertAdjacentHTML('beforebegin',
+    `<div class="control"><div class="between"><label for="${key}">${name}</label><output id="${key}Val" for="${key}"></output></div>
+     <div class="adjust"><button aria-label="Decrease ${name}">−</button><input id="${key}" aria-describedby="${key}Hint" type="range" min="0" max="100" step="5"><button aria-label="Increase ${name}">+</button></div>
+     <p id="${key}Hint">${hint}</p></div>`)
+  const slider = $(key)
+  slider.oninput = () => setControl(key,+slider.value)
+  slider.previousElementSibling.onclick = () => setControl(key,s[key]-5)
+  slider.nextElementSibling.onclick = () => setControl(key,s[key]+5)
+}
+function setControl(key,v) {
+  s = Plant.change(s,key,v)
+  render()
+}
+for(const key of ['heat','pressure']){
+  $(key).insertAdjacentHTML('beforeend',`<svg viewBox="0 0 160 105" aria-hidden="true">
+   <path d="M15 78 A65 65 0 0 1 145 78" pathLength="100" fill="none" stroke="#d7e4dc" stroke-width="11"/>
+   <path d="M15 78 A65 65 0 0 1 145 78" pathLength="100" fill="none" stroke="#e9a43a" stroke-dasharray="0 75 20 5" stroke-width="11"/>
+   <path d="M15 78 A65 65 0 0 1 145 78" pathLength="100" fill="none" stroke="#ba4132" stroke-dasharray="0 95 5 0" stroke-width="11"/>
+   <path id="${key}Arc" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" fill="none" stroke="#008268" stroke-width="11"/>
+   ${Array.from({length:11},(_,i)=>`<path d="M24 78H${i%5===0?32:29}" transform="rotate(${i*18} 80 78)" stroke="#667b74" stroke-width="1.5"/>`).join('')}
+   <path d="M17 78L79 74V82Z" fill="#162e30" id="${key}Needle"/><circle cx="80" cy="78" r="5" fill="#162e30"/>
+   <text x="80" y="104" text-anchor="middle" fill="#172e31" class="mono" font-weight="bold" font-size="21" id="${key}Val"></text>
+   <g font-size="11" fill="#536863" class="mono"><text x="10" y="94">0</text><text x="135" y="94">100</text></g>
+  </svg><small id="${key}State"></small>`)
+}
+for(let n=0;n<=100;n+=5) $('demand').add(new Option(pct(n),n))
+let s, running=false, history=[], lesson=0, step=0
+function reset(mode){
+  running=false
+  s=Plant.initial(mode,255+Math.floor(Math.random()*90))
+  if(mode==='Practice') return beginLesson(0)
+  history=[]
+  render()
+}
+function advance(ticks){
+  for(let i=0;i<ticks && !Plant.finished(s);i++){
+    s=Plant.tick(s)
+    if(s.time%10===0){
+      history.push([s.output,s.target])
+      if(history.length>60) history.shift()
+    }
+  }
+  if(Plant.finished(s)) running=false
+  render()
+}
+const lessons = [
+ {name:'Startup',text:'Raise power and turbine load together. The reactor responds first, then the generator catches up.',steps:[
+   ['Withdraw to 40%',()=>setControl('rods',40)],['Set load to 40%',()=>setControl('load',40)],['Wait 5 s',()=>advance(50)],['Wait 10 s',()=>advance(100)]],
+   end:'Compare reactor power with grid output. When they settle near 40%, you’re ready to follow demand.'},
+ {name:'Pump fault',text:'A pump loses capacity at high power. Watch actual flow drop below its setting and core heat rise.',online:true,steps:[
+   ['Lose pump flow',()=>{s.fault=true;advance(55)}],['Start standby pump',()=>{s=Plant.backup(s)}],['Wait 12 s',()=>advance(120)]],
+   end:'The standby pump restores flow immediately. Stored heat takes longer to fall.'},
+ {name:'Protective trip',text:'Closing the turbine at high power leaves heat in the plant. Watch pressure, then try to raise power after the trip.',online:true,steps:[
+   ['Close turbine',()=>setControl('load',0)],['Wait 12 s',()=>advance(120)],['Try withdrawing rods',()=>setControl('rods',80)],['Cool for 30 s',()=>advance(300)]],
+   end:'A trip locks the rods in and disconnects the turbine. Coolant flow remains available during cooldown.'},
+ {name:'Shutdown',text:'End generation without a trip. Keep coolant circulating while the remaining heat falls.',online:true,steps:[
+   ['Insert all rods',()=>setControl('rods',0)],['Set load to 0%',()=>setControl('load',0)],['Cool for 20 s',()=>advance(200)]],
+   end:'Power and output are near zero. In a scored shift, only a controlled shutdown earns the last 100 points.'}
+]
+function beginLesson(i){
+  running=false; lesson=i; step=0; history=[]
+  s=Plant.initial('Practice',0)
+  if(lessons[i].online) Object.assign(s,{power:80,rods:80,load:80,flow:80,output:80,target:i===3?0:80,heat:63,pressure:57})
+  $('lessons').replaceChildren()
+  lessons.forEach((l,j)=>{
+    const b=document.createElement('button')
+    b.textContent=l.name
+    b.setAttribute('aria-pressed',j===i)
+    b.onclick=()=>beginLesson(j)
+    $('lessons').append(b)
+  })
+  $('steps').replaceChildren()
+  lessons[i].steps.forEach(([label,action],j)=>{
+    const b=document.createElement('button')
+    b.textContent=(j+1)+'. '+label
+    b.onclick=()=>{step++;action();render()}
+    $('steps').append(b)
+  })
+  render()
+}
+function drawGraph(){
+  const data = [...Array(60-history.length).fill(history[0]||[s.output,s.target]),...history,[s.output,s.target]]
+  const path = index => data.map((p,i)=>(i?'L':'M')+i*5+' '+(78-.76*p[index]).toFixed(2)).join('')
+  $('trace').setAttribute('d',path(0))
+  $('area').setAttribute('d',path(0)+'V80H0Z')
+  $('targetLine').setAttribute('d',path(1))
+}
+function objective(){
+  if(s.phase==='Tripped') return 'Rods locked in. Keep actual flow at 25% or more to finish cooling below 32 heat and 40 pressure.'
+  if(s.phase==='Cooled down') return 'The reactor is cool. '+(s.mode==='Shift'?'The trip ended your shift without the shutdown bonus.':'Reset to try another run.')
+  if(s.mode==='Practice') return 'Use the numbered steps or try the controls. Time advances only when you choose.'
+  if(s.mode==='Sandbox') return 'Set demand, experiment with the controls or trigger a pump fault. No time limit or score.'
+  if(s.phase==='Startup') return s.held ? 'Hold power and output near 40% for '+Math.ceil((40-s.held)/10)+' more seconds.' :
+    'Set rods and turbine load to 40%. Hold power and output within 5 points of demand for 4 s.'
+  if(s.phase==='Shutdown') return 'Set rods and load to 0%. Keep actual flow at 25% or more until heat falls below 32 and pressure below 40.'
+  if(s.phase==='Shift complete') return 'Controlled shutdown complete. You earned '+Math.round(s.score-100)+' for load following and a 100-point shutdown bonus.'
+  const next=Plant.schedule[Math.floor(s.duty/180)+1]
+  return 'Match '+pct(s.target)+' demand. Keep heat and pressure below 75. '+(next?'Next target '+pct(next):'Shutdown')+' in '+Math.ceil((180-s.duty%180)/10)+' s.'
+}
+function render(){
+  const done=Plant.finished(s), locked=Plant.stopped(s), guided=s.mode==='Practice'
+  const flow=Plant.actualFlow(s), danger=Math.max(s.heat,s.pressure)>=75
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===s.mode))
+  $('extra').hidden=s.mode==='Shift'
+  $('sandbox').hidden=s.mode!=='Sandbox'
+  $('practice').hidden=!guided
+  $('scoreBox').hidden=s.mode!=='Shift'
+  $('phase').textContent=guided&&!locked?'Guided practice':s.phase
+  $('stage').textContent=locked?(s.cause?'Trip':'Success'):s.mode==='Shift'?['Phase 1 / 3','Phase 2 / 3','Phase 3 / 3'][['Startup','Load following','Shutdown'].indexOf(s.phase)]:guided?'Step by step':'Sandbox'
+  $('instruction').textContent=objective()
+  $('clock').textContent=time(s.time)
+  $('points').textContent=Math.round(s.score)
+  $('run').textContent=guided?done?'Retry lesson':'+ 5 seconds':done?'↻  Play again':running?'Ⅱ  Pause':s.time?'▶  Resume':s.mode==='Shift'?'▶  Start shift':'▶  Start'
+  $('demand').value=s.target
+  $('demand').disabled=locked
+  $('inject').disabled=locked||s.fault
+  $('advance').disabled=done
+  if(guided){
+    const l=lessons[lesson]
+    $('lessonText').textContent=step===l.steps.length?l.end:l.text
+    Array.from($('steps').children).forEach((b,j)=>{
+      b.disabled=j!==step
+      b.classList.toggle('primary',j===step)
+    })
+  }
+  $('alert').hidden=done||!(s.fault || s.cause || danger)
+  $('alert').classList.toggle('danger',!!s.cause)
+  $('backup').hidden=!s.fault||done
+  $('alertTitle').textContent=s.cause?'Trip · '+s.cause:s.fault?'Coolant pump fault':s.heat>=s.pressure?'Core heat high':'Pressure high'
+  $('alertText').textContent=s.fault?'Actual flow is '+pct(flow)+'. Start the standby pump to restore flow.':s.cause?'Power controls are locked. '+(done?'Cooldown complete.':'Residual heat remains.'):'Reduce rod withdrawal, keep coolant flowing and match turbine load to power. Automatic trip at 95.'
+  const status=done?'OFFLINE':locked?'TRIPPED':s.fault?'PUMP FAULT':danger?'WARNING':guided?'PRACTICE':!running?s.time?'PAUSED':'STANDBY':s.standby?'STANDBY PUMP ON':'RUNNING'
+  $('status').className='mono '+(locked&&s.cause?'trip':s.fault||danger?'warn':'')
+  $('status').innerHTML='<i class="lamp"></i>'+status
+  for(const [key,name,hint,zero,suffix] of controls){
+    const input=$(key)
+    input.value=s[key]
+    input.style.setProperty('--pct',pct(s[key]))
+    input.setAttribute('aria-valuetext',s[key]?pct(s[key])+' '+suffix:zero)
+    input.disabled=done||(locked&&key!=='flow')
+    input.previousElementSibling.disabled=input.disabled||s[key]===0
+    input.nextElementSibling.disabled=input.disabled||s[key]===100
+    $(key+'Val').textContent=pct(s[key])
+    $(key+'Hint').textContent=key==='flow'&&s.fault?'Fault · Actual flow '+pct(flow):key==='rods'&&locked?'Fully inserted · Locked':hint
+  }
+  $('scram').disabled=locked
+  $('svgPower').textContent=pct(s.power)
+  $('svgFlow').textContent=pct(flow)
+  $('svgDemand').textContent=pct(s.target)
+  $('out').textContent=$('svgOutput').textContent=pct(s.output)
+  $('target').textContent='Demand '+pct(s.target)
+  $('bank').setAttribute('d',[88,103,118,133,148].map(x=>'M'+x+' 96V'+(201-.68*s.rods)).join(''))
+  $('core').style.opacity=.38+.0062*s.power
+  $('wire').style.opacity=s.output>1?1:.4
+  $('pumpIcon').style.opacity=flow>0?1:.4
+  for(const k of ['heat','pressure']){
+    const v=Math.min(100,s[k])
+    $(k+'Arc').setAttribute('stroke-dasharray',Math.min(v,75)+' 100')
+    $(k+'Needle').setAttribute('transform','rotate('+v*1.8+' 80 78)')
+    $(k+'Val').textContent=Math.floor(v)
+    $(k+'State').textContent=v>=95?'TRIP':v>=75?'HIGH':'NORMAL'
+    $(k+'State').style.color=v>=75?'#a23c1e':'#05735e'
+  }
+  drawGraph()
+}
+$('run').onclick=()=>{
+  if(Plant.finished(s)) return s.mode==='Practice'?beginLesson(lesson):reset(s.mode)
+  if(s.mode==='Practice') return advance(50)
+  running=!running
+  render()
+}
+$('scram').onclick=()=>{s=Plant.trip(s,'Manual SCRAM');running=s.mode!=='Practice';render()}
+$('backup').onclick=()=>{s=Plant.backup(s);render()}
+$('demand').onchange=e=>setControl('target',+e.target.value)
+$('inject').onclick=()=>{s.fault=true;s.standby=false;render()}
+$('advance').onclick=()=>advance(50)
+function promptPlayer(title,html,ok,confirm){
+  const wasRunning=running
+  running=false
+  $('modalTitle').textContent=title
+  $('body').innerHTML=html
+  $('ok').textContent=ok
+  $('cancel').hidden=!confirm
+  $('modal').returnValue=''
+  $('modal').onclose=()=>{
+    if(confirm && $('modal').returnValue==='ok') confirm()
+    else {running=wasRunning;render()}
+  }
+  $('modal').showModal()
+}
+function switchTo(mode){
+  if(s.mode==='Shift' && (s.time||running) && !Plant.finished(s))
+    promptPlayer('Leave this shift?','<p>Your current score and plant settings will be cleared.</p>','Leave shift',()=>reset(mode))
+  else reset(mode)
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(s.mode!==b.textContent)switchTo(b.textContent)})
+$('reset').onclick=()=>s.mode==='Practice'?beginLesson(lesson):switchTo(s.mode)
+$('help').onclick=()=>promptPlayer('How to play',`
+<p>Can you follow changing grid demand, recover from a fault and shut down safely? Try <b>Practice</b> for a guided run or <b>Sandbox</b> for free play.</p>
+<ul>
+<li><b>Start up.</b> Press Start shift. Set control rod withdrawal and turbine load to 40%. Hold both reactor power and grid output within 5 points of demand for four seconds with both gauges below 75.</li>
+<li><b>Follow demand.</b> Higher rod withdrawal raises power. The turbine can only deliver what the reactor and coolant flow support. Set both controls near demand and keep flow close to or above power. Adjust in 5-point steps with + and −.</li>
+<li><b>Watch the gauges.</b> Too little flow raises heat. Too little turbine load raises pressure. A pump fault cuts flow by 45 points. Start the standby pump to recover.</li>
+<li><b>Score.</b> Each of the next 90 seconds is worth up to 10 points. A miss of 25 points or more earns zero. A gauge at 75 or above halves earnings. A controlled shutdown adds 100, for a maximum of 1,000.</li>
+<li><b>Shut down.</b> At the prompt, return rods and load to zero. Keep actual flow at 25% or more while the plant cools. A gauge reaching 95 or a manual SCRAM ends scoring immediately.</li>
+</ul>
+<p class="hint">The graph shows the last minute. Pause to plan an adjustment. This is a fictional game model, unsuitable for plant operation or training.</p>`,'Got it')
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){running=false;render()}
+})
+reset('Shift')
+setInterval(()=>{if(running) advance(1)},100)
+</script>
+</html>
