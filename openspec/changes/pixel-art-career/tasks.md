@@ -15,12 +15,15 @@
 
 ## 2. Make one shift playable
 
-- [ ] 2.1 Create a separate Godot 4 project with GDScript. Export a minimal scene for Linux and Windows and verify it launches on each platform. Check that the existing HTML game still opens offline.
-- [ ] 2.1a Define campaign data and its selection entry point. Keep the first campaign’s settings separate from shared simulation rules.
-- [ ] 2.2 Build a repeatable three-minute demand profile with a rise, a plateau and a drop. Show current and upcoming demand alongside delivered output. Verify the pause and resume behavior.
-- [ ] 2.3 Connect player inputs to delayed output and plant feedback. Play through a successful shift and a trip with the same starting equipment.
-- [ ] 2.3a Carry plant state across two online shifts. Exercise startup and shutdown separately in a tutorial, an outage and a special contract.
-- [ ] 2.4 Draw the whole plant as an animated pixel art cutaway with controls below it. Check that a player can distinguish normal operation, a fault and stopped equipment during play.
+- [x] 2.1 Create the Godot project and export Linux and Windows builds. Verify launch on Linux and through Proton.
+- [ ] 2.1b Verify the Windows build on native Windows and recheck the offline HTML game at release.
+- [x] 2.1a Define campaign data and its selection entry point. Keep the first campaign’s settings separate from shared simulation rules.
+- [x] 2.2 Build a repeatable three-minute demand profile with a rise, a plateau and a drop. Show current and upcoming demand alongside delivered output. Verify the pause and resume behavior.
+- [x] 2.3 Connect player inputs to delayed output and plant feedback. Play through a successful shift and a trip with the same starting equipment.
+- [x] 2.3a Carry plant state across two online shifts and exercise startup and shutdown in training.
+- [ ] 2.3b Exercise startup and shutdown during an outage and a special contract.
+- [x] 2.4 Draw the animated pixel art cutaway above the controls.
+- [ ] 2.4a Playtest recognition of operating, faulted and stopped equipment.
 
 ## 3. Prove that one purchase matters
 
