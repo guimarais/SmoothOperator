@@ -1,0 +1,13 @@
+# Godot editor and imported assets
+**/.godot/
+**/.import/
+export.cfg
+export_credentials.cfg
+
+# Generated desktop builds
+desktop/build/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*~

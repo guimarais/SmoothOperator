@@ -1,25 +1,35 @@
-# Smooth Operator
+<div align="center">
 
-A small, playable prototype about operating a pressurized water reactor (PWR). Balance electricity production with plant stability through startup, changing grid demand, a pump fault, and shutdown.
+# ☢ Smooth Operator
 
-Changes pushed to `main` are published automatically through GitHub Pages.
+**Keep the grid humming. Keep your cool.**
 
-## Desktop game on the development branch
+A pixel art reactor management game about operating a PWR, meeting demand, and building a nuclear fleet.
 
-Open `desktop/project.godot` in Godot 4.5.1 and press F5. With Godot on your PATH, run `godot --path desktop` from the repository root. For standalone builds, install the matching export templates, create `desktop/build/` and use the Linux or Windows export preset.
+[Play the browser prototype](https://guimarais.github.io/SmoothOperator/) · [Desktop roadmap](openspec/changes/pixel-art-career/tasks.md)
 
-Choose **Training** for a guided startup and shutdown or **Start campaign** to enter Coastal Station. Each shift starts online. Set your controls, then select **Start shift**. Use **Esc** to pause or resume. Follow the forecast and restore pump flow if the fault appears. Finish the three minutes online with 90% of requested energy delivered for a 100-credit bonus.
+![Smooth Operator's pixel art control room](docs/images/control-room.png)
 
-**Next shift** carries your plant settings and fuel forward in memory. **Retry shift** restores the starting snapshot after a trip. Running out of fuel returns you to campaign selection via **New campaign**. This milestone displays shift revenue and fuel consumption. Purchasing, personnel, persistent saves and additional chapters are planned in the [desktop roadmap](openspec/changes/pixel-art-career/tasks.md).
+</div>
 
-## HTML game
+## Take the controls
 
-Play online at [guimarais.github.io/SmoothOperator](https://guimarais.github.io/SmoothOperator/) or open `prototype.html` in a modern browser. The game runs offline and needs no installation. Progress exists only in the current browser session.
+The desktop game puts you in charge of Coastal Station. Adjust control rods, coolant flow and turbine load as demand changes. Watch the gauges, restore a failed pump and finish the shift online.
 
-- **Shift** — Complete a scored run, respond to a pump fault, and shut down safely.
-- **Sandbox** — Experiment with demand, plant controls, and a simulated fault.
-- **Practice** — Follow guided startup, fault, trip, and shutdown scenarios.
+Choose **Training** to practise startup and shutdown, or **Start campaign** for a three-minute shift. Press **Esc** to pause. Deliver at least 90% of requested energy for a bonus.
 
-Use the control rods, coolant flow, and turbine load controls to manage the plant. The in-game **How to play** guide explains scoring and operating limits.
+## Play
 
-The simulation uses fictional values and simplified behavior for gameplay. It is not intended for real-world plant operation or training. See [GLOSSARY.md](GLOSSARY.md) for the game's terminology.
+**Desktop** · Open [desktop/project.godot](desktop/project.godot) in Godot 4.5.1 and press **F5**, or run from the repository root:
+
+```sh
+godot --path desktop
+```
+
+**Browser** · [Play online](https://guimarais.github.io/SmoothOperator/) or open [prototype.html](prototype.html) locally.
+
+## What's next
+
+The desktop edition is in early development. Purchasing, staff, upgrades, persistent saves and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
+
+The reactor model uses fictional values and simplified behaviour for gameplay.
