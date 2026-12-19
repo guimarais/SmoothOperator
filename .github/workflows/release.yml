@@ -1,0 +1,109 @@
+name: Release builds
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: main-native-release
+  # Keep queued merges from being dropped while another release runs.
+  queue: max
+
+jobs:
+  prepare:
+    name: Resolve merged PR release version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm merged PR and allocate version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          merged_prs=""
+          for attempt in 1 2 3; do
+            merged_prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq '.[] | select(.base.ref == "main" and .merged_at != null) | .merge_commit_sha')
+            if grep -Fxq "$GITHUB_SHA" <<< "$merged_prs"; then break; fi
+            sleep 3
+          done
+          if ! grep -Fxq "$GITHUB_SHA" <<< "$merged_prs"; then
+            echo 'This main push is not a merged PR; no release version was allocated.'
+            exit 0
+          fi
+          tag=$(python3 .github/scripts/release_version.py --reuse-current)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Release version: ${tag#v}" >> "$GITHUB_STEP_SUMMARY"
+  build:
+    name: Test and build all platforms
+    needs: prepare
+    if: needs.prepare.outputs.tag != ''
+    uses: ./.github/workflows/development.yml
+    with:
+      platform: all
+      release_build: true
+      release_version: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+      ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+      ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+  publish:
+    name: Publish GitHub release
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Attach verified platform builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          assets=(
+            release-assets/SmoothOperator-linux-x86_64.tar.gz
+            release-assets/SmoothOperator-windows-x86_64.exe
+            release-assets/SmoothOperator-android-arm64.apk
+            release-assets/SmoothOperator-android.aab
+            release-assets/SmoothOperator-ios.ipa
+          )
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            test "$(git rev-list -n 1 "$RELEASE_TAG")" = "$GITHUB_SHA"
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if ! git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              test "$(gh release view "$RELEASE_TAG" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+            fi
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" --target "$GITHUB_SHA" \
+              --title "Smooth Operator ${RELEASE_TAG#v}" --generate-notes
+          fi

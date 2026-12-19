@@ -75,7 +75,8 @@ func show_home():
 	button("Tutorial",40,266,180,func(): training_requested.emit(),GOLD)
 	button("Educational mode",424,266,240,func(): education_requested.emit(),GOLD)
 	button("Settings",232,266,180,show_settings,GOLD)
-	button("Quit",1059,266,180,func(): get_tree().quit(),GOLD)
+	if not OS.has_feature("mobile"):
+		button("Quit",1059,266,180,func(): get_tree().quit(),GOLD)
 	queue_redraw()
 
 func show_mode(game_mode: String):
@@ -147,17 +148,18 @@ func show_settings():
 	clear_controls()
 	page = "settings"
 	message = ""
-	button("Fullscreen: " + ("On" if fullscreen else "Off"),40,130,280,func():
-		fullscreen = not fullscreen
-		save_settings()
-		apply_display()
-		show_settings(),GOLD)
-	button("Animation: " + ("On" if motion else "Off"),342,130,280,func():
+	if not OS.has_feature("mobile"):
+		button("Fullscreen: " + ("On" if fullscreen else "Off"),40,130,280,func():
+			fullscreen = not fullscreen
+			save_settings()
+			apply_display()
+			show_settings(),GOLD)
+	button("Animation: " + ("On" if motion else "Off"),40 if OS.has_feature("mobile") else 342,130,280,func():
 		motion = not motion
 		save_settings()
 		motion_changed.emit(motion)
 		show_settings(),GOLD)
-	button("Music: " + ("On" if music else "Off"),644,130,280,func():
+	button("Music: " + ("On" if music else "Off"),342 if OS.has_feature("mobile") else 644,130,280,func():
 		music = not music
 		save_settings()
 		music_changed.emit(music)
@@ -166,7 +168,7 @@ func show_settings():
 	queue_redraw()
 
 func apply_display():
-	if DisplayServer.get_name() != "headless":
+	if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func save_settings():

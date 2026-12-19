@@ -97,8 +97,11 @@ func _ready():
 				changed.emit(false),GOLD)
 			continue
 		var button_y = 63 if index != 0 else 60
-		minus.append(make_button("",Rect2(rect.position+Vector2(4,button_y),Vector2(116,34)),func(): change_value(index,-5),MINT,true))
-		plus.append(make_button("",Rect2(rect.position+Vector2(120,button_y),Vector2(116,34)),func(): change_value(index,5),MINT,true))
+		var button_height = 44 if OS.has_feature("mobile") else 34
+		if index == 0:
+			button_height = mini(button_height, 40)
+		minus.append(make_button("",Rect2(rect.position+Vector2(4,button_y),Vector2(116,button_height)),func(): change_value(index,-5),MINT,true))
+		plus.append(make_button("",Rect2(rect.position+Vector2(120,button_y),Vector2(116,button_height)),func(): change_value(index,5),MINT,true))
 	var alert_positions = [Vector2(185,175), Vector2(610,215), Vector2(1100,275)]
 	for kind in range(3):
 		var alert = make_button("!", Rect2(alert_positions[kind],Vector2(38,38)), func():
@@ -265,10 +268,13 @@ func _draw():
 		var value = int(plant.get(KEYS[index]))
 		var title = LABELS[index]
 		if index == 0:
-			text_at("%d%%    %s" % [value,KEY_LABELS[index]],x+65,y+80,14,GOLD)
+			text_at("−",x+14,y+88,20,MINT)
+			text_at("+",x+210,y+88,20,MINT)
+			text_at("%d%%" % value if OS.has_feature("mobile") else "%d%%    %s" % [value,KEY_LABELS[index]],x+65,y+80,14,GOLD)
 			continue
 		text_at(title,x+12,y+60,12,MUTED)
-		text_at(KEY_LABELS[index],x+176,y+60,12,MUTED)
+		if not OS.has_feature("mobile"):
+			text_at(KEY_LABELS[index],x+176,y+60,12,MUTED)
 		text_at("−",x+14,y+88,20,MINT)
 		text_at("+",x+210,y+88,20,MINT)
 		var value_text = "%d%%" % value
