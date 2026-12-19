@@ -14,7 +14,7 @@ A pixel art reactor management game about operating a PWR, meeting demand, and b
 
 ## Take the controls
 
-The desktop game puts you in charge of your own station, named Coastal Station by default. Adjust control rods, coolant flow and turbine load as demand changes. Watch the gauges, restore a failed pump and finish the shift online.
+The desktop game puts you in charge of your own station, named Coastal Station by default. Operate the station directly through the role cards and compact +/− controls beside the equipment. Click equipment to inspect its corresponding role, watch the gauges, restore a failed pump and finish the shift online.
 
 Choose **Training** to practise startup and shutdown, **Campaign** for a guided career, or **Free Play** for an open-ended power business. Each mode saves independently. Free Play offers a starter PWR or an established staffed station, with a fleet start planned. Click the station name during handover to rename it. Press **Esc** to pause. Deliver at least 90% of requested energy for a bonus.
 

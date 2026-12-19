@@ -4,7 +4,7 @@ const Plant = preload("res://plant.gd")
 const Station = preload("res://station.gd")
 const Pixels = preload("res://pixels.gd")
 const Menu = preload("res://main_menu.gd")
-const ACCENTS = [Color("ffad75"), Color("7ed8ff"), Color("67e4c4")]
+const PlantControls = preload("res://plant_controls.gd")
 const BG = Color("101629")
 const PANEL = Color("1c263f")
 const MUTED = Color("acbcd3")
@@ -12,13 +12,11 @@ const WHITE = Color("f5f2e7")
 const MINT = Color("67e4c4")
 const GOLD = Color("ffbe70")
 const RED = Color("ff8379")
-const KEYS = ["rods", "flow", "load"]
 var plant = Plant.new()
 var station = Station.new()
-var sliders: Array[HSlider] = []
+var plant_controls: Control
 var play: Button
 var emergency: Button
-var repair: Button
 var menu: Control
 var home_button: Button
 var station_button: Button
@@ -28,16 +26,12 @@ var order: Button
 var outage_button: Button
 var follower: Button
 var efficiency: Button
-var link: Button
 var equipment_tab: Button
 var equipment_view := false
 var personnel_view := false
 var personnel_tab: Button
 var staff_actions: Array[Button] = []
 var staff_modes: Array[Button] = []
-var staff_live: Array[Button] = []
-var dispatch_minus: Button
-var dispatch_plus: Button
 const ROLE_BENEFITS = ["Bonus", "Power response", "Fuel economy", "Cooling", "Electrical loss", "Repair time"]
 var upgrade_buttons: Array[Button] = []
 const EQUIPMENT_KEYS = ["upgraded_rpv", "upgraded_steam", "efficient", "upgraded_grid"]
@@ -76,12 +70,9 @@ func _ready():
 	home_button = button("Home",584,14,78,GOLD,return_home)
 	station_button = button("",327,14,247,MINT,show_rename)
 	station_button.add_theme_font_size_override("font_size",15)
-	emergency = button("SCRAM",1078,640,164,RED,func():
+	emergency = button("SCRAM",1134,660,108,RED,func():
 		plant.trip("Manual SCRAM")
 		save_campaign()
-		refresh())
-	repair = button("Backup pump",879,397,151,GOLD,func():
-		plant.start_repair()
 		refresh())
 	order = button("", 406, 631, 244, GOLD, func():
 		if plant.outage:
@@ -126,18 +117,6 @@ func _ready():
 			save_campaign()
 			refresh())
 		staff_modes.append(mode)
-		var control = button("",x+15,85,180,MINT,func():
-			plant.set_role_auto(role,not plant.crew.autonomous(role))
-			save_campaign()
-			refresh())
-		control.add_theme_font_size_override("font_size",14)
-		staff_live.append(control)
-	dispatch_minus = button("−",885,397,45,GOLD,func():
-		plant.dispatch_target = maxi(0,plant.dispatch_target-5)
-		refresh())
-	dispatch_plus = button("+",986,397,45,GOLD,func():
-		plant.dispatch_target = mini(100,plant.dispatch_target+5)
-		refresh())
 	for index in EQUIPMENT_KEYS.size():
 		var upgrade = button("", 38+index*310,631,270,MINT,func():
 			if EQUIPMENT_KEYS[index] == "efficient":
@@ -147,29 +126,13 @@ func _ready():
 			save_campaign()
 			refresh())
 		upgrade_buttons.append(upgrade)
-	link = button("", 926, 569, 104, MINT, func():
-		plant.set_link(not plant.linked)
-		save_campaign()
+	plant_controls = PlantControls.new()
+	plant_controls.size = Vector2(1280,720)
+	plant_controls.changed.connect(func(persist):
+		if persist:
+			save_campaign()
 		refresh())
-	for i in range(3):
-		var slider = HSlider.new()
-		slider.position = Vector2(258+i*270,617)
-		slider.size = Vector2(224,38)
-		slider.add_theme_stylebox_override("slider", StyleBoxEmpty.new())
-		slider.add_theme_stylebox_override("grabber_area", StyleBoxEmpty.new())
-		slider.add_theme_stylebox_override("grabber_area_highlight", StyleBoxEmpty.new())
-		var handle = Image.create(20,28,false,Image.FORMAT_RGBA8)
-		handle.fill(BG)
-		handle.fill_rect(Rect2i(2,2,16,24),ACCENTS[i])
-		handle.fill_rect(Rect2i(4,4,12,4),WHITE)
-		handle.fill_rect(Rect2i(6,14,8,3),BG)
-		var texture = ImageTexture.create_from_image(handle)
-		for state in ["grabber","grabber_highlight","grabber_disabled"]:
-			slider.add_theme_icon_override(state,texture)
-		slider.step = 5
-		slider.value_changed.connect(func(value): plant.adjust(KEYS[i],int(value)); refresh())
-		add_child(slider)
-		sliders.append(slider)
+	add_child(plant_controls)
 	menu = Menu.new()
 	menu.position = Vector2(0,380)
 	menu.size = Vector2(1280,340)
@@ -323,25 +286,16 @@ func refresh():
 				upgrade.text = "Next handover"
 			else:
 				upgrade.text = "Unavailable"
-	link.visible = plant.follower and not report and not plant.crew.autonomous("Turbineer")
-	link.text = "Linked" if plant.linked else "Manual"
-	link.disabled = not (live or plant.phase == Plant.Phase.READY)
-	link.tooltip_text = "Switch between manual turbine control and following the rods."
 	if report:
 		refresh_shop()
 	emergency.visible = not selecting and not report
 	emergency.disabled = not live
-	repair.visible = live and plant.fault
-	repair.disabled = plant.repair_ticks > 0
-	repair.text = "Repairing..." if plant.repair_ticks > 0 else "Backup pump"
-	refresh_personnel(report, live)
-	for i in range(3):
-		sliders[i].visible = not selecting and not report
-		sliders[i].editable = (live or plant.phase == Plant.Phase.READY) and not (i == 2 and plant.linked) and not plant.delegated(KEYS[i])
-		sliders[i].set_value_no_signal(plant.get(KEYS[i]))
-	sliders[0].tooltip_text = "Rod withdrawal %d%%  •  Power %.1f%%  •  Vessel limit %.0f%%" % [plant.rods,plant.power,plant.thermal_capacity()]
-	sliders[1].tooltip_text = "Flow setting %d%%  •  Actual %d%%  •  Pump draw %.1f%%" % [plant.flow,plant.actual_flow(),plant.pump_draw]
-	sliders[2].tooltip_text = "Load %d%%  •  Gross %.1f%%  •  Net %.1f%%  •  Export limit %.0f%%" % [plant.load,plant.gross,plant.output,plant.export_capacity()]
+	plant_controls.visible = not selecting and not report
+	if plant_controls.visible:
+		plant_controls.refresh(plant)
+	else:
+		plant_controls.selected = -1
+	refresh_personnel(report)
 	station.queue_redraw()
 	queue_redraw()
 
@@ -375,7 +329,6 @@ func _draw():
 		return
 	draw_sidebars()
 	draw_dispatch()
-	draw_controls()
 
 func card(x, y, w, h, color):
 	panel(x+8,y,w-16,h,color)
@@ -397,49 +350,38 @@ func meter(x, y, value, color, danger := false):
 func _get_tooltip(at_position: Vector2) -> String:
 	if selecting or plant.at_report():
 		return ""
-	if Rect2(20,530,200,70).has_point(at_position):
-		return "Core heat %.1f  •  Warning at 75, trip at 95" % plant.heat
-	if Rect2(20,600,200,100).has_point(at_position):
-		return "Pressure %.1f  •  Warning at 75, trip at 95" % plant.pressure
-	if Rect2(1060,394,200,85).has_point(at_position):
+	if Rect2(20,540,236,80).has_point(at_position):
+		return "Core heat %.1f · Warning at 75, trip at 95" % plant.heat
+	if Rect2(20,620,236,80).has_point(at_position):
+		return "Pressure %.1f · Warning at 75, trip at 95" % plant.pressure
+	if Rect2(1000,540,260,70).has_point(at_position):
 		return "Estimated %.1f shifts to reload" % plant.estimated_shifts()
-	if Rect2(1060,479,200,70).has_point(at_position):
-		return "Delivered %.1f%%  •  Bonus target 90%%" % plant.coverage()
+	if Rect2(1000,610,260,48).has_point(at_position):
+		return "Delivered %.1f%% · Bonus target 90%%" % plant.coverage()
 	return ""
 
 func draw_sidebars():
-	var warning = plant.fault or maxf(plant.heat,plant.pressure) >= 75 or plant.phase >= Plant.Phase.TRIPPED
-	card(20,394,200,306,Color("302e52"))
-	card(1060,394,200,306,Color("23394a"))
-	Pixels.draw(self,"cat",80,410,4,warning)
-	var status = "All steady"
-	if warning:
-		status = "Check plant!"
-	elif plant.phase == Plant.Phase.HANDOVER:
-		status = "Shift done!"
-	elif plant.phase == Plant.Phase.PAUSED:
-		status = "On break"
-	draw_string(ThemeDB.fallback_font,Vector2(20,512),status,HORIZONTAL_ALIGNMENT_CENTER,200,18,RED if warning else MINT)
+	card(20,540,236,160,Color("302e52"))
+	card(1000,540,260,160,Color("23394a"))
 	for i in range(2):
-		var y = 538+i*73
+		var y = 552+i*68
 		var level = [plant.heat,plant.pressure][i]
-		Pixels.draw(self,["heat","pressure"][i],40,y,3)
-		label(["Heat","Pressure"][i],75,y+19,17)
-		meter(41,y+32,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
-	Pixels.draw(self,"fuel",1080,415,3)
-	label("Core life",1115,434,17)
-	meter(1081,447,100 * plant.fuel / Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
-	Pixels.draw(self,"heart",1080,486,3)
-	label("Delivery",1115,504,17)
-	meter(1081,518,plant.coverage(),MINT)
-	panel(1224,513,3,24,WHITE)
-	Pixels.draw(self,"coin",1080,562,4)
-	label("Sales",1125,574,15,MUTED)
-	label("%d cr" % floori(plant.sales),1125,601,21,GOLD)
+		Pixels.draw(self,["heat","pressure"][i],32,y,2)
+		label(["Heat","Pressure"][i],57,y+15,15)
+		meter(36,y+25,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
+	Pixels.draw(self,"fuel",1016,552,2)
+	label("Core life",1041,567,15)
+	meter(1018,576,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
+	Pixels.draw(self,"heart",1016,607,2)
+	label("Delivery",1041,622,15)
+	meter(1018,632,plant.coverage(),MINT)
+	panel(1161,628,2,22,WHITE)
+	Pixels.draw(self,"coin",1016,669,2)
+	label("%d cr" % floori(plant.sales),1040,686,17,GOLD)
 
 func draw_dispatch():
-	card(236,394,808,154,PANEL)
-	var message = "Line up the three handles with their markers."
+	card(266,540,724,160,PANEL)
+	var message = "Use + and − beside the equipment to follow demand."
 	var tint = WHITE
 	if plant.crew.full_auto():
 		if plant.fully_automated():
@@ -448,99 +390,64 @@ func draw_dispatch():
 		else:
 			message = plant.automation_blocker()
 			tint = GOLD
-	if plant.linked and not plant.crew.full_auto():
-		message = "Set rods and coolant. The turbine follows the rods."
-	if plant.phase == Plant.Phase.HANDOVER:
-		message = "Delivered %.1f%%   •   " % plant.coverage() + ("Bonus earned!" if plant.coverage()>=90 else "Below bonus target")
-		if plant.training:
-			message = "Training complete! Your reactor is offline."
+	elif plant.linked:
+		message = "The turbine follows the rods."
+	if plant.phase == Plant.Phase.PAUSED:
+		message = plant.reason if not plant.reason.is_empty() else "Paused · Press Esc to resume"
+	elif plant.phase == Plant.Phase.HANDOVER and plant.training:
+		message = "Training complete! Return to the main screen."
 		tint = MINT
 	elif plant.phase >= Plant.Phase.TRIPPED:
-		message = plant.reason + "   •   Shift ended"
+		message = plant.reason + " · Shift ended"
 		tint = RED
-	elif plant.phase == Plant.Phase.PAUSED:
-		message = plant.reason if not plant.reason.is_empty() else "Paused   •   Press Esc to resume"
 	elif plant.fault:
-		message = "Flow is down! Start the backup pump."
+		message = "Backup pump restoring flow." if plant.repair_ticks > 0 else "Pump fault · Select Backup pump on the Maintenance card."
 		tint = RED
 	elif maxf(plant.heat,plant.pressure) >= 75:
-		message = "Reduce rod withdrawal and check coolant flow."
+		message = "Plant warning · Check heat and pressure."
 		tint = GOLD
 	elif plant.training:
-		message = "Lower rods and load to zero, then let the plant cool." if plant.cooling else "Raise rods and load to their markers to start up."
+		message = "Lower rods and load to zero to cool down." if plant.cooling else "Raise rods and turbine load to start up."
 	elif plant.target() > plant.export_capacity() and plant.phase == Plant.Phase.RUNNING:
 		message = "Demand exceeds switchyard capacity."
 		tint = GOLD
-	elif plant.target() + plant.pump_draw > minf(plant.thermal_capacity(),plant.steam_capacity()) and plant.phase == Plant.Phase.RUNNING:
-		message = "Demand exceeds available reactor or steam capacity."
+	elif plant.target()+plant.pump_draw > minf(plant.thermal_capacity(),plant.steam_capacity()) and plant.phase == Plant.Phase.RUNNING:
+		message = "Demand exceeds reactor or steam capacity."
 		tint = GOLD
+
 	elif not plant.crew.full_auto() and absf(plant.output-plant.target()) < 2 and plant.phase == Plant.Phase.RUNNING:
 		message = "On target! Watch the forecast for the next change."
-	Pixels.draw(self,"bolt",255,405,3)
-	if dispatch_minus.visible:
-		message = "Set the crew's output target."
-		label("%d%%" % plant.dispatch_target,934,424,17,GOLD)
-	label(message,289,423,18,tint)
-	panel(256,441,768,2,BG)
-	label("Output",258,476,16,MINT)
-	label("Demand",258,517,16,GOLD)
+	Pixels.draw(self,"bolt",280,550,2)
+	label(message,304,565,16,tint)
+	panel(282,576,692,2,BG)
 	for i in range(2):
 		var value = [plant.output,plant.target()][i]
-		var y = 461+i*41
+		var y = 597+i*43
 		var color = [MINT,GOLD][i]
-		panel(345,y,330,16,BG)
-		panel(345,y,3.3*value,16,color)
+		label(["Output","Demand"][i],282,y+13,15,color)
+		panel(355,y,280,14,BG)
+		panel(355,y,2.8*value,14,color)
 		for tick in range(1,10):
-			panel(345+tick*33,y,2,16,PANEL)
-		label("%d%%" % roundi(value),690,y+15,17,color)
-	panel(756,455,2,78,BG)
+			panel(355+tick*28,y,2,14,PANEL)
+		label("%d%%" % roundi(value),646,y+13,16,color)
+	panel(704,590,2,87,BG)
 	var next = plant.period()+1
 	var title = "End of shift"
 	if plant.training:
 		title = "Cooldown" if plant.cooling else "Startup"
 	elif next < plant.profile().size():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
-		title = "Next   %d%%  in  %ds" % [plant.profile()[next],seconds]
-	label(title,780,473,16,MUTED)
+		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
+	label(title,720,608,15,MUTED)
 	for i in plant.profile().size():
 		var h = 0.53 * plant.profile()[i]
-		var color = GOLD if i == plant.period() else Color("697b9a")
-		if i < plant.period():
-			color = MINT
+		var color = GOLD if i == plant.period() else (MINT if i < plant.period() else Color("697b9a"))
 		if plant.training:
 			h = 0.5*plant.power
 			color = MINT
-		panel(780+i*27,528-h,23,h,color)
-
-func draw_controls():
-	var target = plant.target()
-	var guides = [mini(100,target+5),mini(100,target+5),mini(100,target+5) if plant.linked else target]
-	if plant.training and plant.cooling:
-		guides = [0,55,0]
-	for i in range(3):
-		var x = 236+i*270
-		var width = 268 if i==2 else 262
-		card(x,564,width,136,PANEL)
-		Pixels.draw(self,KEYS[i],x+22,580,3)
-		label(["Control rods","Coolant","Turbine"][i],x+58,600,18)
-		var track = x+32
-		var value = plant.get(KEYS[i])
-		panel(track,630,204,12,BG)
-		panel(track,630,2.04*value,12,ACCENTS[i])
-		for j in range(11):
-			panel(track+roundi(j*20.4),650,2,5,MUTED)
-		var marker = track+roundi(guides[i]*2.04)
-		for row in range(4):
-			panel(marker-6+row*2,611+row*2,14-row*4,2,GOLD)
-		if plant.delegated(KEYS[i]):
-			label("Crew in control",x+22,681,14,MINT)
-			continue
-		if i == 2 and plant.linked:
-			label("Following control rods",x+22,681,14,MINT)
-			continue
-		var caption = ["Insert","Low","Low"][i]
-		label(caption,x+22,681,14,MUTED)
-		label(["Withdraw","High","High"][i],x+[176,210,210][i],681,14,MUTED)
+		panel(720+i*27,678-h,23,h,color)
+	if plant_controls.selected >= 0:
+		draw_string(ThemeDB.fallback_font,Vector2(282,691),plant_controls.details(plant_controls.selected),HORIZONTAL_ALIGNMENT_LEFT,692,12,MUTED)
 
 func refresh_shop():
 	order.disabled = not (plant.can_refuel() if plant.outage else plant.can_order())
@@ -654,7 +561,7 @@ func draw_equipment():
 		label(descriptions[i][2],x+20,601,16)
 		label(descriptions[i][3],x+20,621,13,MUTED)
 
-func refresh_personnel(report: bool, live: bool):
+func refresh_personnel(report: bool):
 	var crew = plant.crew
 	for i in Plant.Crew.ROLES.size():
 		var role = Plant.Crew.ROLES[i]
@@ -662,17 +569,8 @@ func refresh_personnel(report: bool, live: bool):
 		var held = not member.is_empty()
 		var action = staff_actions[i]
 		var mode = staff_modes[i]
-		var control = staff_live[i]
 		action.visible = report and personnel_view
 		mode.visible = report and personnel_view
-		control.visible = not report and not selecting and not plant.training and held
-		control.disabled = not crew.available(role) or not (live or plant.phase == Plant.Phase.READY or plant.phase == Plant.Phase.PAUSED)
-		control.text = role + ("  ·  Auto" if crew.autonomous(role) else "  ·  Manual")
-		control.tooltip_text = "Switch " + role + " between assistant and autonomous operation"
-		if held:
-			control.tooltip_text += "\n" + Plant.Crew.LEVELS[member.rank] + " · " + ROLE_BENEFITS[i]
-			if member.adaptation:
-				control.tooltip_text += " · Adaptation −%d%%" % (member.adaptation*10)
 		action.text = "Hire  ·  250 cr"
 		action.disabled = plant.cash < Plant.Crew.HIRE_PRICE
 		if held:
@@ -691,10 +589,6 @@ func refresh_personnel(report: bool, live: bool):
 			mode.tooltip_text = "%s assistance: %.0f%%" % [ROLE_BENEFITS[i],100*Plant.Crew.BONUSES[member.rank]*crew.adaptation_factor(role)]
 			if member.training:
 				mode.text = "Unavailable"
-	dispatch_minus.visible = not report and not selecting and not plant.training and not plant.fault and not crew.autonomous("Manager") and (crew.autonomous("Operator") or crew.autonomous("Turbineer") or crew.autonomous("AuxOp") or crew.autonomous("Electrician"))
-	dispatch_plus.visible = dispatch_minus.visible
-	dispatch_minus.disabled = not (live or plant.phase == Plant.Phase.READY)
-	dispatch_plus.disabled = dispatch_minus.disabled
 
 func draw_personnel():
 	label("Personnel",28,417,26)
