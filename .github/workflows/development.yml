@@ -3,8 +3,6 @@ name: Development builds
 on:
   pull_request:
     branches: [development, main]
-  push:
-    branches: [development]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -74,7 +72,7 @@ jobs:
 
   linux:
     name: Linux build
-    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'linux')
+    if: github.event_name != 'pull_request' && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'linux')
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -103,7 +101,7 @@ jobs:
 
   windows:
     name: Windows build
-    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'windows')
+    if: github.event_name != 'pull_request' && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'windows')
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -131,7 +129,7 @@ jobs:
 
   android:
     name: Android build
-    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'android')
+    if: github.event_name != 'pull_request' && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'android')
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -213,7 +211,7 @@ jobs:
 
   ios:
     name: iOS build
-    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'ios')
+    if: github.event_name != 'pull_request' && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'ios')
     needs: tests
     runs-on: macos-15
     timeout-minutes: 45

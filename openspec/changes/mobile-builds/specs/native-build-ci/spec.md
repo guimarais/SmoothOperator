@@ -1,17 +1,18 @@
 ## ADDED Requirements
 
-### Requirement: Automatically test and build development versions
-The repository SHALL run its Godot tests on pull requests targeting development or main and SHALL generate Linux, Windows, Android and iOS artifacts on pushes to development, pull requests targeting main, and manually initiated full development builds. Each platform SHALL also have a separate manually triggered workflow.
+### Requirement: Test pull requests and manually build development versions
+The repository SHALL run its Godot tests on pull requests targeting development or main and SHALL generate Linux, Windows, Android and iOS development artifacts only when explicitly initiated through a manual workflow run. Each platform SHALL also have a separate manually triggered workflow.
 
 #### Scenario: Check a pull request
 - **WHEN** a pull request targeting development or main is opened or updated
 - **THEN** GitHub Actions imports the project with the pinned Godot version and runs the existing test scripts
 - **AND** a test failure fails the check without requiring release signing secrets
+- **AND** platform builds do not run
 
-#### Scenario: Build a release candidate on a main PR
-- **WHEN** a pull request targeting main is opened or updated and the tests pass
-- **THEN** all four platforms build the next proposed release version as downloadable workflow artifacts
-- **AND** the proposed version is not consumed by opening or updating the pull request
+#### Scenario: Merge into development
+- **WHEN** a pull request merges into development or a commit is pushed there
+- **THEN** platform builds do not start automatically
+- **AND** a maintainer can start the desired development build manually
 
 #### Scenario: Run one platform manually
 - **WHEN** the maintainer selects the Linux, Windows, Android or iOS workflow in GitHub Actions and runs it against a branch
@@ -19,7 +20,7 @@ The repository SHALL run its Godot tests on pull requests targeting development 
 - **AND** the selected platform artifacts are available without needing release signing credentials
 
 #### Scenario: Download development builds
-- **WHEN** a build runs for a push to development or a manual full development run and its tests pass
+- **WHEN** a manual full development run is started and its tests pass
 - **THEN** GitHub Actions exports a Linux executable archive, Windows executable, and Android debug APK using the shared project
 - **AND** a macOS runner produces an iOS Xcode project and an unsigned device app
 - **AND** the outputs are downloadable workflow artifacts for that commit
