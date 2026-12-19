@@ -40,6 +40,7 @@ case "${1:-test}" in
     windows) entries=('templates/windows_release_x86_64*') ;;
     android) entries=(templates/android_debug.apk templates/android_release.apk templates/android_source.zip) ;;
     ios) entries=(templates/ios.zip) ;;
+    web) entries=(templates/web_nothreads_release.zip) ;;
     *) echo "Unknown export template group" >&2; exit 1 ;;
 esac
 

@@ -6,7 +6,7 @@
 
 A pixel art reactor management game about operating a PWR, meeting demand, and building a nuclear fleet.
 
-[Play the browser prototype](https://guimarais.github.io/SmoothOperator/) · [Desktop roadmap](openspec/changes/pixel-art-career/tasks.md)
+[Play in your browser](https://guimarais.github.io/SmoothOperator/) · [Desktop roadmap](openspec/changes/pixel-art-career/tasks.md)
 
 ![Smooth Operator's pixel art control room](docs/images/control-room.png)
 
@@ -34,7 +34,7 @@ godot --path desktop
 
 **Mobile** · Android test APK, Google Play AAB, and iOS export instructions are in the [mobile build guide](docs/mobile-builds.md).
 
-**Browser** · [Play online](https://guimarais.github.io/SmoothOperator/) or open [prototype.html](prototype.html) locally.
+**Browser** · [Play online](https://guimarais.github.io/SmoothOperator/). The [original prototype](https://guimarais.github.io/SmoothOperator/prototype.html) remains available separately. Browser saves are stored locally; clearing site data or using private browsing can remove or prevent them.
 
 ## What's next
 
@@ -45,3 +45,14 @@ The reactor model uses fictional values and simplified behaviour for gameplay.
 ## Development
 
 See the [branching and delivery workflow](docs/branching.md) for contributing, OpenSpec changes and releases.
+
+To export the browser game locally, install Godot 4.5.1 and its matching Web export templates, then run:
+
+```sh
+mkdir -p desktop/build/web
+godot --headless --path desktop --editor --import --quit
+godot --headless --path desktop --export-release Web build/web/index.html
+python3 -m http.server --directory desktop/build/web 8000
+```
+
+Open `http://localhost:8000/`. The `Browser game` GitHub Actions workflow builds pull requests and publishes pushes to `main`. Configure the repository's Pages source as **GitHub Actions** before deployment. The published root serves the Godot game and retains `prototype.html`.
