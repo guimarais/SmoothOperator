@@ -39,3 +39,7 @@ godot --path desktop
 The desktop edition is in early development. Fleet expansion, reactor transfers and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
 
 The reactor model uses fictional values and simplified behaviour for gameplay.
+
+## Development
+
+See the [branching and delivery workflow](docs/branching.md) for contributing, OpenSpec changes and releases.
