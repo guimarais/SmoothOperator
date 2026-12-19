@@ -20,7 +20,7 @@ Each milestone will begin on a feature branch cut from development after the pla
 
 | Milestone | Branch | Deliverable and completion check |
 | --- | --- | --- |
-| 4B.2 Main screen and modes | `feature/pixel-art-career-main-screen` | Animated main screen, isolated mode saves, Continue and New Game, settings, three Free Play starts, editable station name. Verify saved progress survives mode switching and rename. |
+| 4B.2 Main screen and modes | `feature/pixel-art-career-main-screen` | Animated main screen, isolated mode saves, Continue and New Game, settings, two initial Free Play starts and a visibly deferred third fleet start, editable station name. Verify saved progress survives mode switching and rename. |
 | 4B.3 Interactive cutaway | `feature/pixel-art-career-interactive-plant` | Move all shared slider controls to compact inline controls at the corresponding equipment. Show and interact with six role cards in context. Verify manual takeover and delegated status. |
 | 4B.4 Equipment catalog | `feature/pixel-art-career-equipment-models` | Three models per equipment family with distinct sprites and effects. Verify installation changes art and performance and existing upgrades migrate to equivalent models. |
 | 4B.5 Operating challenges | `feature/pixel-art-career-operating-challenges` | Contextual attention indicators, timing, pattern and diagnosis prototypes, three outcomes and employee delegation. Verify each event can be completed from the plant view. |
