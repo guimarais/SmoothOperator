@@ -22,6 +22,8 @@ At handover, review profit and order a replacement fuel batch. A fresh core last
 
 At a planned outage, open **Equipment** to upgrade the reactor vessel, steam generator or switchyard. The turbine efficiency purchase remains available at handover. New hardware is highlighted in the plant view. Higher grid demands arrive from shift seven.
 
+At handover, open **Personnel** to hire Apprentices for all six roles. Experienced employees qualify for Senior and Master promotion courses. Choose manual assistance or autonomous control independently for each role. Wages appear in the shift report, and the career automatically saves at major transactions and shift boundaries.
+
 ## Play
 
 **Desktop** · Open [desktop/project.godot](desktop/project.godot) in Godot 4.5.1 and press **F5**, or run from the repository root:
@@ -34,6 +36,6 @@ godot --path desktop
 
 ## What's next
 
-The desktop edition is in early development. Staff, fleet expansion, persistent saves and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
+The desktop edition is in early development. Fleet expansion, reactor transfers and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
 
 The reactor model uses fictional values and simplified behaviour for gameplay.

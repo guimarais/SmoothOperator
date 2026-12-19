@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Crew = preload("res://crew.gd")
 const Campaign = preload("res://first_campaign.gd")
 const HZ = 60
 const INTERVAL = Campaign.INTERVAL * HZ
@@ -46,6 +47,117 @@ var upgraded_grid := false
 var starting_state := {}
 var training := false
 var cooling := false
+var crew = Crew.new()
+var wages := 0
+var outage_wages := 0
+var dispatch_target := 45
+var export_setting := 100
+var repair_ticks := 0
+var fault_ticks := 0
+var crew_delivery := -1.0
+var crew_rng := RandomNumberGenerator.new()
+
+func sample_crew_delivery():
+	if crew.full_auto() and crew_delivery < 0:
+		crew_delivery = crew.sample_delivery(crew_rng)
+
+func autonomous_fuel_required() -> float:
+	var expected := 0.0
+	var share := crew_delivery if crew_delivery >= 0 else crew.mean_delivery()
+	for i in range(period(), profile().size()):
+		var remaining_ticks = mini(INTERVAL, (i+1)*INTERVAL-ticks)
+		var setting = mini(100, roundi(profile()[i] * share) + 5)
+		expected += minf(setting,thermal_capacity()) * remaining_ticks / HZ / 1000.0
+	return expected * burn_multiplier()
+
+func automation_blocker() -> String:
+	if not crew.full_auto():
+		return "Fill all six roles with qualified, available autonomous staff."
+	if outage or phase not in [Phase.READY,Phase.RUNNING,Phase.PAUSED]:
+		return "Plant must be online."
+	if fuel <= 0 or fuel + 0.1 < autonomous_fuel_required():
+		return "Insufficient fuel for unattended operation."
+	if fault and not crew.autonomous("Maintenance"):
+		return "Resolve the pump fault."
+	return ""
+
+func fully_automated() -> bool:
+	return automation_blocker().is_empty()
+
+
+const CONTROL_ROLES = {"rods": "Operator", "flow": "AuxOp", "load": "Turbineer"}
+
+func hire(role: String):
+	if at_report() and cash >= Crew.HIRE_PRICE and crew.hire(role):
+		cash -= Crew.HIRE_PRICE
+
+func promote(role: String):
+	if at_report() and crew.can_promote(role):
+		var price = Crew.PROMOTION_PRICE[crew.roster[role].rank]
+		if cash >= price:
+			cash -= price
+			crew.promote(role)
+
+func set_role_auto(role: String, enabled: bool):
+	if training or not crew.available(role):
+		return
+	crew.set_auto(role, enabled)
+	if role == "Turbineer" and enabled:
+		linked = false
+	if role == "Electrician" and not enabled:
+		export_setting = 100
+
+func delegated(key: String) -> bool:
+	return not training and crew.autonomous(CONTROL_ROLES[key])
+
+func start_repair():
+	if fault and repair_ticks == 0:
+		repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - crew.assist("Maintenance"))))
+
+func update_crew():
+	if training:
+		return
+	if crew.full_auto():
+		sample_crew_delivery()
+		var blocker = automation_blocker()
+		if not blocker.is_empty():
+			phase = Phase.PAUSED
+			reason = blocker
+			return
+	for role in Crew.ROLES:
+		if not crew.autonomous(role):
+			continue
+		var strength = crew.proficiency(role)
+		var interval = maxi(1, roundi(HZ * (3.0 - 2.5 * strength)))
+		if role == "Maintenance":
+			if fault and repair_ticks == 0 and fault_ticks >= interval:
+				repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * strength)))
+			continue
+		if ticks % interval != 0:
+			continue
+		var desired = dispatch_target
+		if role == "Manager":
+			var ahead = roundi(3.0 * HZ * strength) if crew.roster[role].rank == 2 else 0
+			var demand = profile()[mini((ticks + ahead) / INTERVAL, profile().size()-1)]
+			if crew.full_auto():
+				# Correct accumulated delivery error gradually, within grid demand.
+				var correction := clampf((requested * crew_delivery - accepted) / 10.0,-10.0,10.0)
+				dispatch_target = clampi(roundi(demand * crew_delivery + correction),0,demand)
+			else:
+				dispatch_target = demand
+			continue
+		match role:
+			"Operator":
+				rods = mini(100, desired + 5)
+			"Turbineer":
+				load = mini(100, desired)
+			"AuxOp":
+				flow = mini(100, maxi(desired + 5, roundi(power)))
+			"Electrician":
+				export_setting = mini(100, desired + 2)
+	if linked:
+		load = rods
+
 
 func _init():
 	remember_plant()
@@ -112,10 +224,10 @@ func upkeep() -> float:
 	return Campaign.UPKEEP * float(ticks) / DURATION
 
 func profit() -> float:
-	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE
+	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
 
 func burn_multiplier() -> float:
-	return 0.8 if efficient else 1.0
+	return (0.8 if efficient else 1.0) * (1.0 - crew.assist("Turbineer"))
 
 func estimated_shifts() -> float:
 	# Forecast consumption at the suggested rod settings for this contract.
@@ -131,8 +243,11 @@ func settle(result: Phase) -> void:
 	if training:
 		return
 	if phase == Phase.HANDOVER and output > 0 and accepted >= requested * 0.9 and requested > 0:
-		bonus = Campaign.BONUS
-	cash += sales + bonus - upkeep()
+		bonus = roundi(Campaign.BONUS * (1.0 + crew.assist("Manager")))
+	wages = crew.payroll()
+	cash += sales + bonus - upkeep() - wages
+	if phase == Phase.HANDOVER:
+		crew.complete_shift()
 	if phase == Phase.HANDOVER and profit() > 0:
 		unlocked = true
 
@@ -148,6 +263,8 @@ func order_fuel() -> void:
 func open_outage() -> void:
 	if at_report() and not outage:
 		outage = true
+		outage_wages = crew.payroll()
+		cash -= outage_wages
 		if phase == Phase.HANDOVER:
 			remember_plant()
 		rods = 0
@@ -186,8 +303,9 @@ func buy_follower() -> void:
 		cash -= Campaign.UPGRADE_PRICE
 		installed_this_stop = true
 		follower = true
-		linked = true
-		load = rods
+		linked = not crew.autonomous("Turbineer")
+		if linked:
+			load = rods
 
 func buy_efficiency() -> void:
 	if can_upgrade() and not efficient:
@@ -196,12 +314,12 @@ func buy_efficiency() -> void:
 		efficient = true
 
 func set_link(enabled: bool) -> void:
-	linked = enabled and follower
+	linked = enabled and follower and not crew.autonomous("Turbineer")
 	if linked:
 		load = rods
 
 func adjust(key: String, value: int) -> void:
-	if phase not in [Phase.READY, Phase.RUNNING] or (linked and key == "load"):
+	if phase not in [Phase.READY, Phase.RUNNING] or (linked and key == "load") or delegated(key):
 		return
 	set(key, value)
 	if linked:
@@ -235,10 +353,22 @@ func toggle() -> void:
 		sales = 0
 		burned = 0
 		bonus = 0
+		wages = 0
+		outage_wages = 0
+		repair_ticks = 0
+		fault_ticks = 0
+		dispatch_target = profile()[0]
+		crew_delivery = -1.0
 		requested = 0
 		accepted = 0
 		phase = Phase.READY
 	elif phase in [Phase.READY, Phase.PAUSED]:
+		if crew.full_auto():
+			sample_crew_delivery()
+			reason = automation_blocker()
+			if not reason.is_empty():
+				return
+		reason = ""
 		phase = Phase.RUNNING
 	elif phase == Phase.RUNNING:
 		phase = Phase.PAUSED
@@ -258,16 +388,27 @@ func tick() -> void:
 	if phase != Phase.RUNNING:
 		return
 	# Fictional game units. All rates use a fixed 60 Hz simulation clock.
+	update_crew()
+	if phase != Phase.RUNNING:
+		return
+	if fault:
+		fault_ticks += 1
+		if repair_ticks > 0:
+			repair_ticks -= 1
+			if repair_ticks == 0:
+				fault = false
+				fault_ticks = 0
 	var supply := actual_flow()
-	power += (minf(rods, thermal_capacity()) - power) / (3.0 * HZ)
+	power += (minf(rods, thermal_capacity()) - power) / (3.0 * HZ * (1.0 - crew.assist("Operator")))
 	var excess := maxf(power - supply, 0)
 	var unused := maxf(power - load, 0)
-	var draw := supply * 0.05
+	var draw := supply * 0.05 * (1.0 - crew.assist("AuxOp"))
 	var generation := minf(load + draw, minf(steam_capacity(), minf(power, supply + 20)))
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
-	output = minf(export_capacity(), gross - pump_draw)
-	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 + unused * 0.42
+	var loss := gross * 0.02 * (1.0 - crew.assist("Electrician"))
+	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
+	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
 	var delivered := minf(output, target()) / HZ
@@ -303,3 +444,41 @@ func tick() -> void:
 	elif ticks == DURATION:
 		reload_required = estimated_shifts() < 0.95
 		settle(Phase.HANDOVER)
+
+const SAVE_PATH = "user://coastal-station-v1.save"
+const SAVE_FIELDS = [
+	"phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
+	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
+	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
+	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","starting_state",
+	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
+]
+
+func save_campaign(path := SAVE_PATH) -> bool:
+	if training:
+		return false
+	var snapshot := {"crew": crew.roster.duplicate(true)}
+	for key in SAVE_FIELDS:
+		snapshot[key] = get(key)
+	var temporary = path + ".tmp"
+	var file = FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_var(snapshot)
+	file.close()
+	return DirAccess.rename_absolute(temporary,path) == OK
+
+func load_campaign(path := SAVE_PATH) -> bool:
+	var file = FileAccess.open(path,FileAccess.READ)
+	if file == null:
+		return false
+	var snapshot = file.get_var()
+	if not snapshot is Dictionary or not snapshot.get("crew") is Dictionary:
+		return false
+	for key in SAVE_FIELDS:
+		if snapshot.has(key):
+			set(key,snapshot[key])
+	crew.roster = snapshot.crew
+	if phase == Phase.RUNNING:
+		phase = Phase.PAUSED
+	return true

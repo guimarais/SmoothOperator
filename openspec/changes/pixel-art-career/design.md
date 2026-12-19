@@ -55,20 +55,13 @@ The campaign progresses from manual shifts to assisting controls, hiring and tra
 
 ### Plant roles and experience
 
-The player can initially cover each role personally. Hired personnel have qualifications and experience, with performance improving through supervised practice and completed shifts. A role vacancy returns responsibility to the player. The Manager can coordinate assigned personnel, and the player can always take over a role.
+The six plant roles each have one slot. Hire Apprentices for 250 credits, develop Seniors after three worked shifts and one training shift, and develop Masters after six additional worked shifts and two training shifts. Promotion costs 100 and 180 credits. Wages are 20, 40 and 65 credits per shift respectively, including training, adaptation and outages.
 
-| Role | Responsibility | Experience benefit |
-| --- | --- | --- |
-| Manager | Coordinate operating targets, assignments and alerts | Better prioritization and fewer unnecessary interruptions |
-| Operator | Follow the chosen reactor output target | More accurate adjustments and less settling time |
-| Turbineer | Match turbine output to available generation and targets | More consistent output and fewer unnecessary adjustments |
-| AuxOp | Manage coolant and other auxiliary settings | Lower auxiliary power consumption while maintaining stable game gauges |
-| Electrician | Manage net export and grid allocation | More reliable tracking of the assigned demand |
-| Maintenance | Coordinate minor repairs and scheduled upkeep | Shorter repair times and longer equipment availability |
+The player independently chooses manual assistance or autonomous operation for each role. Manual bonuses scale with expertise at 5%, 10% and 20%. Autonomous expertise improves response speed and tracking, with Masters able to anticipate forecast changes. Full autonomy requires all six qualified and available roles delegated, an online plant, sufficient fuel and no unresolved fault requiring manual intervention. The six roles contribute equal weights to a shift target of 45%, 70% or 95% by expertise. Draw once from a normal distribution with a standard deviation of five percentage points and clamp to 0–100%. Persist the draw with the shift. See the [crew economy analysis](../../../docs/research/autonomous-crew-balance.md). Protective behavior is consistent.
 
-Training grants fictional reactor-type and role qualifications. Experience increases through assigned shifts rather than repeated visits to a training screen. A newly qualified staff member can operate a role, but higher experience improves performance within bounded ranges. Protective behavior is consistent at all experience levels. Show expected performance, wages, availability and training progress when assigning staff.
+Qualified personnel can transfer between plants with a temporary proficiency penalty of 30%, 20% and 10% during the first three worked shifts. Expertise and experience persist. New role or reactor-type qualifications require appropriate training.
 
-Initial playtest: hire one Turbineer, then an Operator, then a Manager. Compare routine actions, intervention frequency and profitability with the manual shift. Introduce the remaining roles only as their associated station mechanics become playable. Advanced reactor types provide a fresh manual challenge and require relevant training for delegation.
+See the [staffing plan](staffing-plan.md) for role-specific bonuses, interface rules, pricing, implementation order and acceptance checks. Use the paired playtests to revise balance values.
 
 ### Persistence and recovery
 

@@ -107,6 +107,21 @@ A set of operating responsibilities that the player or an assigned employee can 
 **Qualification**:
 Completion of the fictional training required to perform a given role on a reactor type.
 
+**Expertise**:
+An employee’s role-specific level of Apprentice, Senior or Master.
+
+**Manual assistance**:
+A staff member’s role-specific benefit when the player personally operates the assigned system.
+
+**Autonomous operation**:
+Delegation of a plant role to an assigned employee whose performance depends on expertise.
+
+**Autonomous delivery target**:
+The sampled share of requested grid energy that a fully delegated team aims to deliver during a shift.
+
+**Adaptation**:
+A temporary decrease in employee proficiency during the first three worked shifts at a different plant.
+
 **Experience**:
 The accumulated practice of an employee that improves performance in a qualified role.
 

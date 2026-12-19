@@ -46,8 +46,12 @@
 
 ## 5. Prove delegation and fleet management
 
-- [ ] 5.1 Prototype role-based hiring and training. Delegate turbine and reactor operation first, then test manager coordination.
-- [ ] 5.1a Implement bounded experience gains from completed work and supervised training, with consistent protective behavior. Test a newly qualified employee against an experienced employee under identical demand.
+See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable staffing slice.
+
+- [x] 5.1 Prototype role-based hiring and training. Delegate turbine and reactor operation first, then test manager coordination.
+- [x] 5.1a Implement bounded experience gains from completed work and supervised training, with consistent protective behavior. Test a newly qualified employee against an experienced employee under identical demand.
+- [x] 5.1c Implement all six role bonuses, independent delegation and complete-crew autonomy on one plant. Verify promotion and adaptation progression.
+- [x] 5.1d Implement sampled rank-based full autonomy, revised staff prices, mixed-crew averages, fuel gating and saved random targets. Compare distributions with automated checks.
 - [ ] 5.1b Delegate the existing reactor to assigned personnel while manually operating a second one. Test vacancies and manual takeover.
 - [ ] 5.2 Compare manual and delegated shifts under matching profiles. Record time spent on repetitive tasks, interventions, net profit and player understanding.
 - [ ] 5.3 Add a fleet overview, team assignments and notifications. Test two simultaneous faults and crew shortages.
@@ -64,6 +68,7 @@
 ## 7. Finish the first playable career
 
 - [ ] 7.1 Verify progression across shifts, including the agreed recovery path after an unsuccessful shift.
-- [ ] 7.1a Implement independent local campaign autosaves after shift settlement and management transactions. Simulate interruption, restart and retry, verifying cash, experience, inventory, assignments and contract results are restored exactly once.
+- [x] 7.1a Implement local campaign autosaves for the starter campaign after shift settlement and management transactions. Verify reload and transaction persistence.
+- [ ] 7.1b Extend independent local campaign autosaves after shift settlement and management transactions. Simulate interruption, restart and retry, verifying cash, experience, inventory, assignments and contract results are restored exactly once.
 - [ ] 7.2 Give a new player a build. Check whether they can explain the fuel bill, choose an upgrade and identify its effect without developer guidance.
 - [ ] 7.3 Package Linux and Windows builds and document how to launch them. Complete a shift on each platform without the editor installed and verify that the HTML edition remains accessible.
