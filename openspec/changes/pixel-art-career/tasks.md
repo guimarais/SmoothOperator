@@ -44,6 +44,17 @@
 - [x] 4.3 Simulate multiple high-demand shifts with different purchase orders and verify the component benefits.
 - [ ] 4.3a Playtest prices and purchase orders with human players.
 
+## 4B. Expand the game experience
+
+See [experience milestones](experience-roadmap.md) for how the new work extends the existing roadmap. Each implementation milestone will use its own feature branch.
+
+- [x] 4B.1 Complete the design interview and update affected OpenSpec requirements.
+- [ ] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation, acquisition and handover.
+- [ ] 4B.3 Move shared sliders to compact contextual equipment controls. Place role cards in the reactor graphic and verify readability, delegation and manual takeover.
+- [ ] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate.
+- [ ] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation.
+- [ ] 4B.6 Playtest the revised three-minute shifts, one primary objective, escalating event difficulty and overlapping priorities. Compare manual and delegated performance, record balance decisions and verify before resuming fleet management.
+
 ## 5. Prove delegation and fleet management
 
 See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable staffing slice.
@@ -54,7 +65,7 @@ See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable st
 - [x] 5.1d Implement sampled rank-based full autonomy, revised staff prices, mixed-crew averages, fuel gating and saved random targets. Compare distributions with automated checks.
 - [ ] 5.1b Delegate the existing reactor to assigned personnel while manually operating a second one. Test vacancies and manual takeover.
 - [ ] 5.2 Compare manual and delegated shifts under matching profiles. Record time spent on repetitive tasks, interventions, net profit and player understanding.
-- [ ] 5.3 Add a fleet overview, team assignments and notifications. Test two simultaneous faults and crew shortages.
+- [ ] 5.3 Add a fleet overview, team assignments and notifications. Enable the small-fleet Free Play start. Test two simultaneous faults and crew shortages.
 - [ ] 5.4 Add a distinct advanced reactor and a qualification path so its operation introduces new decisions.
 
 ## 6. Add fuel supply and campaign finale

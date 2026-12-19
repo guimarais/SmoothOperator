@@ -41,3 +41,36 @@ A normal shift SHALL last 180 seconds of active play and display upcoming demand
 - **GIVEN** the shift profile will change demand at the next scheduled interval
 - **WHEN** the player checks the forecast before the change
 - **THEN** the interface displays the upcoming demand and when it changes
+
+### Requirement: Show the main screen
+The desktop game SHALL open on an animated main screen with Campaign, Free Play, Settings and Quit options.
+
+#### Scenario: Choose a game mode
+- **WHEN** the player launches the desktop game
+- **THEN** the main screen displays the available game modes and allows the player to choose one
+
+### Requirement: Show crew positions in the plant
+The plant cutaway SHALL display interactive role cards positioned near the equipment or operating area associated with each role. Cards SHALL show relevant personnel, control mode and status.
+
+#### Scenario: Select a role card
+- **WHEN** the player opens a crew position card in the plant graphic
+- **THEN** the player can inspect that role and its assigned employee and change delegation when permitted
+
+### Requirement: Keep hands-on operation minimalist
+The player SHALL carry out operating interactions directly in the plant view through compact contextual controls beside the corresponding equipment. Equipment needing attention SHALL display a pulsing icon that opens the contextual interaction. A shift SHALL display one primary objective. Campaign event difficulty SHALL increase as the player progresses.
+
+#### Scenario: Interact with equipment
+- **WHEN** a component needs the player's attention
+- **THEN** interacting with the visible component presents the relevant action within the plant view
+
+#### Scenario: Prioritize simultaneous events
+- **GIVEN** two components need attention in the same shift
+- **WHEN** the player chooses which action to address first
+- **THEN** the plant continues simulating and the outcome reflects that choice
+
+### Requirement: Prototype brief operating challenges
+Timing, visual pattern and diagnosis challenges SHALL be prototyped as short contextual interactions. Challenges SHALL support Perfect, Successful and Failed outcomes with proportional effects on equipment or plant performance. Skilled manual operation SHALL be capable of consistently outperforming a Master crew.
+
+#### Scenario: Complete an operating challenge
+- **WHEN** the player succeeds at a contextual operating challenge
+- **THEN** the corresponding equipment or operating event responds visibly

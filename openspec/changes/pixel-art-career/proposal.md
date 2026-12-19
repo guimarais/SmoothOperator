@@ -14,6 +14,8 @@ The HTML game ends each shift with a score. The pixel art edition gives the oper
 - Keep fuel cheap and make enrichment plant ownership a late-game investment in fuel supply.
 - Hire and train teams to operate established reactors while the player takes on more advanced ones.
 - Deliver the first finite campaign with a final contract, using game systems shared by future campaigns.
+- Add a main screen and Free Play alongside Campaign, allow station renaming, position crew cards in the reactor graphic, and expand equipment graphics to distinguish models.
+- Revisit and playtest the shift mechanics before further fleet expansion. Track any changes in the affected requirements.
 
 ## Capabilities
 

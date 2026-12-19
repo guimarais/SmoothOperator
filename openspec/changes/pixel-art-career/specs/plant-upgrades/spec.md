@@ -39,3 +39,11 @@ Upgrades SHALL provide equipment-specific improvements: steam generator heat tra
 #### Scenario: Pumping consumes electricity
 - **WHEN** two otherwise equal steady operating conditions differ only in pump operation
 - **THEN** the higher pumping demand reduces net electricity available to sell
+
+### Requirement: Choose equipment models
+Each equipment family SHALL offer three initial purchasable models (entry-level, efficiency-focused and capacity-focused) with distinct prices, effects and recognizable pixel art. Installed models SHALL determine plant performance and visual appearance.
+
+#### Scenario: Compare two turbine models
+- **WHEN** the player compares available turbine models
+- **THEN** their graphics, cost and performance characteristics are visible
+- **AND** after installation the plant view and simulation reflect the selected model
