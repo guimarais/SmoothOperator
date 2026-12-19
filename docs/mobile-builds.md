@@ -67,7 +67,7 @@ The optional Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` uses a base64-encode
 
 ### Release configuration
 
-Configure the following under GitHub **Settings > Secrets and variables > Actions** before merging the first release PR. The workflows require actual distribution credentials for release builds.
+Configure the following under GitHub **Settings > Secrets and variables > Actions** before enabling native releases. The workflows require actual distribution credentials for release builds.
 
 | Kind | Name | Value |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Configure the following under GitHub **Settings > Secrets and variables > Action
 
 Encode files directly into GitHub secrets without printing their contents in logs or saving them to the repository. The development workflows use none of the release secrets, and the release build imports signing material only into its isolated runners.
 
-The [Release builds workflow](../.github/workflows/release.yml) runs automatically after a PR merges into `main`. It reruns the tests, independently builds all platforms, creates the version tag on the merge commit, and attaches all five files to the GitHub Release after the full build succeeds. A direct push without a merged main PR does not create a release. A failed build does not publish or consume a version.
+Automatic native releases are paused by default. To resume them, set the repository variable `ENABLE_NATIVE_RELEASES` to `true` under **Settings > Secrets and variables > Actions > Variables** after configuring release credentials. When enabled, the [Release builds workflow](../.github/workflows/release.yml) runs after a PR merges into `main`: it reruns the tests, builds all platforms, creates the version tag, and attaches all five files to the GitHub Release after the full build succeeds. Merges skipped while paused are not built retroactively; the next merged PR triggers a release. A direct push without a merged main PR does not create a release. A failed build does not publish or consume a version. The browser Pages deployment and manual development builds are independent of this setting.
 
 The initial version is `0.1`; each successful new release increases it by `0.01` (`0.11`, `0.12`, …, `0.99`, `1.00`). PRs to `main` run tests without starting platform builds or publishing a version. Releases run sequentially, and retries of an already tagged commit reuse that version. The GitHub tag has a `v` prefix. For Android and iOS, the release build number is the integer number of hundredths (10, 11, 12, …). The Apple marketing version uses three components, for example `0.1.0` or `0.11.0`. Android and desktop builds use the release version as displayed.
 
