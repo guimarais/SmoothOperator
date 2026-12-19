@@ -1,17 +1,41 @@
-# Smooth Operator
+<div align="center">
 
-A small, playable prototype about operating a pressurized water reactor (PWR). Balance electricity production with plant stability through startup, changing grid demand, a pump fault, and shutdown.
+# ☢ Smooth Operator
 
-Changes pushed to `main` are published automatically through GitHub Pages.
+**Keep the grid humming. Keep your cool.**
+
+A pixel art reactor management game about operating a PWR, meeting demand, and building a nuclear fleet.
+
+[Play the browser prototype](https://guimarais.github.io/SmoothOperator/) · [Desktop roadmap](openspec/changes/pixel-art-career/tasks.md)
+
+![Smooth Operator's pixel art control room](docs/images/control-room.png)
+
+</div>
+
+## Take the controls
+
+The desktop game puts you in charge of Coastal Station. Adjust control rods, coolant flow and turbine load as demand changes. Watch the gauges, restore a failed pump and finish the shift online.
+
+Choose **Training** to practise startup and shutdown, or **Start campaign** for a three-minute shift. Press **Esc** to pause. Deliver at least 90% of requested energy for a bonus.
+
+At handover, review profit and order a replacement fuel batch. A fresh core lasts about six shifts, and the oldest of three batches is replaced during an outage. Order at least one shift before refuelling. Your first profitable shift unlocks two upgrades. Choose the **Turbine follower** to link turbine load to the rods or **Efficiency** to use 20% less fuel. You can install one per handover. Progress lasts for the current session.
+
+At a planned outage, open **Equipment** to upgrade the reactor vessel, steam generator or switchyard. The turbine efficiency purchase remains available at handover. New hardware is highlighted in the plant view. Higher grid demands arrive from shift seven.
+
+At handover, open **Personnel** to hire Apprentices for all six roles. Experienced employees qualify for Senior and Master promotion courses. Choose manual assistance or autonomous control independently for each role. Wages appear in the shift report, and the career automatically saves at major transactions and shift boundaries.
 
 ## Play
 
-Play online at [guimarais.github.io/SmoothOperator](https://guimarais.github.io/SmoothOperator/) or open `prototype.html` in a modern browser. The game runs offline and needs no installation. Progress exists only in the current browser session.
+**Desktop** · Open [desktop/project.godot](desktop/project.godot) in Godot 4.5.1 and press **F5**, or run from the repository root:
 
-- **Shift** — Complete a scored run, respond to a pump fault, and shut down safely.
-- **Sandbox** — Experiment with demand, plant controls, and a simulated fault.
-- **Practice** — Follow guided startup, fault, trip, and shutdown scenarios.
+```sh
+godot --path desktop
+```
 
-Use the control rods, coolant flow, and turbine load controls to manage the plant. The in-game **How to play** guide explains scoring and operating limits.
+**Browser** · [Play online](https://guimarais.github.io/SmoothOperator/) or open [prototype.html](prototype.html) locally.
 
-The simulation uses fictional values and simplified behavior for gameplay. It is not intended for real-world plant operation or training. See [GLOSSARY.md](GLOSSARY.md) for the game's terminology.
+## What's next
+
+The desktop edition is in early development. Fleet expansion, reactor transfers and additional campaigns are planned. Follow the [development roadmap](openspec/changes/pixel-art-career/tasks.md) and browse the [game design](openspec/changes/pixel-art-career/design.md).
+
+The reactor model uses fictional values and simplified behaviour for gameplay.
