@@ -44,6 +44,41 @@ var efficient := false
 var upgraded_rpv := false
 var upgraded_steam := false
 var upgraded_grid := false
+# Model order is entry, efficiency, capacity. Legacy flags remain supported.
+var equipment_models := [0, 0, 0, 0]
+const MODEL_NAMES = ["Entry", "Efficiency", "Capacity"]
+const MODEL_PRICES = [[100, 350, 450], [100, 350, 450], [75, 150, 300], [100, 350, 450]]
+const MODEL_EFFECTS = [
+	["88 capacity", "88 capacity, -8% fuel", "100 capacity"],
+	["90 transfer", "90 transfer, less heat", "102 transfer, less heat"],
+	["Standard output", "-20% fuel", "+5% generation"],
+	["82 export", "82 export, half losses", "100 export"]
+]
+const MODEL_KEYS = ["upgraded_rpv", "upgraded_steam", "efficient", "upgraded_grid"]
+
+func sync_equipment_flags() -> void:
+	upgraded_rpv = equipment_models[0] == 2
+	upgraded_steam = equipment_models[1] == 2
+	efficient = equipment_models[2] == 1
+	upgraded_grid = equipment_models[3] == 2
+
+func can_install_model(family: int, model: int) -> bool:
+	if family < 0 or family >= MODEL_KEYS.size() or model < 0 or model >= MODEL_NAMES.size():
+		return false
+	if equipment_models[family] == model or cash < MODEL_PRICES[family][model]:
+		return false
+	if family == 2:
+		return phase == Phase.HANDOVER and unlocked and not installed_this_stop
+	return at_report() and outage
+
+func install_model(family: int, model: int) -> void:
+	if not can_install_model(family, model):
+		return
+	cash -= MODEL_PRICES[family][model]
+	equipment_models[family] = model
+	sync_equipment_flags()
+	if family == 2:
+		installed_this_stop = true
 var starting_state := {}
 var training := false
 var cooling := false
@@ -56,6 +91,69 @@ var repair_ticks := 0
 var fault_ticks := 0
 var crew_delivery := -1.0
 var crew_rng := RandomNumberGenerator.new()
+
+# Events remain in the shift state so pauses and saved games preserve progress.
+const CHALLENGE_TYPES = ["timing", "pattern", "diagnosis"]
+const CHALLENGE_ROLES = ["Operator", "Turbineer", "Electrician"]
+const CHALLENGE_DURATION = 20 * HZ
+var challenges := []
+var challenge_results := []
+var challenge_effects := []
+
+func spawn_challenge(kind: int) -> void:
+	if kind < 0 or kind >= CHALLENGE_TYPES.size():
+		return
+	challenges.append({"kind": kind, "age": 0, "step": 0})
+
+func resolve_challenge(index: int, outcome: String) -> void:
+	if index < 0 or index >= challenges.size() or outcome not in ["Perfect", "Successful", "Failed"]:
+		return
+	var event = challenges[index]
+	challenge_results.append({"kind": event.kind, "outcome": outcome, "tick": ticks})
+	if outcome != "Successful":
+		challenge_effects.append({"remaining": 15 * HZ, "factor": 0.03 if outcome == "Perfect" else -0.05})
+	challenges.remove_at(index)
+
+func challenge_action(index: int, choice: int) -> void:
+	if phase != Phase.RUNNING or index < 0 or index >= challenges.size():
+		return
+	var event = challenges[index]
+	match event.kind:
+		0:
+			var position = event.age % (2 * HZ)
+			var distance = absi(position - HZ)
+			resolve_challenge(index, "Perfect" if distance <= 8 else ("Successful" if distance <= 25 else "Failed"))
+		1:
+			var pattern = [0, 2, 1]
+			if choice != pattern[event.step]:
+				resolve_challenge(index, "Failed")
+			else:
+				event.step += 1
+				if event.step == pattern.size():
+					resolve_challenge(index, "Perfect" if event.age < 8 * HZ else "Successful")
+		2:
+			resolve_challenge(index, "Perfect" if choice == 1 and event.age < 8 * HZ else ("Successful" if choice == 1 else "Failed"))
+
+func update_challenges() -> void:
+	if training:
+		return
+	var times = [35 * HZ, (75 if shift >= 7 else 110) * HZ]
+	for slot in times.size():
+		if ticks == times[slot]:
+			spawn_challenge((shift - 1 + slot) % CHALLENGE_TYPES.size())
+	# Later shifts add an overlapping event.
+	if shift >= 7 and ticks == 80 * HZ:
+		spawn_challenge((shift + 1) % CHALLENGE_TYPES.size())
+	for index in range(challenges.size() - 1, -1, -1):
+		var event = challenges[index]
+		event.age += 1
+		var role = CHALLENGE_ROLES[event.kind]
+		if crew.autonomous(role) and event.age >= roundi((8.0 - 4.0 * crew.proficiency(role)) * HZ):
+			var rank = crew.roster[role].rank
+			var roll = (shift * 17 + event.kind * 31 + ticks / HZ) % 10
+			resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
+		elif event.age >= CHALLENGE_DURATION:
+			resolve_challenge(index, "Failed")
 
 func sample_crew_delivery():
 	if crew.full_auto() and crew_delivery < 0:
@@ -201,8 +299,7 @@ func install_equipment(key: String) -> void:
 	if key not in ["upgraded_rpv", "upgraded_steam", "upgraded_grid"]:
 		return
 	if can_install_equipment(key):
-		cash -= Campaign.EQUIPMENT_PRICE
-		set(key, true)
+		install_model(MODEL_KEYS.find(key), 2)
 
 func target() -> int:
 	if training:
@@ -225,7 +322,7 @@ func profit() -> float:
 	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
 
 func burn_multiplier() -> float:
-	return (0.8 if efficient else 1.0) * (1.0 - crew.assist("Turbineer"))
+	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
 
 func estimated_shifts() -> float:
 	# Forecast consumption at the suggested rod settings for this contract.
@@ -307,9 +404,7 @@ func buy_follower() -> void:
 
 func buy_efficiency() -> void:
 	if can_upgrade() and not efficient:
-		cash -= Campaign.UPGRADE_PRICE
-		installed_this_stop = true
-		efficient = true
+		install_model(2, 1)
 
 func set_link(enabled: bool) -> void:
 	linked = enabled and follower and not crew.autonomous("Turbineer")
@@ -365,6 +460,9 @@ func toggle() -> void:
 		fault_ticks = 0
 		dispatch_target = profile()[0]
 		crew_delivery = -1.0
+		challenges.clear()
+		challenge_results.clear()
+		challenge_effects.clear()
 		requested = 0
 		accepted = 0
 		phase = Phase.READY
@@ -397,6 +495,7 @@ func tick() -> void:
 	update_crew()
 	if phase != Phase.RUNNING:
 		return
+	update_challenges()
 	if fault:
 		fault_ticks += 1
 		if repair_ticks > 0:
@@ -410,11 +509,21 @@ func tick() -> void:
 	var unused := maxf(power - load, 0)
 	var draw := supply * 0.05 * (1.0 - crew.assist("AuxOp"))
 	var generation := minf(load + draw, minf(steam_capacity(), minf(power, supply + 20)))
+	if equipment_models[2] == 2:
+		generation = minf(load + draw, generation * 1.05)
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
-	var loss := gross * 0.02 * (1.0 - crew.assist("Electrician"))
+	var loss := gross * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - crew.assist("Electrician"))
 	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
-	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
+	var challenge_factor := 1.0
+	for index in range(challenge_effects.size() - 1, -1, -1):
+		var effect = challenge_effects[index]
+		challenge_factor += effect.factor
+		effect.remaining -= 1
+		if effect.remaining <= 0:
+			challenge_effects.remove_at(index)
+	output = minf(minf(export_capacity(), export_setting), maxf(0.0, output * challenge_factor))
+	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
 	var delivered := minf(output, target()) / HZ
@@ -482,6 +591,7 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 		unlocked = true
 		efficient = true
 		upgraded_rpv = true
+		equipment_models = [2, 0, 1, 0]
 		for role in Crew.ROLES:
 			crew.hire(role)
 		crew.roster["Manager"].rank = 1
@@ -494,8 +604,8 @@ const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
-	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","starting_state",
-	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
+	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
+	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery","challenges","challenge_results","challenge_effects"
 ]
 
 func save_campaign(path := "") -> bool:
@@ -526,6 +636,15 @@ func load_campaign(path := "") -> bool:
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
+	if not snapshot.has("equipment_models"):
+		equipment_models = [2 if upgraded_rpv else 0, 2 if upgraded_steam else 0, 1 if efficient else 0, 2 if upgraded_grid else 0]
+	else:
+		if not equipment_models is Array or equipment_models.size() != 4:
+			return false
+		for model in equipment_models:
+			if not model is int or model < 0 or model > 2:
+				return false
+	sync_equipment_flags()
 	crew.roster = snapshot.crew
 	if phase == Phase.RUNNING:
 		phase = Phase.PAUSED

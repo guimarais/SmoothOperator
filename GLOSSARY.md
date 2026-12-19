@@ -71,6 +71,9 @@ A payment earned for completing a qualifying shift, separate from electricity sa
 **Shift profit**:
 Shift revenue less the value of fuel consumed and any other operating expenses.
 
+**Fermi (Ƒ)**:
+The fictional currency used for plant earnings, purchases and operating expenses. The plural is fermis.
+
 **Shift revenue**:
 Money earned from a shift before expenses.
 
@@ -151,6 +154,12 @@ A mode with defined starting conditions, progression objectives and a concluding
 
 **Free Play**:
 An open-ended desktop game mode in which the player can operate a station without a campaign finale.
+
+**Tutorial**:
+A guided introduction to the game's controls and basic operating tasks.
+
+**Educational mode**:
+A self-paced game mode for exploring the plant and learning how its systems work.
 
 **Fleet**:
 The collection of reactor units operated by the player and their teams.

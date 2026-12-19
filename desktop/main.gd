@@ -117,15 +117,14 @@ func _ready():
 			save_campaign()
 			refresh())
 		staff_modes.append(mode)
-	for index in EQUIPMENT_KEYS.size():
-		var upgrade = button("", 38+index*310,631,270,MINT,func():
-			if EQUIPMENT_KEYS[index] == "efficient":
-				plant.buy_efficiency()
-			else:
-				plant.install_equipment(EQUIPMENT_KEYS[index])
-			save_campaign()
-			refresh())
-		upgrade_buttons.append(upgrade)
+	for family in EQUIPMENT_KEYS.size():
+		for model in Plant.MODEL_NAMES.size():
+			var choice = button("", 80+family*310, 505+model*60, 230, [MUTED, GOLD, MINT][model], func():
+				plant.install_model(family, model)
+				save_campaign()
+				refresh())
+			choice.add_theme_font_size_override("font_size", 11)
+			upgrade_buttons.append(choice)
 	plant_controls = PlantControls.new()
 	plant_controls.size = Vector2(1280,720)
 	plant_controls.changed.connect(func(persist):
@@ -270,22 +269,13 @@ func refresh():
 	follower.visible = report and not equipment_view and not personnel_view
 	efficiency.visible = report and not equipment_view and not personnel_view
 	for index in upgrade_buttons.size():
-		var upgrade = upgrade_buttons[index]
-		upgrade.visible = report and equipment_view and not personnel_view
-		var key = EQUIPMENT_KEYS[index]
-		var owned = plant.equipment_owned(key)
-		var is_turbine = key == "efficient"
-		upgrade.disabled = owned or not (plant.can_upgrade() if is_turbine else plant.can_install_equipment(key))
-		upgrade.text = "Installed" if owned else "Install  ·  %d cr" % (Plant.Campaign.UPGRADE_PRICE if is_turbine else Plant.Campaign.EQUIPMENT_PRICE)
-		if not owned and upgrade.disabled:
-			if not is_turbine and not plant.outage:
-				upgrade.text = "Install during outage"
-			elif is_turbine and not plant.unlocked:
-				upgrade.text = "Earn a shift profit"
-			elif is_turbine and plant.installed_this_stop:
-				upgrade.text = "Next handover"
-			else:
-				upgrade.text = "Unavailable"
+		var family = index / 3
+		var model = index % 3
+		var choice = upgrade_buttons[index]
+		choice.visible = report and equipment_view and not personnel_view
+		var installed = plant.equipment_models[family] == model
+		choice.disabled = installed or not plant.can_install_model(family, model)
+		choice.text = "%s  ·  %s  ·  %s" % [Plant.MODEL_NAMES[model], Plant.MODEL_EFFECTS[family][model], "Installed" if installed else "%d Ƒ" % Plant.MODEL_PRICES[family][model]]
 	if report:
 		refresh_shop()
 	emergency.visible = not selecting and not report
@@ -357,7 +347,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if Rect2(1000,540,260,70).has_point(at_position):
 		return "Estimated %.1f shifts to reload" % plant.estimated_shifts()
 	if Rect2(1000,610,260,48).has_point(at_position):
-		return "Delivered %.1f%% · Bonus target 90%%" % plant.coverage()
+		return "Primary objective: deliver at least 90%% of requested energy. Current delivery %.1f%%." % plant.coverage()
 	return ""
 
 func draw_sidebars():
@@ -373,11 +363,11 @@ func draw_sidebars():
 	label("Core life",1041,567,15)
 	meter(1018,576,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
 	Pixels.draw(self,"heart",1016,607,2)
-	label("Delivery",1041,622,15)
+	label("Objective: 90% delivery",1041,622,15)
 	meter(1018,632,plant.coverage(),MINT)
 	panel(1161,628,2,22,WHITE)
 	Pixels.draw(self,"coin",1016,669,2)
-	label("%d cr" % floori(plant.sales),1040,686,17,GOLD)
+	label("%d Ƒ" % floori(plant.sales),1040,686,17,GOLD)
 
 func draw_dispatch():
 	card(266,540,724,160,PANEL)
@@ -418,7 +408,7 @@ func draw_dispatch():
 	elif not plant.crew.full_auto() and absf(plant.output-plant.target()) < 2 and plant.phase == Plant.Phase.RUNNING:
 		message = "On target! Watch the forecast for the next change."
 	Pixels.draw(self,"bolt",280,550,2)
-	label(message,304,565,16,tint)
+	draw_string(ThemeDB.fallback_font,Vector2(304,565),message,HORIZONTAL_ALIGNMENT_LEFT,400,16,tint)
 	panel(282,576,692,2,BG)
 	for i in range(2):
 		var value = [plant.output,plant.target()][i]
@@ -438,16 +428,13 @@ func draw_dispatch():
 	elif next < plant.profile().size():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
 		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
-	label(title,720,608,15,MUTED)
+	label(title,720,587,14,MUTED)
 	for i in plant.profile().size():
-		var h = 0.53 * plant.profile()[i]
+		var h = 0.18 * plant.profile()[i]
 		var color = GOLD if i == plant.period() else (MINT if i < plant.period() else Color("697b9a"))
-		if plant.training:
-			h = 0.5*plant.power
-			color = MINT
-		panel(720+i*27,678-h,23,h,color)
+		panel(720+i*27,571-h,23,h,color)
 	if plant_controls.selected >= 0:
-		draw_string(ThemeDB.fallback_font,Vector2(282,691),plant_controls.details(plant_controls.selected),HORIZONTAL_ALIGNMENT_LEFT,692,12,MUTED)
+		draw_string(ThemeDB.fallback_font,Vector2(282,691),plant_controls.details(plant_controls.selected),HORIZONTAL_ALIGNMENT_LEFT,420,12,MUTED)
 
 func refresh_shop():
 	order.disabled = not (plant.can_refuel() if plant.outage else plant.can_order())
@@ -459,17 +446,17 @@ func refresh_shop():
 		elif plant.order_ready:
 			order.text = "Replace oldest batch"
 		else:
-			order.text = "Emergency  ·  %d cr" % Plant.Campaign.EMERGENCY_PRICE
+			order.text = "Emergency  ·  %d Ƒ" % Plant.Campaign.EMERGENCY_PRICE
 	elif plant.order_ready:
 		order.text = "Reload batch ready"
 	elif plant.ordered:
 		order.text = "Order in transit"
 	else:
-		order.text = "Order batch  ·  %d cr" % Plant.Campaign.RELOAD_PRICE
+		order.text = "Order batch  ·  %d Ƒ" % Plant.Campaign.RELOAD_PRICE
 	for item in [follower,efficiency]:
 		var owned = plant.follower if item == follower else plant.efficient
 		item.disabled = owned or not plant.can_upgrade()
-		item.text = "Install  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+		item.text = "Install  ·  %d Ƒ" % Plant.Campaign.UPGRADE_PRICE
 		if owned:
 			item.text = "Installed"
 		elif plant.installed_this_stop or plant.phase != Plant.Phase.HANDOVER:
@@ -477,7 +464,7 @@ func refresh_shop():
 		elif not plant.unlocked:
 			item.text = "Earn a shift profit"
 		elif item.disabled:
-			item.text = "Save up  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+			item.text = "Save up  ·  %d Ƒ" % Plant.Campaign.UPGRADE_PRICE
 
 func draw_report():
 	var complete = plant.phase == Plant.Phase.HANDOVER
@@ -499,7 +486,7 @@ func draw_report():
 		summary += "   •   One installation per handover"
 	label(summary,100,444,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)
-	label("Cash   %.2f cr" % plant.cash,1010,432,22,GOLD)
+	label("Cash   %.2f Ƒ" % plant.cash,1010,432,22,GOLD)
 	card(20,464,344,236,PANEL)
 	label("Shift statement",40,497,20)
 	var entries = [
@@ -517,7 +504,7 @@ func draw_report():
 			panel(40,y-29,304,2,BG)
 			color = MINT if plant.profit() >= 0 else RED
 		label(entries[i][0],40,y,16,color)
-		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f cr" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
+		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f Ƒ" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
 	for i in range(3):
 		var x = 386+i*290
 		card(x,464,284,236,[Color("353048"),Color("223c47"),Color("283551")][i])
@@ -541,25 +528,21 @@ func draw_report():
 func draw_equipment():
 	Pixels.draw(self,"cat",26,392,3)
 	label("Plant equipment",100,418,23)
-	label("Offline installations" if plant.outage else "Open a planned outage to install major equipment.",100,444,16,MUTED)
-	Pixels.draw(self,"coin",965,405,4)
-	label("Cash   %.0f cr" % plant.cash,1010,432,22,GOLD)
-	var descriptions = [
-		["Thermal capacity", "88 → 100", "Supports higher power", "Needs steam and export capacity."],
-		["Steam transfer", "90 → 102", "Reduces core heat", "Helps when heat transfer limits output."],
-		["Fuel used", "−20%", "Same output, less fuel", "Extends the fuel cycle."],
-		["Export capacity", "82 → 100", "Sell more electricity", "Useful during high demand."]
-	]
+	label("Major equipment requires an outage.",100,453,13,MUTED)
+	label("Cash   %.0f Ƒ" % plant.cash,1010,432,22,GOLD)
 	for i in EQUIPMENT_KEYS.size():
 		var x = 20+i*310
-		var owned = plant.equipment_owned(EQUIPMENT_KEYS[i])
-		card(x,464,300,236,Color("22463f") if owned else PANEL)
-		Pixels.draw(self,EQUIPMENT_ICONS[i],x+20,485,4)
-		label(EQUIPMENT_NAMES[i],x+63,510,20)
-		label(descriptions[i][0],x+20,548,15,MUTED)
-		label(descriptions[i][1],x+20,577,27,MINT if owned else GOLD)
-		label(descriptions[i][2],x+20,601,16)
-		label(descriptions[i][3],x+20,621,13,MUTED)
+		card(x,460,300,240,PANEL)
+		Pixels.draw(self,EQUIPMENT_ICONS[i],x+12,469,2)
+		label(EQUIPMENT_NAMES[i],x+43,488,18)
+		for model in Plant.MODEL_NAMES.size():
+			var y = 511+model*60
+			Pixels.draw(self,EQUIPMENT_ICONS[i],x+14,y,2)
+			if model == 1:
+				panel(x+11,y+25,29,3,GOLD)
+			elif model == 2:
+				panel(x+9,y-3,33,3,MINT)
+				panel(x+9,y-3,3,33,MINT)
 
 func refresh_personnel(report: bool):
 	var crew = plant.crew
@@ -571,7 +554,7 @@ func refresh_personnel(report: bool):
 		var mode = staff_modes[i]
 		action.visible = report and personnel_view
 		mode.visible = report and personnel_view
-		action.text = "Hire  ·  250 cr"
+		action.text = "Hire  ·  250 Ƒ"
 		action.disabled = plant.cash < Plant.Crew.HIRE_PRICE
 		if held:
 			if member.training:
@@ -581,7 +564,7 @@ func refresh_personnel(report: bool):
 				action.text = "Master"
 				action.disabled = true
 			else:
-				action.text = "Promote · %d cr" % Plant.Crew.PROMOTION_PRICE[member.rank]
+				action.text = "Promote · %d Ƒ" % Plant.Crew.PROMOTION_PRICE[member.rank]
 				action.disabled = not crew.can_promote(role) or plant.cash < Plant.Crew.PROMOTION_PRICE[member.rank]
 		mode.disabled = not crew.available(role)
 		mode.text = "Auto" if crew.autonomous(role) else "Manual"
@@ -592,12 +575,12 @@ func refresh_personnel(report: bool):
 
 func draw_personnel():
 	label("Personnel",28,417,26)
-	var summary = "Payroll  %d cr / shift" % plant.crew.payroll()
+	var summary = "Payroll  %d Ƒ / shift" % plant.crew.payroll()
 	if plant.crew.full_auto():
 		summary += "   •   Expected delivery %.0f%%" % (100*plant.crew.mean_delivery())
 	label(summary,28,445,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)
-	label("Cash   %.0f cr" % plant.cash,1010,432,22,GOLD)
+	label("Cash   %.0f Ƒ" % plant.cash,1010,432,22,GOLD)
 	for i in Plant.Crew.ROLES.size():
 		var role = Plant.Crew.ROLES[i]
 		var member = plant.crew.roster.get(role,{})
@@ -613,13 +596,13 @@ func draw_personnel():
 		label(member.name + "  " + Plant.Crew.LEVELS[member.rank],x+12,573,15)
 		for j in range(3):
 			Pixels.rank_star(self,x+12+j*23,580,2,j<=member.rank)
-		var caption = "%d cr / shift" % Plant.Crew.WAGES[member.rank]
+		var caption = "%d Ƒ / shift" % Plant.Crew.WAGES[member.rank]
 		if member.training:
 			caption = "Course: %d shifts" % member.training
 		elif member.adaptation:
 			caption = "Adapting · −%d%%" % (member.adaptation*10)
 		elif member.rank < 2:
-			caption = "XP %d/%d  ·  %d cr" % [member.experience,Plant.Crew.REQUIRED_SHIFTS[member.rank],Plant.Crew.WAGES[member.rank]]
+			caption = "XP %d/%d  ·  %d Ƒ" % [member.experience,Plant.Crew.REQUIRED_SHIFTS[member.rank],Plant.Crew.WAGES[member.rank]]
 		label(caption,x+12,614,14,MUTED)
 
 func save_campaign():

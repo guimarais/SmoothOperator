@@ -79,7 +79,7 @@ Personnel portraits SHALL share the same pixel art proportions and use C0 blue f
 - **THEN** their shirt changes from blue to orange and the second star fills while their distinctive facial features remain unchanged
 
 ### Requirement: Account for personnel wages
-Personnel SHALL be paid according to expertise, including during training, adaptation and outages. Initial wages are 20, 40 and 65 credits per shift by expertise. Wages SHALL be shown separately in financial results and charged once for each period.
+Personnel SHALL be paid according to expertise, including during training, adaptation and outages. Initial wages are 20, 40 and 65 fermis per shift by expertise. Wages SHALL be shown separately in financial results and charged once for each period.
 
 #### Scenario: Report a paid trainee
 - **WHEN** an Apprentice completes a training shift

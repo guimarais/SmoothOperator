@@ -18,13 +18,13 @@ The game SHALL pay for accepted energy each interval, award a separate completio
 - **THEN** neither cash nor remaining fuel changes
 
 #### Scenario: Surplus cannot offset missed sales
-- **GIVEN** two intervals each request 10 energy units at one credit per unit
+- **GIVEN** two intervals each request 10 energy units at one fermi per unit
 - **WHEN** the plant delivers 15 units then five units
-- **THEN** sales total 15 credits before bonuses
+- **THEN** sales total 15 fermis before bonuses
 
 #### Scenario: Trip after partial delivery
-- **WHEN** the plant trips after earning 60 credits in sales
-- **THEN** the player keeps 60 credits, earns no completion bonus and retains only unconsumed fuel
+- **WHEN** the plant trips after earning 60 fermis in sales
+- **THEN** the player keeps 60 fermis, earns no completion bonus and retains only unconsumed fuel
 
 ### Requirement: Manage fuel cycles
 The starter reactor SHALL start with three fresh batches and approximately six shifts of endurance at normal power. Actual reactor power and efficiency SHALL determine how much endurance is consumed. Reload orders SHALL arrive after one operating shift.
@@ -61,3 +61,10 @@ Fuel expense SHALL remain a relatively small share of normal operating expenses 
 #### Scenario: Baseline operating expenses
 - **WHEN** a baseline staffed reactor completes a normal profitable shift
 - **THEN** fuel expense is less than combined non-fuel operating expenses
+
+### Requirement: Display fermis as currency
+The game's currency SHALL be called the fermi (plural fermis), with the stylized capital F symbol Ƒ on monetary displays.
+
+#### Scenario: Read a balance or price
+- **WHEN** the player views a balance, equipment price or shift report
+- **THEN** the monetary amount is displayed in fermis using Ƒ

@@ -52,9 +52,17 @@ See [experience milestones](experience-roadmap.md) for how the new work extends 
 - [x] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation and handover. Verify existing save compatibility, isolated saves, mode switching and desktop exports.
 - [ ] 4B.2a Extend station naming to acquired reactors and verify it in the fleet view when fleet management ships.
 - [x] 4B.3 Move shared sliders to compact contextual equipment controls. Place role cards in the reactor graphic and verify readability, actual mouse interaction, delegation and manual takeover.
-- [ ] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate.
-- [ ] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation.
-- [ ] 4B.6 Playtest the revised three-minute shifts, one primary objective, escalating event difficulty and overlapping priorities. Compare manual and delegated performance, record balance decisions and verify before resuming fleet management.
+- [x] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate. Verify model purchases, replacement and legacy migration with `tests/equipment_models.gd`, and inspect the catalog and manager card in the running game. Prices remain provisional for the 4B.6 balance playtest.
+- [x] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation. Verify challenge actions, pause, persistence, simultaneous events and employee ranks with `tests/operating_challenges.gd`. Inspect the interaction in the plant view. Timing and outcome effects remain provisional for the 4B.6 playtest.
+- [ ] 4B.6 Playtest the revised three-minute shifts, one primary objective, escalating event difficulty and overlapping priorities. Scripted manual and Master comparisons and provisional pricing decisions are recorded in [shift balance](../../../docs/research/shift-balance.md) and verified by `tests/shift_balance.gd`. Human playtests of comprehension, attention, preference and pacing remain pending before final balance decisions and fleet management.
+
+## 4C. Expand accessibility and atmosphere
+
+- [ ] Define and implement Educational mode alongside the guided tutorial.
+- [ ] Design and verify animated blue Cherenkov glow in the operating plant.
+- [ ] Compose three looping relaxed 8-bit dub tracks and a frenetic emergency track, and verify state-based playback transitions.
+- [ ] Implement direct keyboard operation with clickable or tappable role-card regions and verify equivalent adjustment actions. The prototype comparison selected direct shortcuts.
+- [x] Rename the displayed currency to fermis (Ƒ).
 
 ## 5. Prove delegation and fleet management
 
