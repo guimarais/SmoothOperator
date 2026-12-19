@@ -24,6 +24,8 @@ var fullscreen := false
 var controls := []
 var name_input: LineEdit
 var message := ""
+var web_audio_pending := OS.has_feature("web")
+var audio_prompt: Button
 
 func _ready():
 	var settings = ConfigFile.new()
@@ -33,6 +35,14 @@ func _ready():
 		fullscreen = settings.get_value("display","fullscreen",false)
 	apply_display()
 	show_home()
+
+func _input(event):
+	if web_audio_pending and ((event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventKey) and event.pressed):
+		web_audio_pending = false
+		if is_instance_valid(audio_prompt):
+			controls.erase(audio_prompt)
+			audio_prompt.queue_free()
+			audio_prompt = null
 
 func clear_controls():
 	for control in controls:
@@ -70,6 +80,8 @@ func show_home():
 	clear_controls()
 	page = "home"
 	message = ""
+	if web_audio_pending and music:
+		audio_prompt = button("Click or tap to enable sound",920,16,320,func(): pass,GOLD)
 	button("Campaign",64,180,254,func(): show_mode("campaign"))
 	button("Free Play",686,180,254,func(): show_mode("free-play"))
 	button("Tutorial",40,266,180,func(): training_requested.emit(),GOLD)
