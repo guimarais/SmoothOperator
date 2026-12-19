@@ -4,6 +4,8 @@ const Plant = preload("res://plant.gd")
 const Station = preload("res://station.gd")
 const Pixels = preload("res://pixels.gd")
 const Menu = preload("res://main_menu.gd")
+const Education = preload("res://education.gd")
+const Soundtrack = preload("res://soundtrack.gd")
 const PlantControls = preload("res://plant_controls.gd")
 const BG = Color("101629")
 const PANEL = Color("1c263f")
@@ -18,6 +20,8 @@ var plant_controls: Control
 var play: Button
 var emergency: Button
 var menu: Control
+var education: Control
+var soundtrack = Soundtrack.new()
 var home_button: Button
 var station_button: Button
 var motion_enabled := true
@@ -137,10 +141,28 @@ func _ready():
 	menu.size = Vector2(1280,340)
 	menu.start_requested.connect(start_game)
 	menu.training_requested.connect(start_training)
+	menu.education_requested.connect(show_education)
 	menu.motion_changed.connect(func(enabled): motion_enabled = enabled)
+	menu.music_changed.connect(soundtrack.set_enabled)
 	add_child(menu)
 	motion_enabled = menu.motion
+	add_child(soundtrack)
+	soundtrack.set_enabled(menu.music)
 	refresh()
+
+func show_education():
+	if education == null:
+		education = Education.new()
+		education.closed.connect(hide_education)
+		add_child(education)
+	education.show()
+	menu.hide()
+	soundtrack.set_context(false, false)
+
+func hide_education():
+	education.hide()
+	menu.show()
+	soundtrack.set_context(true, false)
 
 func start_game(game_mode: String, scenario: String, name_value: String, resume: bool):
 	var next = Plant.new()
@@ -215,6 +237,9 @@ func toggle():
 
 func _input(event):
 	if event.is_action_pressed("ui_cancel"):
+		if education != null and education.visible:
+			hide_education()
+			return
 		if selecting and menu.page != "home":
 			menu.show_home()
 		elif plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED] and not selecting:
@@ -240,6 +265,7 @@ func _physics_process(delta):
 			refresh()
 
 func refresh():
+	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or maxf(plant.heat,plant.pressure) >= 75))
 	var live = plant.phase == Plant.Phase.RUNNING
 	play.text = ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","Retry shift"][plant.phase]
 	menu.visible = selecting
@@ -371,14 +397,13 @@ func draw_sidebars():
 
 func draw_dispatch():
 	card(266,540,724,160,PANEL)
-	var message = "Use + and − beside the equipment to follow demand."
+	var message = "Tap card halves or use their keyboard shortcuts."
 	var tint = WHITE
 	if plant.crew.full_auto():
 		if plant.fully_automated():
-			var share = plant.crew_delivery if plant.crew_delivery >= 0 else plant.crew.mean_delivery()
-			message = "Crew target %.0f%% of grid demand. Take over any role." % (100*share)
+			message = "Autonomous crew following grid demand. Take over any role."
 		else:
-			message = plant.automation_blocker()
+			message = "Supervision required: low fuel" if plant.fuel + 0.1 < plant.autonomous_fuel_required() else plant.automation_blocker()
 			tint = GOLD
 	elif plant.linked:
 		message = "The turbine follows the rods."
@@ -576,8 +601,8 @@ func refresh_personnel(report: bool):
 func draw_personnel():
 	label("Personnel",28,417,26)
 	var summary = "Payroll  %d Ƒ / shift" % plant.crew.payroll()
-	if plant.crew.full_auto():
-		summary += "   •   Expected delivery %.0f%%" % (100*plant.crew.mean_delivery())
+	if plant.crew.available("Manager"):
+		summary += "   •   Manager response bonus %.0f%%" % (100*plant.crew.manager_speed_bonus())
 	label(summary,28,445,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)
 	label("Cash   %.0f Ƒ" % plant.cash,1010,432,22,GOLD)

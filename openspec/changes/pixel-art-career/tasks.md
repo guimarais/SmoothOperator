@@ -58,10 +58,10 @@ See [experience milestones](experience-roadmap.md) for how the new work extends 
 
 ## 4C. Expand accessibility and atmosphere
 
-- [ ] Define and implement Educational mode alongside the guided tutorial.
-- [ ] Design and verify animated blue Cherenkov glow in the operating plant.
-- [ ] Compose three looping relaxed 8-bit dub tracks and a frenetic emergency track, and verify state-based playback transitions.
-- [ ] Implement direct keyboard operation with clickable or tappable role-card regions and verify equivalent adjustment actions. The prototype comparison selected direct shortcuts.
+- [x] Define and implement Educational mode alongside the guided tutorial. Five individually selectable conceptual lessons with pause and reset.
+- [x] Design and verify animated blue Cherenkov glow in the operating plant.
+- [x] Compose three looping relaxed 8-bit dub tracks, a frenetic emergency track and a cheerful title theme, and verify state-based playback transitions.
+- [x] Implement direct keyboard operation with clickable or tappable role-card regions and verify equivalent adjustment actions. The prototype comparison selected direct shortcuts. Automated verification: `tests/accessibility_atmosphere.gd`. Native phone testing remains future work.
 - [x] Rename the displayed currency to fermis (Ƒ).
 
 ## 5. Prove delegation and fleet management
@@ -71,7 +71,7 @@ See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable st
 - [x] 5.1 Prototype role-based hiring and training. Delegate turbine and reactor operation first, then test manager coordination.
 - [x] 5.1a Implement bounded experience gains from completed work and supervised training, with consistent protective behavior. Test a newly qualified employee against an experienced employee under identical demand.
 - [x] 5.1c Implement all six role bonuses, independent delegation and complete-crew autonomy on one plant. Verify promotion and adaptation progression.
-- [x] 5.1d Implement sampled rank-based full autonomy, revised staff prices, mixed-crew averages, fuel gating and saved random targets. Compare distributions with automated checks.
+- [x] 5.1d Implement full autonomy and revise staff prices. Replace sampled shift delivery quotas with expertise-based response timers and command accuracy, including Manager coordination, supervised low-fuel operation and saved pending actions. Verify measured crew delivery against the 50%/70%/85% targets using `tests/autonomy_balance.gd`.
 - [ ] 5.1b Delegate the existing reactor to assigned personnel while manually operating a second one. Test vacancies and manual takeover.
 - [ ] 5.2 Compare manual and delegated shifts under matching profiles. Record time spent on repetitive tasks, interventions, net profit and player understanding.
 - [ ] 5.3 Add a fleet overview, team assignments and notifications. Enable the small-fleet Free Play start. Test two simultaneous faults and crew shortages.

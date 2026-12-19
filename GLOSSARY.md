@@ -119,8 +119,11 @@ A staff member’s role-specific benefit when the player personally operates the
 **Autonomous operation**:
 Delegation of a plant role to an assigned employee whose performance depends on expertise.
 
-**Autonomous delivery target**:
-The sampled share of requested grid energy that a fully delegated team aims to deliver during a shift.
+**Response delay**:
+The active simulation time an autonomous employee takes to respond to an operating target, equipment fault or challenge. Expertise, adaptation and Manager coordination influence the delay.
+
+**Crew delivery benchmark**:
+The average share of grid demand delivered over comparable shifts by a crew of a given expertise level.
 
 **Adaptation**:
 A temporary decrease in employee proficiency during the first three worked shifts at a different plant.

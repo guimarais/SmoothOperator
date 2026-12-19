@@ -5,8 +5,10 @@ const NAMES = ["Mina", "Theo", "Pip", "Nori", "Ada", "Kit"]
 const LEVELS = ["Apprentice", "Senior", "Master"]
 const WAGES = [20, 40, 65]
 const BONUSES = [0.05, 0.10, 0.20]
-const DELIVERY_TARGETS = [0.45, 0.70, 0.95]
-const DELIVERY_DEVIATION = 0.05
+const RESPONSE_MIN = [10.0, 5.0, 1.0]
+const RESPONSE_MAX = [15.0, 10.0, 5.0]
+const ACCURACY_MIN = [0.44, 0.66, 0.85]
+const ACCURACY_MAX = [0.64, 0.86, 0.99]
 const HIRE_PRICE = 250
 const PROMOTION_PRICE = [100, 180]
 const REQUIRED_SHIFTS = [3, 6]
@@ -63,15 +65,17 @@ func full_auto(reactor_type := "PWR") -> bool:
 			return false
 	return true
 
-func mean_delivery() -> float:
-	var total := 0.0
-	for role in ROLES:
-		if available(role):
-			total += DELIVERY_TARGETS[roster[role].rank] * adaptation_factor(role)
-	return total / ROLES.size()
+func manager_speed_bonus() -> float:
+	return BONUSES[roster.Manager.rank] * adaptation_factor("Manager") if available("Manager") else 0.0
 
-func sample_delivery(rng: RandomNumberGenerator) -> float:
-	return clampf(rng.randfn(mean_delivery(), DELIVERY_DEVIATION),0.0,1.0)
+func response_seconds(role: String, rng: RandomNumberGenerator) -> float:
+	var rank = roster[role].rank
+	var coordination = 0.0 if role == "Manager" else manager_speed_bonus()
+	return rng.randf_range(RESPONSE_MIN[rank], RESPONSE_MAX[rank]) * (1.0 - coordination) / adaptation_factor(role)
+
+func adjustment_accuracy(role: String, rng: RandomNumberGenerator) -> float:
+	var rank = roster[role].rank
+	return rng.randf_range(ACCURACY_MIN[rank], ACCURACY_MAX[rank]) * adaptation_factor(role)
 
 func complete_shift():
 	for member in roster.values():

@@ -1,8 +1,10 @@
 extends Control
 
 signal start_requested(game_mode: String, scenario: String, station_name: String, resume: bool)
+signal education_requested
 signal training_requested
 signal motion_changed(enabled: bool)
+signal music_changed(enabled: bool)
 
 const Plant = preload("res://plant.gd")
 const Pixels = preload("res://pixels.gd")
@@ -16,6 +18,7 @@ const SETTINGS_PATH = "user://smooth-operator-settings.cfg"
 var page := "home"
 var selected_mode := "campaign"
 var selected_scenario := "starter"
+var music := true
 var motion := true
 var fullscreen := false
 var controls := []
@@ -26,6 +29,7 @@ func _ready():
 	var settings = ConfigFile.new()
 	if settings.load(SETTINGS_PATH) == OK:
 		motion = settings.get_value("display","motion",true)
+		music = settings.get_value("audio","music",true)
 		fullscreen = settings.get_value("display","fullscreen",false)
 	apply_display()
 	show_home()
@@ -68,7 +72,8 @@ func show_home():
 	message = ""
 	button("Campaign",64,180,254,func(): show_mode("campaign"))
 	button("Free Play",686,180,254,func(): show_mode("free-play"))
-	button("Training",40,266,180,func(): training_requested.emit(),GOLD)
+	button("Tutorial",40,266,180,func(): training_requested.emit(),GOLD)
+	button("Educational mode",424,266,240,func(): education_requested.emit(),GOLD)
 	button("Settings",232,266,180,show_settings,GOLD)
 	button("Quit",1059,266,180,func(): get_tree().quit(),GOLD)
 	queue_redraw()
@@ -152,6 +157,11 @@ func show_settings():
 		save_settings()
 		motion_changed.emit(motion)
 		show_settings(),GOLD)
+	button("Music: " + ("On" if music else "Off"),644,130,280,func():
+		music = not music
+		save_settings()
+		music_changed.emit(music)
+		show_settings(),GOLD)
 	button("Back",40,266,180,show_home,GOLD)
 	queue_redraw()
 
@@ -163,6 +173,7 @@ func save_settings():
 	var config = ConfigFile.new()
 	config.set_value("display","fullscreen",fullscreen)
 	config.set_value("display","motion",motion)
+	config.set_value("audio","music",music)
 	config.save(SETTINGS_PATH)
 
 func text_at(text: String, x: int, y: int, size := 18, color := WHITE):
