@@ -25,6 +25,10 @@ var plus: Array[Button] = []
 var pump: Button
 var follower: Button
 var equipment_hotspots: Array[Button] = []
+var alerts: Array[Button] = []
+var challenge_choices: Array[Button] = []
+var challenge_selected := -1
+var selected_challenge_kind := -1
 
 func bounds(index: int) -> Rect2:
 	if index == 0:
@@ -93,6 +97,23 @@ func _ready():
 		var button_y = 63 if index != 0 else 60
 		minus.append(make_button("−",Rect2(rect.position+Vector2(12,button_y),Vector2(42,34)),func(): change_value(index,-5)))
 		plus.append(make_button("+",Rect2(rect.position+Vector2(186,button_y),Vector2(42,34)),func(): change_value(index,5)))
+	var alert_positions = [Vector2(185,175), Vector2(610,215), Vector2(1100,275)]
+	for kind in range(3):
+		var alert = make_button("!", Rect2(alert_positions[kind],Vector2(38,38)), func():
+			for i in plant.challenges.size():
+				if plant.challenges[i].kind == kind:
+					challenge_selected = i
+					selected_challenge_kind = kind
+					break
+			changed.emit(false), GOLD)
+		alerts.append(alert)
+	for choice in range(3):
+		var option = make_button("", Rect2(394+choice*165,305,155,38), func():
+			plant.challenge_action(challenge_selected,choice)
+			if challenge_selected >= plant.challenges.size() or (challenge_selected >= 0 and plant.challenges[challenge_selected].kind != selected_challenge_kind):
+				challenge_selected = -1
+			changed.emit(true), MINT)
+		challenge_choices.append(option)
 	var turbine = bounds(2)
 	follower = make_button("",Rect2(turbine.position+Vector2(104,108),Vector2(124,24)),func():
 		plant.set_link(not plant.linked)
@@ -142,6 +163,23 @@ func refresh(current):
 	follower.visible = plant.follower and not plant.crew.autonomous("Turbineer")
 	follower.text = "Linked" if plant.linked else "Link turbine"
 	follower.disabled = plant.phase not in [plant.Phase.READY,plant.Phase.RUNNING]
+	if challenge_selected >= plant.challenges.size() or (challenge_selected >= 0 and plant.challenges[challenge_selected].kind != selected_challenge_kind):
+		challenge_selected = -1
+	for kind in alerts.size():
+		var active = false
+		for event in plant.challenges:
+			if event.kind == kind:
+				active = true
+		alerts[kind].visible = active and controllable
+		alerts[kind].modulate = Color(1,1,1, 0.55 + 0.45 * absf(sin(float(plant.ticks) / 18.0)))
+	for choice in challenge_choices.size():
+		var button = challenge_choices[choice]
+		button.visible = challenge_selected >= 0 and controllable
+		button.disabled = plant.phase != plant.Phase.RUNNING
+		if button.visible:
+			var kind = plant.challenges[challenge_selected].kind
+			button.visible = kind != 0 or choice == 1
+			button.text = [["", "Stop", ""], ["Blue", "Gold", "Mint"], ["Reduce load", "Check sensor", "Increase flow"]][kind][choice]
 	queue_redraw()
 
 func details(index: int) -> String:
@@ -162,6 +200,27 @@ func text_at(text: String, x: float, y: float, size := 15, color := WHITE):
 func _draw():
 	if not plant:
 		return
+	if challenge_selected >= 0 and challenge_selected < plant.challenges.size():
+		var event = plant.challenges[challenge_selected]
+		draw_rect(Rect2(380,225,520,125),BG)
+		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?"][event.kind]
+		text_at(prompt,394,249,15,WHITE)
+		text_at("Time left: %ds" % ceili(float(plant.CHALLENGE_DURATION-event.age)/plant.HZ),394,272,13,MUTED)
+		if event.kind == 0:
+			draw_rect(Rect2(555,267,200,9),PANEL)
+			draw_rect(Rect2(640,265,30,13),GOLD)
+			draw_rect(Rect2(555+200*(event.age % (2*plant.HZ))/float(2*plant.HZ),263,3,17),WHITE)
+		elif event.kind == 1:
+			text_at("Step %d of 3" % (event.step+1),650,272,13,MINT)
+			for i in range(3):
+				var color = [Color("569bff"), MINT, GOLD][i]
+				draw_rect(Rect2(570+i*25,280,18,14),color)
+	if not plant.challenge_results.is_empty():
+		var result = plant.challenge_results.back()
+		if plant.ticks - result.tick < 5 * plant.HZ:
+			var effect = {"Perfect": "+3% output", "Successful": "normal output", "Failed": "−5% output"}[result.outcome]
+			var feedback = "%s · %s · %s" % [plant.CHALLENGE_TYPES[result.kind].capitalize(), result.outcome, effect]
+			text_at(feedback,490,205,17,RED if result.outcome == "Failed" else MINT)
 	for index in Crew.ROLES.size():
 		var rect = bounds(index)
 		var x = rect.position.x

@@ -347,7 +347,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if Rect2(1000,540,260,70).has_point(at_position):
 		return "Estimated %.1f shifts to reload" % plant.estimated_shifts()
 	if Rect2(1000,610,260,48).has_point(at_position):
-		return "Delivered %.1f%% · Bonus target 90%%" % plant.coverage()
+		return "Primary objective: deliver at least 90%% of requested energy. Current delivery %.1f%%." % plant.coverage()
 	return ""
 
 func draw_sidebars():
@@ -363,7 +363,7 @@ func draw_sidebars():
 	label("Core life",1041,567,15)
 	meter(1018,576,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
 	Pixels.draw(self,"heart",1016,607,2)
-	label("Delivery",1041,622,15)
+	label("Objective: 90% delivery",1041,622,15)
 	meter(1018,632,plant.coverage(),MINT)
 	panel(1161,628,2,22,WHITE)
 	Pixels.draw(self,"coin",1016,669,2)

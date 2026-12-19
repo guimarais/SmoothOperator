@@ -92,6 +92,69 @@ var fault_ticks := 0
 var crew_delivery := -1.0
 var crew_rng := RandomNumberGenerator.new()
 
+# Events remain in the shift state so pauses and saved games preserve progress.
+const CHALLENGE_TYPES = ["timing", "pattern", "diagnosis"]
+const CHALLENGE_ROLES = ["Operator", "Turbineer", "Electrician"]
+const CHALLENGE_DURATION = 20 * HZ
+var challenges := []
+var challenge_results := []
+var challenge_effects := []
+
+func spawn_challenge(kind: int) -> void:
+	if kind < 0 or kind >= CHALLENGE_TYPES.size():
+		return
+	challenges.append({"kind": kind, "age": 0, "step": 0})
+
+func resolve_challenge(index: int, outcome: String) -> void:
+	if index < 0 or index >= challenges.size() or outcome not in ["Perfect", "Successful", "Failed"]:
+		return
+	var event = challenges[index]
+	challenge_results.append({"kind": event.kind, "outcome": outcome, "tick": ticks})
+	if outcome != "Successful":
+		challenge_effects.append({"remaining": 15 * HZ, "factor": 0.03 if outcome == "Perfect" else -0.05})
+	challenges.remove_at(index)
+
+func challenge_action(index: int, choice: int) -> void:
+	if phase != Phase.RUNNING or index < 0 or index >= challenges.size():
+		return
+	var event = challenges[index]
+	match event.kind:
+		0:
+			var position = event.age % (2 * HZ)
+			var distance = absi(position - HZ)
+			resolve_challenge(index, "Perfect" if distance <= 8 else ("Successful" if distance <= 25 else "Failed"))
+		1:
+			var pattern = [0, 2, 1]
+			if choice != pattern[event.step]:
+				resolve_challenge(index, "Failed")
+			else:
+				event.step += 1
+				if event.step == pattern.size():
+					resolve_challenge(index, "Perfect" if event.age < 8 * HZ else "Successful")
+		2:
+			resolve_challenge(index, "Perfect" if choice == 1 and event.age < 8 * HZ else ("Successful" if choice == 1 else "Failed"))
+
+func update_challenges() -> void:
+	if training:
+		return
+	var times = [35 * HZ, (75 if shift >= 7 else 110) * HZ]
+	for slot in times.size():
+		if ticks == times[slot]:
+			spawn_challenge((shift - 1 + slot) % CHALLENGE_TYPES.size())
+	# Later shifts add an overlapping event.
+	if shift >= 7 and ticks == 80 * HZ:
+		spawn_challenge((shift + 1) % CHALLENGE_TYPES.size())
+	for index in range(challenges.size() - 1, -1, -1):
+		var event = challenges[index]
+		event.age += 1
+		var role = CHALLENGE_ROLES[event.kind]
+		if crew.autonomous(role) and event.age >= roundi((8.0 - 4.0 * crew.proficiency(role)) * HZ):
+			var rank = crew.roster[role].rank
+			var roll = (shift * 17 + event.kind * 31 + ticks / HZ) % 10
+			resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
+		elif event.age >= CHALLENGE_DURATION:
+			resolve_challenge(index, "Failed")
+
 func sample_crew_delivery():
 	if crew.full_auto() and crew_delivery < 0:
 		crew_delivery = crew.sample_delivery(crew_rng)
@@ -397,6 +460,9 @@ func toggle() -> void:
 		fault_ticks = 0
 		dispatch_target = profile()[0]
 		crew_delivery = -1.0
+		challenges.clear()
+		challenge_results.clear()
+		challenge_effects.clear()
 		requested = 0
 		accepted = 0
 		phase = Phase.READY
@@ -429,6 +495,7 @@ func tick() -> void:
 	update_crew()
 	if phase != Phase.RUNNING:
 		return
+	update_challenges()
 	if fault:
 		fault_ticks += 1
 		if repair_ticks > 0:
@@ -448,6 +515,14 @@ func tick() -> void:
 	pump_draw = minf(draw, gross)
 	var loss := gross * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - crew.assist("Electrician"))
 	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
+	var challenge_factor := 1.0
+	for index in range(challenge_effects.size() - 1, -1, -1):
+		var effect = challenge_effects[index]
+		challenge_factor += effect.factor
+		effect.remaining -= 1
+		if effect.remaining <= 0:
+			challenge_effects.remove_at(index)
+	output = minf(minf(export_capacity(), export_setting), maxf(0.0, output * challenge_factor))
 	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
@@ -530,7 +605,7 @@ const SAVE_FIELDS = [
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
 	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
-	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
+	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery","challenges","challenge_results","challenge_effects"
 ]
 
 func save_campaign(path := "") -> bool:

@@ -57,7 +57,7 @@ The plant cutaway SHALL display interactive role cards positioned near the equip
 - **THEN** the player can inspect that role and its assigned employee and change delegation when permitted
 
 ### Requirement: Keep hands-on operation minimalist
-The player SHALL carry out operating interactions directly in the plant view through compact contextual controls beside the corresponding equipment. Equipment needing attention SHALL display a pulsing icon that opens the contextual interaction. A shift SHALL display one primary objective. Campaign event difficulty SHALL increase as the player progresses.
+The player SHALL carry out operating interactions directly in the plant view through compact contextual controls beside the corresponding equipment. Equipment needing attention SHALL display a pulsing icon that opens the contextual interaction. A shift SHALL display one primary objective, delivery of at least 90% of requested energy. Campaign event difficulty SHALL increase as the player progresses.
 
 #### Scenario: Interact with equipment
 - **WHEN** a component needs the player's attention
@@ -74,3 +74,19 @@ Timing, visual pattern and diagnosis challenges SHALL be prototyped as short con
 #### Scenario: Complete an operating challenge
 - **WHEN** the player succeeds at a contextual operating challenge
 - **THEN** the corresponding equipment or operating event responds visibly
+
+#### Scenario: Delegate a challenge
+- **GIVEN** a qualified employee is delegated to the role responsible for an active challenge
+- **WHEN** the employee responds
+- **THEN** the challenge resolves according to their expertise and its outcome affects plant output
+
+#### Scenario: Resume an interrupted challenge
+- **GIVEN** a shift is saved with challenges in progress
+- **WHEN** the player continues the saved game
+- **THEN** the challenges, their remaining time and progress, and active effects are restored
+- **AND** the shift resumes paused
+
+#### Scenario: Compare challenge outcomes
+- **WHEN** a challenge is resolved perfectly, successfully, or unsuccessfully
+- **THEN** the plant temporarily gains output, continues normally, or loses output respectively
+- **AND** the outcome is visible in the plant view
