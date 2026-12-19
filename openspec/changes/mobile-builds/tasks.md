@@ -30,8 +30,9 @@
 - [x] 4.4 Document the repository variable, optional debug key, signing secrets, triggers and artifact installation paths.
 - [ ] 4.5 Run the development workflows on hosted GitHub runners and verify all downloadable artifacts.
 - [ ] 4.6 Provision release signing credentials and verify the signed Android and iOS artifacts and an automatically versioned GitHub Release.
-- [x] 4.7 Add separate manual Linux, Windows, Android and iOS triggers and all-platform PR checks for main.
+- [x] 4.7 Add separate manual Linux, Windows, Android and iOS triggers.
 - [x] 4.8 Implement exact 0.01 version increments from 0.1, with version reuse on release retries.
+- [x] 4.9 Run only tests on PRs and trigger development builds manually, reserving automatic platform builds for merged main releases.
 
 ## Verification
 
@@ -42,3 +43,4 @@
 - Both GitHub Actions workflows passed actionlint and Bash syntax checks, and the export metadata regression test passed. The release publication gate was checked with complete and incomplete artifact sets.
 - Locally verified the release APK and Gradle AAB with test signing and JDK 17, including the APK signature and tag-derived version metadata. Generated the development and release iOS Xcode projects and checked the team, build number, and manual provisioning settings. macOS/Xcode compilation, real distribution signing, and hosted workflow runs remain pending.
 - All eleven Godot tests passed after the trigger changes. Individual platform workflow routing and main-PR build routing were checked, and version allocation tests cover the initial `v0.1`, subsequent increments, the rollover to `v1.00`, and release retries. A local APK exported with version name `0.1` and build number `10` and verified its signature. GitHub documents `concurrency.queue: max`; actionlint 1.7.12 does not yet recognize that key, so its specific diagnostic was excluded while validating the other workflow syntax. Hosted validation remains pending.
+- The development PR #7 hosted Godot tests passed. The trigger policy was subsequently revised so PRs run tests only, development builds run manually, and merged main PRs trigger automatic releases.

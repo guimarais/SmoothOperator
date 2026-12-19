@@ -46,7 +46,7 @@ Check text, touch targets, system bars and cutouts on each device. The device an
 
 ## Automated builds and releases
 
-The [Development builds workflow](../.github/workflows/development.yml) runs all Godot tests and the CI export-metadata check for pull requests targeting `development` or `main`. Every push to `development`, pull request targeting `main`, and manual full development run also exports all four platforms from the same commit.
+The [Development builds workflow](../.github/workflows/development.yml) runs all Godot tests and the CI export-metadata check for pull requests targeting `development` or `main`. Pull requests run the tests only. A manual full development run exports all four platforms from the same commit. Merges or pushes to `development` do not start platform builds.
 
 Under **Actions**, each platform also has its own **Run workflow** button. Select the workflow and the branch to build only that platform. GitHub makes manual workflow triggers available once their workflow files are on the repository's default branch.
 
@@ -83,7 +83,7 @@ Encode files directly into GitHub secrets without printing their contents in log
 
 The [Release builds workflow](../.github/workflows/release.yml) runs automatically after a PR merges into `main`. It reruns the tests, independently builds all platforms, creates the version tag on the merge commit, and attaches all five files to the GitHub Release after the full build succeeds. A direct push without a merged main PR does not create a release. A failed build does not publish or consume a version.
 
-The initial version is `0.1`; each successful new release increases it by `0.01` (`0.11`, `0.12`, …, `0.99`, `1.00`). PRs to `main` build the next candidate version without publishing it. Releases run sequentially, and retries of an already tagged commit reuse that version. The GitHub tag has a `v` prefix. For Android and iOS, the release build number is the integer number of hundredths (10, 11, 12, …). The Apple marketing version uses three components, for example `0.1.0` or `0.11.0`. Android and desktop builds use the release version as displayed.
+The initial version is `0.1`; each successful new release increases it by `0.01` (`0.11`, `0.12`, …, `0.99`, `1.00`). PRs to `main` run tests without starting platform builds or publishing a version. Releases run sequentially, and retries of an already tagged commit reuse that version. The GitHub tag has a `v` prefix. For Android and iOS, the release build number is the integer number of hundredths (10, 11, 12, …). The Apple marketing version uses three components, for example `0.1.0` or `0.11.0`. Android and desktop builds use the release version as displayed.
 
 - `SmoothOperator-linux-x86_64.tar.gz`
 - `SmoothOperator-windows-x86_64.exe`
