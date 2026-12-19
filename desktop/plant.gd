@@ -446,17 +446,57 @@ func tick() -> void:
 		settle(Phase.HANDOVER)
 
 const SAVE_PATH = "user://coastal-station-v1.save"
+const FREE_PLAY_SAVE_PATH = "user://free-play-v1.save"
+const MODES = ["campaign", "free-play"]
+const SCENARIOS = ["starter", "established", "fleet"]
+var mode := "campaign"
+var scenario := "starter"
+var station_name := Campaign.TITLE
+
+static func mode_save_path(game_mode: String) -> String:
+	return FREE_PLAY_SAVE_PATH if game_mode == "free-play" else SAVE_PATH
+
+func rename_station(value: String) -> void:
+	var cleaned = value.strip_edges().replace("\n"," ").replace("\r"," ")
+	station_name = Campaign.TITLE if cleaned.is_empty() else cleaned.left(28)
+
+func setup_new(game_mode: String, start: String, name: String) -> bool:
+	if game_mode not in MODES or start not in SCENARIOS or start == "fleet":
+		return false
+	if game_mode == "campaign" and start != "starter":
+		return false
+	mode = game_mode
+	scenario = start
+	rename_station(name)
+	if start == "established":
+		# Provisional free-play starting assets; operating rules remain shared.
+		cash = 1500
+		fuel = Campaign.CYCLE_BUDGET
+		shift = 7
+		unlocked = true
+		efficient = true
+		upgraded_rpv = true
+		for role in Crew.ROLES:
+			crew.hire(role)
+		crew.roster["Manager"].rank = 1
+		crew.roster["Operator"].rank = 1
+	remember_plant()
+	dispatch_target = target()
+	return true
+
 const SAVE_FIELDS = [
-	"phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
+	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
 	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","starting_state",
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
 ]
 
-func save_campaign(path := SAVE_PATH) -> bool:
+func save_campaign(path := "") -> bool:
 	if training:
 		return false
+	if path.is_empty():
+		path = mode_save_path(mode)
 	var snapshot := {"crew": crew.roster.duplicate(true)}
 	for key in SAVE_FIELDS:
 		snapshot[key] = get(key)
@@ -468,7 +508,9 @@ func save_campaign(path := SAVE_PATH) -> bool:
 	file.close()
 	return DirAccess.rename_absolute(temporary,path) == OK
 
-func load_campaign(path := SAVE_PATH) -> bool:
+func load_campaign(path := "") -> bool:
+	if path.is_empty():
+		path = mode_save_path(mode)
 	var file = FileAccess.open(path,FileAccess.READ)
 	if file == null:
 		return false

@@ -49,7 +49,8 @@
 See [experience milestones](experience-roadmap.md) for how the new work extends the existing roadmap. Each implementation milestone will use its own feature branch.
 
 - [x] 4B.1 Complete the design interview and update affected OpenSpec requirements.
-- [ ] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation, acquisition and handover.
+- [x] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation and handover. Verify existing save compatibility, isolated saves, mode switching and desktop exports.
+- [ ] 4B.2a Extend station naming to acquired reactors and verify it in the fleet view when fleet management ships.
 - [ ] 4B.3 Move shared sliders to compact contextual equipment controls. Place role cards in the reactor graphic and verify readability, delegation and manual takeover.
 - [ ] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate.
 - [ ] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation.

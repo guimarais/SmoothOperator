@@ -3,6 +3,7 @@ extends Control
 const Plant = preload("res://plant.gd")
 const Station = preload("res://station.gd")
 const Pixels = preload("res://pixels.gd")
+const Menu = preload("res://main_menu.gd")
 const ACCENTS = [Color("ffad75"), Color("7ed8ff"), Color("67e4c4")]
 const BG = Color("101629")
 const PANEL = Color("1c263f")
@@ -18,7 +19,10 @@ var sliders: Array[HSlider] = []
 var play: Button
 var emergency: Button
 var repair: Button
-var lesson: Button
+var menu: Control
+var home_button: Button
+var station_button: Button
+var motion_enabled := true
 var selecting := true
 var order: Button
 var outage_button: Button
@@ -29,7 +33,6 @@ var equipment_tab: Button
 var equipment_view := false
 var personnel_view := false
 var personnel_tab: Button
-var new_campaign: Button
 var staff_actions: Array[Button] = []
 var staff_modes: Array[Button] = []
 var staff_live: Array[Button] = []
@@ -70,24 +73,9 @@ func _ready():
 	station.plant = plant
 	add_child(station)
 	play = button("Start campaign",1072,14,180,MINT,toggle)
-	lesson = button("Training",884,14,164,GOLD,func():
-		selecting = false
-		plant.start_training()
-		refresh())
-	new_campaign = button("New career",696,14,164,GOLD,func():
-		var confirm = ConfirmationDialog.new()
-		confirm.title = "Start a new career?"
-		confirm.dialog_text = "Replace the saved Coastal Station career?"
-		add_child(confirm)
-		confirm.confirmed.connect(func():
-			selecting = false
-			plant = Plant.new()
-			station.plant = plant
-			save_campaign()
-			refresh()
-			confirm.queue_free())
-		confirm.canceled.connect(confirm.queue_free)
-		confirm.popup_centered())
+	home_button = button("Home",584,14,78,GOLD,return_home)
+	station_button = button("",327,14,247,MINT,show_rename)
+	station_button.add_theme_font_size_override("font_size",15)
 	emergency = button("SCRAM",1078,640,164,RED,func():
 		plant.trip("Manual SCRAM")
 		save_campaign()
@@ -182,17 +170,81 @@ func _ready():
 		slider.value_changed.connect(func(value): plant.adjust(KEYS[i],int(value)); refresh())
 		add_child(slider)
 		sliders.append(slider)
+	menu = Menu.new()
+	menu.position = Vector2(0,380)
+	menu.size = Vector2(1280,340)
+	menu.start_requested.connect(start_game)
+	menu.training_requested.connect(start_training)
+	menu.motion_changed.connect(func(enabled): motion_enabled = enabled)
+	add_child(menu)
+	motion_enabled = menu.motion
 	refresh()
+
+func start_game(game_mode: String, scenario: String, name_value: String, resume: bool):
+	var next = Plant.new()
+	next.mode = game_mode
+	if resume:
+		if not next.load_campaign():
+			menu.message = "This save could not be opened."
+			menu.queue_redraw()
+			return
+	elif not next.setup_new(game_mode,scenario,name_value):
+		return
+	selecting = false
+	plant = next
+	station.plant = plant
+	save_campaign()
+	refresh()
+
+func start_training():
+	selecting = false
+	plant = Plant.new()
+	station.plant = plant
+	plant.start_training()
+	refresh()
+
+func return_home():
+	if selecting:
+		return
+	if plant.phase == Plant.Phase.RUNNING:
+		plant.toggle()
+	save_campaign()
+	selecting = true
+	equipment_view = false
+	personnel_view = false
+	plant = Plant.new()
+	station.plant = plant
+	menu.show_home()
+	refresh()
+
+func show_rename():
+	if not plant.at_report():
+		return
+	var dialog = ConfirmationDialog.new()
+	dialog.title = "Rename station"
+	var field = LineEdit.new()
+	field.text = plant.station_name
+	field.max_length = 28
+	field.custom_minimum_size = Vector2(320,42)
+	dialog.add_child(field)
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		plant.rename_station(field.text)
+		save_campaign()
+		refresh()
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
+	field.grab_focus()
+	field.select_all()
 
 func toggle():
 	equipment_view = false
 	personnel_view = false
 	if selecting:
-		selecting = false
-		plant.load_campaign()
-		station.plant = plant
+		return
 	elif plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
-		get_tree().reload_current_scene()
+		return_home()
 		return
 	else:
 		plant.toggle()
@@ -200,29 +252,41 @@ func toggle():
 	refresh()
 
 func _input(event):
-	if event.is_action_pressed("ui_cancel") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
-		toggle()
+	if event.is_action_pressed("ui_cancel"):
+		if selecting and menu.page != "home":
+			menu.show_home()
+		elif plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED] and not selecting:
+			toggle()
 
 func _notification(what):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and plant.phase == Plant.Phase.RUNNING:
 		toggle()
 
-func _physics_process(_delta):
+func _physics_process(delta):
+	if selecting:
+		if motion_enabled:
+			station.time += delta
+			station.queue_redraw()
+		return
 	if plant.phase == Plant.Phase.RUNNING:
 		plant.tick()
 		if plant.at_report():
 			save_campaign()
 		if plant.ticks % 4 == 0 or plant.phase != Plant.Phase.RUNNING:
-			station.time = plant.ticks / 60.0
+			if motion_enabled:
+				station.time = plant.ticks / 60.0
 			refresh()
 
 func refresh():
 	var live = plant.phase == Plant.Phase.RUNNING
-	play.text = "Start campaign" if selecting else ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","Retry shift"][plant.phase]
-	lesson.visible = selecting
-	new_campaign.visible = selecting and FileAccess.file_exists(Plant.SAVE_PATH)
-	if new_campaign.visible:
-		play.text = "Continue career"
+	play.text = ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","Retry shift"][plant.phase]
+	menu.visible = selecting
+	home_button.visible = not selecting
+	station_button.visible = not selecting
+	station_button.text = plant.station_name
+	station_button.tooltip_text = plant.station_name + (" · Click to rename" if plant.at_report() else "")
+	station_button.disabled = not plant.at_report()
+	station_button.clip_text = true
 	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		play.text = "Campaigns"
 	var report = plant.at_report()
@@ -234,7 +298,7 @@ func refresh():
 	equipment_tab.visible = report
 	equipment_tab.text = "Shift report" if equipment_view else "Equipment"
 	outage_button.visible = report and not plant.outage and (plant.unlocked or plant.reload_required)
-	play.visible = not outage_button.visible or not plant.reload_required
+	play.visible = not selecting and (not outage_button.visible or not plant.reload_required)
 	outage_button.position = Vector2(1072,14) if plant.reload_required else Vector2(365,397)
 	play.disabled = report and plant.reload_required
 	if plant.outage:
@@ -291,22 +355,13 @@ func _draw():
 	panel(0,0,1280,720,BG)
 	Pixels.draw(self,"cat",23,14,2)
 	label("Smooth Operator",72,44,26)
-	label(Plant.Campaign.TITLE.to_upper(),347,41,16,MUTED)
 	if selecting:
-		Pixels.draw(self,"cat",1040,427,9)
-		label("CAMPAIGNS",28,422,15,MINT)
-		label(Plant.Campaign.TITLE,28,477,40)
-		label("Operate one pressurized water reactor through a three-minute shift.",30,518,21)
-		label("Match grid demand, watch your gauges and recover from a pump fault.",30,552,21)
-		label("Finish online with at least 90% of requested energy delivered to earn a bonus.",30,586,19,MUTED)
-		panel(28,630,1224,2,PANEL)
-		label("01    /    FIRST SHIFT",30,676,17,GOLD)
-		label("Select Start campaign to enter the control room.",340,676,17,MUTED)
+		label("REACTOR MANAGEMENT",347,41,16,MUTED)
 		return
 	var remain = ceili((Plant.DURATION-plant.ticks)/60.0)
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
-	label("TRAINING" if plant.training else "SHIFT  %02d" % plant.shift,670,41,17,MUTED)
+	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,670,41,17,MUTED)
 	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
 	if not outage_button.visible or not plant.reload_required:
 		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 or plant.outage else MINT)
