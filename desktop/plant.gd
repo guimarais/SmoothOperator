@@ -44,6 +44,41 @@ var efficient := false
 var upgraded_rpv := false
 var upgraded_steam := false
 var upgraded_grid := false
+# Model order is entry, efficiency, capacity. Legacy flags remain supported.
+var equipment_models := [0, 0, 0, 0]
+const MODEL_NAMES = ["Entry", "Efficiency", "Capacity"]
+const MODEL_PRICES = [[100, 350, 450], [100, 350, 450], [75, 150, 300], [100, 350, 450]]
+const MODEL_EFFECTS = [
+	["88 capacity", "88 capacity, -8% fuel", "100 capacity"],
+	["90 transfer", "90 transfer, less heat", "102 transfer, less heat"],
+	["Standard output", "-20% fuel", "+5% generation"],
+	["82 export", "82 export, half losses", "100 export"]
+]
+const MODEL_KEYS = ["upgraded_rpv", "upgraded_steam", "efficient", "upgraded_grid"]
+
+func sync_equipment_flags() -> void:
+	upgraded_rpv = equipment_models[0] == 2
+	upgraded_steam = equipment_models[1] == 2
+	efficient = equipment_models[2] == 1
+	upgraded_grid = equipment_models[3] == 2
+
+func can_install_model(family: int, model: int) -> bool:
+	if family < 0 or family >= MODEL_KEYS.size() or model < 0 or model >= MODEL_NAMES.size():
+		return false
+	if equipment_models[family] == model or cash < MODEL_PRICES[family][model]:
+		return false
+	if family == 2:
+		return phase == Phase.HANDOVER and unlocked and not installed_this_stop
+	return at_report() and outage
+
+func install_model(family: int, model: int) -> void:
+	if not can_install_model(family, model):
+		return
+	cash -= MODEL_PRICES[family][model]
+	equipment_models[family] = model
+	sync_equipment_flags()
+	if family == 2:
+		installed_this_stop = true
 var starting_state := {}
 var training := false
 var cooling := false
@@ -201,8 +236,7 @@ func install_equipment(key: String) -> void:
 	if key not in ["upgraded_rpv", "upgraded_steam", "upgraded_grid"]:
 		return
 	if can_install_equipment(key):
-		cash -= Campaign.EQUIPMENT_PRICE
-		set(key, true)
+		install_model(MODEL_KEYS.find(key), 2)
 
 func target() -> int:
 	if training:
@@ -225,7 +259,7 @@ func profit() -> float:
 	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
 
 func burn_multiplier() -> float:
-	return (0.8 if efficient else 1.0) * (1.0 - crew.assist("Turbineer"))
+	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
 
 func estimated_shifts() -> float:
 	# Forecast consumption at the suggested rod settings for this contract.
@@ -307,9 +341,7 @@ func buy_follower() -> void:
 
 func buy_efficiency() -> void:
 	if can_upgrade() and not efficient:
-		cash -= Campaign.UPGRADE_PRICE
-		installed_this_stop = true
-		efficient = true
+		install_model(2, 1)
 
 func set_link(enabled: bool) -> void:
 	linked = enabled and follower and not crew.autonomous("Turbineer")
@@ -410,11 +442,13 @@ func tick() -> void:
 	var unused := maxf(power - load, 0)
 	var draw := supply * 0.05 * (1.0 - crew.assist("AuxOp"))
 	var generation := minf(load + draw, minf(steam_capacity(), minf(power, supply + 20)))
+	if equipment_models[2] == 2:
+		generation = minf(load + draw, generation * 1.05)
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
-	var loss := gross * 0.02 * (1.0 - crew.assist("Electrician"))
+	var loss := gross * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - crew.assist("Electrician"))
 	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
-	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
+	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
 	var delivered := minf(output, target()) / HZ
@@ -482,6 +516,7 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 		unlocked = true
 		efficient = true
 		upgraded_rpv = true
+		equipment_models = [2, 0, 1, 0]
 		for role in Crew.ROLES:
 			crew.hire(role)
 		crew.roster["Manager"].rank = 1
@@ -494,7 +529,7 @@ const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
-	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","starting_state",
+	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
 ]
 
@@ -526,6 +561,15 @@ func load_campaign(path := "") -> bool:
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
+	if not snapshot.has("equipment_models"):
+		equipment_models = [2 if upgraded_rpv else 0, 2 if upgraded_steam else 0, 1 if efficient else 0, 2 if upgraded_grid else 0]
+	else:
+		if not equipment_models is Array or equipment_models.size() != 4:
+			return false
+		for model in equipment_models:
+			if not model is int or model < 0 or model > 2:
+				return false
+	sync_equipment_flags()
 	crew.roster = snapshot.crew
 	if phase == Phase.RUNNING:
 		phase = Phase.PAUSED

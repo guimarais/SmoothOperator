@@ -188,3 +188,15 @@ func _draw():
 		for x in range(436,603,26):
 			box(x+2,126,15,2,"69e3bf")
 			box(x+3,119,13,3,"ffce66")
+
+	# Model-specific accents make efficiency and capacity equipment distinguishable.
+	if plant.equipment_models[0] == 1:
+		box(52,65,5,50,"ffce66")
+	if plant.equipment_models[1] == 1:
+		box(211,77,5,38,"ffce66")
+	if plant.equipment_models[2] == 2:
+		for x in range(350,410,8):
+			box(x,76,5,12,"ffce66")
+	if plant.equipment_models[3] == 1:
+		for x in range(436,603,26):
+			box(x+3,119,13,3,"ffce66")

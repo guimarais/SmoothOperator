@@ -28,7 +28,7 @@ var equipment_hotspots: Array[Button] = []
 
 func bounds(index: int) -> Rect2:
 	if index == 0:
-		return Rect2(20,76,240,104)
+		return Rect2(730,590,240,104)
 	var left = [0,20,520,270,1020,770][index]
 	return Rect2(left,388,240,140)
 

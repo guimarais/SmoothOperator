@@ -52,7 +52,7 @@ See [experience milestones](experience-roadmap.md) for how the new work extends 
 - [x] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation and handover. Verify existing save compatibility, isolated saves, mode switching and desktop exports.
 - [ ] 4B.2a Extend station naming to acquired reactors and verify it in the fleet view when fleet management ships.
 - [x] 4B.3 Move shared sliders to compact contextual equipment controls. Place role cards in the reactor graphic and verify readability, actual mouse interaction, delegation and manual takeover.
-- [ ] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate.
+- [x] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate. Verify model purchases, replacement and legacy migration with `tests/equipment_models.gd`, and inspect the catalog and manager card in the running game. Prices remain provisional for the 4B.6 balance playtest.
 - [ ] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation.
 - [ ] 4B.6 Playtest the revised three-minute shifts, one primary objective, escalating event difficulty and overlapping priorities. Compare manual and delegated performance, record balance decisions and verify before resuming fleet management.
 
