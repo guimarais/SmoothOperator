@@ -104,8 +104,6 @@ func set_role_auto(role: String, enabled: bool):
 	crew.set_auto(role, enabled)
 	if role == "Turbineer" and enabled:
 		linked = false
-	if role == "Electrician" and not enabled:
-		export_setting = 100
 
 func delegated(key: String) -> bool:
 	return not training and crew.autonomous(CONTROL_ROLES[key])
@@ -318,10 +316,18 @@ func set_link(enabled: bool) -> void:
 	if linked:
 		load = rods
 
+func adjust_dispatch(value: int) -> void:
+	if not training and phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Manager"):
+		dispatch_target = clampi(value,0,100)
+
+func adjust_export(value: int) -> void:
+	if phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Electrician"):
+		export_setting = clampi(value,0,100)
+
 func adjust(key: String, value: int) -> void:
 	if phase not in [Phase.READY, Phase.RUNNING] or (linked and key == "load") or delegated(key):
 		return
-	set(key, value)
+	set(key, clampi(value,0,100))
 	if linked:
 		load = rods
 

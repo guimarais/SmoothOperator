@@ -188,9 +188,3 @@ func _draw():
 		for x in range(436,603,26):
 			box(x+2,126,15,2,"69e3bf")
 			box(x+3,119,13,3,"ffce66")
-
-	if not plant.training and not plant.at_report():
-		for i in plant.Crew.ROLES.size():
-			var role = plant.Crew.ROLES[i]
-			if plant.crew.roster.has(role):
-				preload("res://pixels.gd").portrait(self,i,15+i*105,31,1,not plant.crew.available(role),plant.crew.roster[role].rank)
