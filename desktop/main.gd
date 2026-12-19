@@ -275,7 +275,7 @@ func refresh():
 		choice.visible = report and equipment_view and not personnel_view
 		var installed = plant.equipment_models[family] == model
 		choice.disabled = installed or not plant.can_install_model(family, model)
-		choice.text = "%s  ·  %s  ·  %s" % [Plant.MODEL_NAMES[model], Plant.MODEL_EFFECTS[family][model], "Installed" if installed else "%d cr" % Plant.MODEL_PRICES[family][model]]
+		choice.text = "%s  ·  %s  ·  %s" % [Plant.MODEL_NAMES[model], Plant.MODEL_EFFECTS[family][model], "Installed" if installed else "%d Ƒ" % Plant.MODEL_PRICES[family][model]]
 	if report:
 		refresh_shop()
 	emergency.visible = not selecting and not report
@@ -367,7 +367,7 @@ func draw_sidebars():
 	meter(1018,632,plant.coverage(),MINT)
 	panel(1161,628,2,22,WHITE)
 	Pixels.draw(self,"coin",1016,669,2)
-	label("%d cr" % floori(plant.sales),1040,686,17,GOLD)
+	label("%d Ƒ" % floori(plant.sales),1040,686,17,GOLD)
 
 func draw_dispatch():
 	card(266,540,724,160,PANEL)
@@ -446,17 +446,17 @@ func refresh_shop():
 		elif plant.order_ready:
 			order.text = "Replace oldest batch"
 		else:
-			order.text = "Emergency  ·  %d cr" % Plant.Campaign.EMERGENCY_PRICE
+			order.text = "Emergency  ·  %d Ƒ" % Plant.Campaign.EMERGENCY_PRICE
 	elif plant.order_ready:
 		order.text = "Reload batch ready"
 	elif plant.ordered:
 		order.text = "Order in transit"
 	else:
-		order.text = "Order batch  ·  %d cr" % Plant.Campaign.RELOAD_PRICE
+		order.text = "Order batch  ·  %d Ƒ" % Plant.Campaign.RELOAD_PRICE
 	for item in [follower,efficiency]:
 		var owned = plant.follower if item == follower else plant.efficient
 		item.disabled = owned or not plant.can_upgrade()
-		item.text = "Install  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+		item.text = "Install  ·  %d Ƒ" % Plant.Campaign.UPGRADE_PRICE
 		if owned:
 			item.text = "Installed"
 		elif plant.installed_this_stop or plant.phase != Plant.Phase.HANDOVER:
@@ -464,7 +464,7 @@ func refresh_shop():
 		elif not plant.unlocked:
 			item.text = "Earn a shift profit"
 		elif item.disabled:
-			item.text = "Save up  ·  %d cr" % Plant.Campaign.UPGRADE_PRICE
+			item.text = "Save up  ·  %d Ƒ" % Plant.Campaign.UPGRADE_PRICE
 
 func draw_report():
 	var complete = plant.phase == Plant.Phase.HANDOVER
@@ -486,7 +486,7 @@ func draw_report():
 		summary += "   •   One installation per handover"
 	label(summary,100,444,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)
-	label("Cash   %.2f cr" % plant.cash,1010,432,22,GOLD)
+	label("Cash   %.2f Ƒ" % plant.cash,1010,432,22,GOLD)
 	card(20,464,344,236,PANEL)
 	label("Shift statement",40,497,20)
 	var entries = [
@@ -504,7 +504,7 @@ func draw_report():
 			panel(40,y-29,304,2,BG)
 			color = MINT if plant.profit() >= 0 else RED
 		label(entries[i][0],40,y,16,color)
-		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f cr" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
+		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f Ƒ" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
 	for i in range(3):
 		var x = 386+i*290
 		card(x,464,284,236,[Color("353048"),Color("223c47"),Color("283551")][i])
@@ -529,7 +529,7 @@ func draw_equipment():
 	Pixels.draw(self,"cat",26,392,3)
 	label("Plant equipment",100,418,23)
 	label("Major equipment requires an outage.",100,453,13,MUTED)
-	label("Cash   %.0f cr" % plant.cash,1010,432,22,GOLD)
+	label("Cash   %.0f Ƒ" % plant.cash,1010,432,22,GOLD)
 	for i in EQUIPMENT_KEYS.size():
 		var x = 20+i*310
 		card(x,460,300,240,PANEL)
@@ -554,7 +554,7 @@ func refresh_personnel(report: bool):
 		var mode = staff_modes[i]
 		action.visible = report and personnel_view
 		mode.visible = report and personnel_view
-		action.text = "Hire  ·  250 cr"
+		action.text = "Hire  ·  250 Ƒ"
 		action.disabled = plant.cash < Plant.Crew.HIRE_PRICE
 		if held:
 			if member.training:
@@ -564,7 +564,7 @@ func refresh_personnel(report: bool):
 				action.text = "Master"
 				action.disabled = true
 			else:
-				action.text = "Promote · %d cr" % Plant.Crew.PROMOTION_PRICE[member.rank]
+				action.text = "Promote · %d Ƒ" % Plant.Crew.PROMOTION_PRICE[member.rank]
 				action.disabled = not crew.can_promote(role) or plant.cash < Plant.Crew.PROMOTION_PRICE[member.rank]
 		mode.disabled = not crew.available(role)
 		mode.text = "Auto" if crew.autonomous(role) else "Manual"
@@ -575,12 +575,12 @@ func refresh_personnel(report: bool):
 
 func draw_personnel():
 	label("Personnel",28,417,26)
-	var summary = "Payroll  %d cr / shift" % plant.crew.payroll()
+	var summary = "Payroll  %d Ƒ / shift" % plant.crew.payroll()
 	if plant.crew.full_auto():
 		summary += "   •   Expected delivery %.0f%%" % (100*plant.crew.mean_delivery())
 	label(summary,28,445,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)
-	label("Cash   %.0f cr" % plant.cash,1010,432,22,GOLD)
+	label("Cash   %.0f Ƒ" % plant.cash,1010,432,22,GOLD)
 	for i in Plant.Crew.ROLES.size():
 		var role = Plant.Crew.ROLES[i]
 		var member = plant.crew.roster.get(role,{})
@@ -596,13 +596,13 @@ func draw_personnel():
 		label(member.name + "  " + Plant.Crew.LEVELS[member.rank],x+12,573,15)
 		for j in range(3):
 			Pixels.rank_star(self,x+12+j*23,580,2,j<=member.rank)
-		var caption = "%d cr / shift" % Plant.Crew.WAGES[member.rank]
+		var caption = "%d Ƒ / shift" % Plant.Crew.WAGES[member.rank]
 		if member.training:
 			caption = "Course: %d shifts" % member.training
 		elif member.adaptation:
 			caption = "Adapting · −%d%%" % (member.adaptation*10)
 		elif member.rank < 2:
-			caption = "XP %d/%d  ·  %d cr" % [member.experience,Plant.Crew.REQUIRED_SHIFTS[member.rank],Plant.Crew.WAGES[member.rank]]
+			caption = "XP %d/%d  ·  %d Ƒ" % [member.experience,Plant.Crew.REQUIRED_SHIFTS[member.rank],Plant.Crew.WAGES[member.rank]]
 		label(caption,x+12,614,14,MUTED)
 
 func save_campaign():

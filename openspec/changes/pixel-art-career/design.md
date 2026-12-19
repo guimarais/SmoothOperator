@@ -1,20 +1,34 @@
 ## Context
 
+Smooth Operator is the current working title. If legal issues require a change, the alternative title is **PWR**, pronounced “Power”.
+
 The [HTML prototype](../../../prototype.html) scores standalone runs. The [desktop edition](../../../docs/adr/0001-godot-desktop.md) adds a career in which the plant, equipment and fuel outlast each shift.
 
 ## Goals / Non-Goals
 
-Give the player control over output, a reason to avoid wasted fuel and a meaningful choice between reducing repetitive work and improving margins. Keep the existing web edition playable independently.
+Make the game fun and minimalist, with an approachable operating loop and a dedicated Educational mode alongside the guided tutorial. Give the player control over output, a reason to avoid wasted fuel and a meaningful choice between reducing repetitive work and improving margins. Keep the existing web edition playable independently.
 
 ## Decisions
 
 ### Campaign structure
 
-Smooth Operator is a game with multiple campaigns. The six-chapter PWR-to-fleet progression is the first campaign. Keep its chapters, starting assets and staff, unlock conditions, demand profiles and final contract as campaign data. Plant simulation, staffing, purchasing, fuel accounting and persistence are shared game systems. Campaign progress is stored separately so completing the first campaign can lead to selecting another. The first release contains one campaign and Free Play. The animated main screen provides Campaign, Free Play, Settings and Quit. Campaign and Free Play each have independent saves and New Game and Continue options. Free Play supports indefinite operation, earnings, training, purchases and expansion without a final contract. It offers starter PWR, established staffed station and small fleet starting scenarios, with the fleet start available once fleet support ships. A station has its own editable name when created or acquired and during handover, starting with Coastal Station as the default. Campaign identity and station name are separate.
+Smooth Operator is a game with multiple campaigns. The six-chapter PWR-to-fleet progression is the first campaign. Keep its chapters, starting assets and staff, unlock conditions, demand profiles and final contract as campaign data. Plant simulation, staffing, purchasing, fuel accounting and persistence are shared game systems. Campaign progress is stored separately so completing the first campaign can lead to selecting another. The first release contains one campaign and Free Play. The animated main screen provides Campaign, Free Play, Educational mode, Tutorial, Settings and Quit. Campaign and Free Play each have independent saves and New Game and Continue options. Free Play supports indefinite operation, earnings, training, purchases and expansion without a final contract. It offers starter PWR, established staffed station and small fleet starting scenarios, with the fleet start available once fleet support ships. A station has its own editable name when created or acquired and during handover, starting with Coastal Station as the default. Campaign identity and station name are separate.
 
 ### Shift loop
 
 Start with a tutorial covering startup and shutdown. Each normal shift lasts 180 seconds of active play. Pausing freezes the plant, clock, fuel consumption and sales. Show the animated plant cutaway above the controls, with current and upcoming demand, delivered output, stock and estimated fuel endurance visible. Locate clickable crew position cards near the corresponding equipment, with information and delegation controls. The hands-on shift loop uses compact direct controls beside the related equipment in a minimalist plant view. Clicking equipment or a role card shows its current responsibility and personnel information. Each role can be delegated independently, and manual takeover preserves its current setting. Equipment needing attention displays a pulsing icon. Challenges can yield Perfect, Successful or Failed outcomes with visible plant consequences. Autonomous personnel perform challenges for their roles according to expertise. Difficulty grows across the campaign. Prototype timing, pattern and diagnosis challenges in the cutaway, initially one or two per shift. Show one primary objective in a compact visual indicator. Overlapping events require the player to prioritize their actions. Skilled manual play should consistently outperform a Master crew. At [handover](../../../docs/adr/0002-continuous-career.md), show sales, bonus, fuel expense and profit. Allow reload orders and upgrades before resuming from the previous plant state. Reset the contract clock and shift totals only. Outages and special contracts can interrupt that sequence.
+
+### Educational mode
+
+Educational mode is a separate, self-paced experience accessible from the main screen. Players can explore the plant and learn how its systems work. The tutorial is the guided introduction to playing the game. Players can pause the simulation, inspect equipment and explore explanations without economic or time pressure. Topics include criticality, reactivity, the void coefficient and related reactor-physics concepts. Provide individually selectable lessons with simplified, scientifically accurate interactive demonstrations and graphs. Include neutron moderation among the initial topics. Define the individual lesson scenarios before implementation.
+
+### Visual identity and soundtrack
+
+The operating reactor core and other appropriate areas shall show a stylized blue Cherenkov glow that reflects operating state, varies in intensity with reactor power and gradually fades after shutdown. The soundtrack targets three relaxed, looping 8-bit dub-style compositions and a fourth frenetic track for emergencies. Rotate the relaxed tracks during normal play. Serious plant warnings trigger the frenetic track. Return to relaxed music when conditions stabilize. Determine exact glow locations and warning thresholds during design and playtesting.
+
+### Alternative controls
+
+Explore an optional keyboard control scheme that can translate to future phone touchscreens. Prototype interactions using clickable or tappable regions of existing role cards, without additional on-screen control buttons. The selected scheme uses direct keyboard shortcuts and clickable or tappable regions of each role card. Each region adjusts that role’s control directly, with no extra adjustment buttons. The prototype compared direct shortcuts, card selection and swipe gestures (`prototype/direct-card-controls`, `control-scheme-prototype.html`).
 
 ### Operating challenge prototype
 
@@ -26,15 +40,17 @@ The primary objective is to deliver at least 90% of requested energy, shown besi
 
 ### Economy
 
+The fictional currency is the fermi (plural fermis), displayed with the stylized capital F symbol **Ƒ**. Monetary values and game balance are unchanged by the naming change.
+
 For each interval multiply the lesser of requested and delivered power by interval duration and the sale price. Accumulate sales and deduct consumed units from inventory as the reactor runs. Award the completion bonus when the player finishes the full shift online without a trip and supplies at least 90% of requested energy, measured using accepted energy accumulated over the shift. A trip ends the shift with accrued sales and no bonus. A purchase reduces cash and increases stock. Consuming prepaid fuel reduces profit without a second cash deduction.
 
-Example with fixed illustrative prices: start with 100 credits and two units, buy three at 10 each, consume three, earn 80 including any bonus. Close with 150 cash, two units and 50 profit.
+Example with fixed illustrative prices: start with 100 fermis and two units, buy three at 10 each, consume three, earn 80 including any bonus. Close with 150 cash, two units and 50 profit.
 
 ### Refuelling
 
 The starter PWR begins with three fresh fuel batches. A nominal cycle lasts six three-minute shifts (18 months of fictional game time). Actual reactor power and efficiency affect the cycle endurance. A refuelling outage replaces only the oldest batch, retaining the age of the other two. The core is shown as three colour-coded groups.
 
-Order a replacement batch at least one operating shift before the outage. Advance purchases cost 354 credits, with a 25% premium for immediate emergency supply. Fuel shortages can be recovered on credit. The outage takes place at handover with the plant offline and no electricity sales. In later milestones it also provides a maintenance, major upgrade and training window. Fleet outages can be staggered.
+Order a replacement batch at least one operating shift before the outage. Advance purchases cost 354 fermis, with a 25% premium for immediate emergency supply. Fuel shortages can be recovered on credit. The outage takes place at handover with the plant offline and no electricity sales. In later milestones it also provides a maintenance, major upgrade and training window. Fleet outages can be staggered.
 
 ### Equipment improvements
 
@@ -45,9 +61,9 @@ Order a replacement batch at least one operating shift before the outage. Advanc
 | Turbine | Better fuel economy per unit of electricity sold |
 | Switchyard | Higher export limit |
 
-The equipment catalog offers three distinct models per family: entry-level, efficiency-focused and capacity-focused, with different capacity, efficiency, price and artwork. The prototype’s first equipment prices are 450 credits for the vessel, steam generator and switchyard, and 150 for turbine efficiency. Major installations require a planned offline outage. Starting in shift seven, the higher demand profile gives expanded capacity a practical benefit. An installed vessel raises the fictional power ceiling from 88 to 100. The steam generator increases the transfer ceiling from 90 to 102 and reduces heat. The switchyard increases its export ceiling from 82 to 100. The turbine reduces fuel expense by 20%.
+The equipment catalog offers three distinct models per family: entry-level, efficiency-focused and capacity-focused, with different capacity, efficiency, price and artwork. The prototype’s first equipment prices are 450 fermis for the vessel, steam generator and switchyard, and 150 for turbine efficiency. Major installations require a planned offline outage. Starting in shift seven, the higher demand profile gives expanded capacity a practical benefit. An installed vessel raises the fictional power ceiling from 88 to 100. The steam generator increases the transfer ceiling from 90 to 102 and reduces heat. The switchyard increases its export ceiling from 82 to 100. The turbine reduces fuel expense by 20%.
 
-Each family starts with its entry model. Vessel models cost 100/350/450 credits and offer 88 capacity, 88 capacity with 8% less fuel, or 100 capacity. Steam models cost 100/350/450 and offer 90 transfer, 90 transfer with reduced heat, or 102 transfer with reduced heat. Turbine models cost 75/150/300 and offer standard output, 20% less fuel, or 5% more generation. Switchyard models cost 100/350/450 and offer 82 export, 82 export with half electrical losses, or 100 export. Model replacement costs the full price, including a return to the entry model. Turbine changes use the existing handover purchase limit. Existing upgraded vessels, steam generators and switchyards migrate to capacity models, and existing efficient turbines migrate to the efficiency model. All other legacy equipment migrates to entry models. Prices and effects are provisional for playtesting.
+Each family starts with its entry model. Vessel models cost 100/350/450 fermis and offer 88 capacity, 88 capacity with 8% less fuel, or 100 capacity. Steam models cost 100/350/450 and offer 90 transfer, 90 transfer with reduced heat, or 102 transfer with reduced heat. Turbine models cost 75/150/300 and offer standard output, 20% less fuel, or 5% more generation. Switchyard models cost 100/350/450 and offer 82 export, 82 export with half electrical losses, or 100 export. Model replacement costs the full price, including a return to the entry model. Turbine changes use the existing handover purchase limit. Existing upgraded vessels, steam generators and switchyards migrate to capacity models, and existing efficient turbines migrate to the efficiency model. All other legacy equipment migrates to entry models. Prices and effects are provisional for playtesting.
 
 The manager card sits below the plant illustration alongside the output and demand indicators. Upcoming demand remains visible above the card.
 
@@ -67,7 +83,7 @@ The campaign progresses from manual shifts to assisting controls, hiring and tra
 
 ### Plant roles and experience
 
-The six plant roles each have one slot. Hire Apprentices for 250 credits, develop Seniors after three worked shifts and one training shift, and develop Masters after six additional worked shifts and two training shifts. Promotion costs 100 and 180 credits. Wages are 20, 40 and 65 credits per shift respectively, including training, adaptation and outages.
+The six plant roles each have one slot. Hire Apprentices for 250 fermis, develop Seniors after three worked shifts and one training shift, and develop Masters after six additional worked shifts and two training shifts. Promotion costs 100 and 180 fermis. Wages are 20, 40 and 65 fermis per shift respectively, including training, adaptation and outages.
 
 The player independently chooses manual assistance or autonomous operation for each role. Manual bonuses scale with expertise at 5%, 10% and 20%. Autonomous expertise improves response speed and tracking, with Masters able to anticipate forecast changes. Full autonomy requires all six qualified and available roles delegated, an online plant, sufficient fuel and no unresolved fault requiring manual intervention. The six roles contribute equal weights to a shift target of 45%, 70% or 95% by expertise. Draw once from a normal distribution with a standard deviation of five percentage points and clamp to 0–100%. Persist the draw with the shift. See the [crew economy analysis](../../../docs/research/autonomous-crew-balance.md). Protective behavior is consistent.
 

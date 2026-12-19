@@ -43,7 +43,7 @@ A normal shift SHALL last 180 seconds of active play and display upcoming demand
 - **THEN** the interface displays the upcoming demand and when it changes
 
 ### Requirement: Show the main screen
-The desktop game SHALL open on an animated main screen with Campaign, Free Play, Settings and Quit options.
+The desktop game SHALL open on an animated main screen with Campaign, Free Play, Educational mode, Tutorial, Settings and Quit options.
 
 #### Scenario: Choose a game mode
 - **WHEN** the player launches the desktop game
@@ -90,3 +90,36 @@ Timing, visual pattern and diagnosis challenges SHALL be prototyped as short con
 - **WHEN** a challenge is resolved perfectly, successfully, or unsuccessfully
 - **THEN** the plant temporarily gains output, continues normally, or loses output respectively
 - **AND** the outcome is visible in the plant view
+
+### Requirement: Explore plant systems in Educational mode
+The game SHALL offer a separate, self-paced Educational mode accessible from the main screen for exploration and learning about plant systems, alongside the guided tutorial.
+
+#### Scenario: Choose Educational mode
+- **WHEN** a player selects Educational mode from the main screen
+- **THEN** they can explore the plant and learn about its systems at their own pace
+- **AND** they can pause, inspect equipment and explore criticality, reactivity, the void coefficient and related reactor-physics concepts without economic or time pressure
+- **AND** individually selectable lessons use simplified, scientifically accurate interactive demonstrations and graphs, including neutron moderation
+
+### Requirement: Show the operating reactor glow
+The operating reactor core and other appropriate areas SHALL show a stylized blue Cherenkov glow that reflects operating state.
+
+#### Scenario: See the reactor operating
+- **WHEN** the reactor operates
+- **THEN** the plant view shows the blue glow at the core
+- **AND** the glow intensity varies with reactor power and fades gradually after shutdown
+
+### Requirement: Provide a responsive soundtrack
+The game SHALL provide three relaxed, looping 8-bit dub-style tracks for normal play and one frenetic emergency track.
+
+#### Scenario: Hear the soundtrack during operation
+- **WHEN** normal play continues
+- **THEN** the soundtrack rotates among the three relaxed tracks
+- **AND** a serious plant warning switches the soundtrack to the frenetic track
+- **AND** normal music returns when conditions stabilize
+
+### Requirement: Offer direct keyboard and card-region operation
+The alternative control scheme SHALL support direct keyboard shortcuts and clickable or tappable role-card regions for the same adjustment actions, without separate adjustment buttons.
+
+#### Scenario: Adjust a plant control using either input
+- **WHEN** a player uses a role's designated keyboard shortcut or taps the equivalent region of its card
+- **THEN** the role's control changes by the same increment, subject to normal operating and delegation rules

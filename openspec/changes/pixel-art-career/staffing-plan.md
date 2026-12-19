@@ -10,9 +10,9 @@ Every hire begins as an Apprentice in a chosen role. A plant has one slot per ro
 
 | Level | Experience prerequisite | Training | Hiring or promotion cost | Wage per shift | Manual bonus |
 | --- | --- | --- | ---: | ---: | ---: |
-| Apprentice | Hire | — | 250 cr | 20 cr | 5% |
-| Senior | 3 completed assigned shifts as Apprentice | 1 shift | 100 cr | 40 cr | 10% |
-| Master | 6 additional completed assigned shifts as Senior | 2 shifts | 180 cr | 65 cr | 20% |
+| Apprentice | Hire | — | 250 Ƒ | 20 Ƒ | 5% |
+| Senior | 3 completed assigned shifts as Apprentice | 1 shift | 100 Ƒ | 40 Ƒ | 10% |
+| Master | 6 additional completed assigned shifts as Senior | 2 shifts | 180 Ƒ | 65 Ƒ | 20% |
 
 Experience accrues from completed assigned shifts in manual assistance or autonomous operation. A promotion requires its experience prerequisite and a purchased course. Training occupies the employee for its full duration and the role becomes manual or vacant. Promote once the course finishes. Pay the current-level wage through training, then the new wage from the next shift. All hired employees remain on payroll during training, transfer adaptation and outages. Display wages separately on settlement and charge each period once. Amounts and durations are initial balance settings.
 
