@@ -4,9 +4,9 @@
 The player SHALL be able to purchase improvements to steam generators, reactor pressure vessels, turbines and switchyards and see their effects in later shifts.
 
 #### Scenario: Buy an improvement
-- **GIVEN** a player has 150 credits and selects an available upgrade priced at 100 credits
+- **GIVEN** a player has 150 fermis and selects an available upgrade priced at 100 fermis
 - **WHEN** the player confirms the purchase
-- **THEN** the balance becomes 50 credits and the upgraded component is in service during the next shift
+- **THEN** the balance becomes 50 fermis and the upgraded component is in service during the next shift
 
 #### Scenario: Verify the benefit
 - **GIVEN** the player has recorded performance under conditions where the selected component limits the plant
@@ -39,3 +39,24 @@ Upgrades SHALL provide equipment-specific improvements: steam generator heat tra
 #### Scenario: Pumping consumes electricity
 - **WHEN** two otherwise equal steady operating conditions differ only in pump operation
 - **THEN** the higher pumping demand reduces net electricity available to sell
+
+### Requirement: Choose equipment models
+Each equipment family SHALL offer three initial purchasable models (entry-level, efficiency-focused and capacity-focused) with distinct prices, effects and recognizable pixel art. Installed models SHALL determine plant performance and visual appearance.
+
+#### Scenario: Compare two turbine models
+- **WHEN** the player compares available turbine models
+- **THEN** their graphics, cost and performance characteristics are visible
+- **AND** after installation the plant view and simulation reflect the selected model
+
+#### Scenario: Replace an installed model
+- **GIVEN** a player is at an eligible handover or outage with enough fermis
+- **WHEN** the player selects another model in the same family
+- **THEN** the full listed price is charged and the chosen model replaces the installed model
+- **AND** selecting the installed model does not charge the player
+
+#### Scenario: Continue an existing career
+- **GIVEN** a save created before the equipment catalog
+- **WHEN** the player resumes it
+- **THEN** existing upgraded vessels, steam generators and switchyards become capacity models
+- **AND** an efficient turbine becomes the efficiency model and other equipment becomes entry models
+- **AND** migration preserves the existing equipment benefits without a charge

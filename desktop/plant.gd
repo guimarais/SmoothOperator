@@ -44,6 +44,41 @@ var efficient := false
 var upgraded_rpv := false
 var upgraded_steam := false
 var upgraded_grid := false
+# Model order is entry, efficiency, capacity. Legacy flags remain supported.
+var equipment_models := [0, 0, 0, 0]
+const MODEL_NAMES = ["Entry", "Efficiency", "Capacity"]
+const MODEL_PRICES = [[100, 350, 450], [100, 350, 450], [75, 150, 300], [100, 350, 450]]
+const MODEL_EFFECTS = [
+	["88 capacity", "88 capacity, -8% fuel", "100 capacity"],
+	["90 transfer", "90 transfer, less heat", "102 transfer, less heat"],
+	["Standard output", "-20% fuel", "+5% generation"],
+	["82 export", "82 export, half losses", "100 export"]
+]
+const MODEL_KEYS = ["upgraded_rpv", "upgraded_steam", "efficient", "upgraded_grid"]
+
+func sync_equipment_flags() -> void:
+	upgraded_rpv = equipment_models[0] == 2
+	upgraded_steam = equipment_models[1] == 2
+	efficient = equipment_models[2] == 1
+	upgraded_grid = equipment_models[3] == 2
+
+func can_install_model(family: int, model: int) -> bool:
+	if family < 0 or family >= MODEL_KEYS.size() or model < 0 or model >= MODEL_NAMES.size():
+		return false
+	if equipment_models[family] == model or cash < MODEL_PRICES[family][model]:
+		return false
+	if family == 2:
+		return phase == Phase.HANDOVER and unlocked and not installed_this_stop
+	return at_report() and outage
+
+func install_model(family: int, model: int) -> void:
+	if not can_install_model(family, model):
+		return
+	cash -= MODEL_PRICES[family][model]
+	equipment_models[family] = model
+	sync_equipment_flags()
+	if family == 2:
+		installed_this_stop = true
 var starting_state := {}
 var training := false
 var cooling := false
@@ -54,19 +89,87 @@ var dispatch_target := 45
 var export_setting := 100
 var repair_ticks := 0
 var fault_ticks := 0
-var crew_delivery := -1.0
+var crew_orders := {}
+var crew_grid_target := -1
 var crew_rng := RandomNumberGenerator.new()
 
-func sample_crew_delivery():
-	if crew.full_auto() and crew_delivery < 0:
-		crew_delivery = crew.sample_delivery(crew_rng)
+# Events remain in the shift state so pauses and saved games preserve progress.
+const CHALLENGE_TYPES = ["timing", "pattern", "diagnosis"]
+const CHALLENGE_ROLES = ["Operator", "Turbineer", "Electrician"]
+const CHALLENGE_DURATION = 20 * HZ
+var challenges := []
+var challenge_results := []
+var challenge_effects := []
+
+func spawn_challenge(kind: int) -> void:
+	if kind < 0 or kind >= CHALLENGE_TYPES.size():
+		return
+	challenges.append({"kind": kind, "age": 0, "step": 0, "response_due": -1})
+
+func resolve_challenge(index: int, outcome: String) -> void:
+	if index < 0 or index >= challenges.size() or outcome not in ["Perfect", "Successful", "Failed"]:
+		return
+	var event = challenges[index]
+	challenge_results.append({"kind": event.kind, "outcome": outcome, "tick": ticks})
+	if outcome != "Successful":
+		challenge_effects.append({"remaining": 15 * HZ, "factor": 0.03 if outcome == "Perfect" else -0.05})
+	challenges.remove_at(index)
+
+func challenge_action(index: int, choice: int) -> void:
+	if phase != Phase.RUNNING or index < 0 or index >= challenges.size():
+		return
+	var event = challenges[index]
+	match event.kind:
+		0:
+			var position = event.age % (2 * HZ)
+			var distance = absi(position - HZ)
+			resolve_challenge(index, "Perfect" if distance <= 8 else ("Successful" if distance <= 25 else "Failed"))
+		1:
+			var pattern = [0, 2, 1]
+			if choice != pattern[event.step]:
+				resolve_challenge(index, "Failed")
+			else:
+				event.step += 1
+				if event.step == pattern.size():
+					resolve_challenge(index, "Perfect" if event.age < 8 * HZ else "Successful")
+		2:
+			resolve_challenge(index, "Perfect" if choice == 1 and event.age < 8 * HZ else ("Successful" if choice == 1 else "Failed"))
+
+func update_challenges() -> void:
+	if training:
+		return
+	var times = [35 * HZ, (75 if shift >= 7 else 110) * HZ]
+	for slot in times.size():
+		if ticks == times[slot]:
+			spawn_challenge((shift - 1 + slot) % CHALLENGE_TYPES.size())
+	# Later shifts add an overlapping event.
+	if shift >= 7 and ticks == 80 * HZ:
+		spawn_challenge((shift + 1) % CHALLENGE_TYPES.size())
+	for index in range(challenges.size() - 1, -1, -1):
+		var event = challenges[index]
+		event.age += 1
+		var role = CHALLENGE_ROLES[event.kind]
+		if crew.autonomous(role):
+			if event.get("response_due", -1) < 0:
+				event.response_due = event.age + response_ticks(role) - 1
+			if event.age >= event.response_due:
+				var rank = crew.roster[role].rank
+				var roll = (shift * 17 + event.kind * 31 + int(ticks / HZ)) % 10
+				resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
+				continue
+		else:
+			event.response_due = -1
+		if event.age >= CHALLENGE_DURATION:
+			resolve_challenge(index, "Failed")
+
+func response_ticks(role: String) -> int:
+	return maxi(1, roundi(crew.response_seconds(role, crew_rng) * HZ))
 
 func autonomous_fuel_required() -> float:
 	var expected := 0.0
-	var share := crew_delivery if crew_delivery >= 0 else crew.mean_delivery()
 	for i in range(period(), profile().size()):
 		var remaining_ticks = mini(INTERVAL, (i+1)*INTERVAL-ticks)
-		var setting = mini(100, roundi(profile()[i] * share) + 5)
+		var setting = mini(100, profile()[i] + 5)
 		expected += minf(setting,thermal_capacity()) * remaining_ticks / HZ / 1000.0
 	return expected * burn_multiplier()
 
@@ -102,10 +205,12 @@ func set_role_auto(role: String, enabled: bool):
 	if training or not crew.available(role):
 		return
 	crew.set_auto(role, enabled)
+	crew_orders.erase(role)
+	for event in challenges:
+		if CHALLENGE_ROLES[event.kind] == role:
+			event.response_due = -1
 	if role == "Turbineer" and enabled:
 		linked = false
-	if role == "Electrician" and not enabled:
-		export_setting = 100
 
 func delegated(key: String) -> bool:
 	return not training and crew.autonomous(CONTROL_ROLES[key])
@@ -117,44 +222,47 @@ func start_repair():
 func update_crew():
 	if training:
 		return
-	if crew.full_auto():
-		sample_crew_delivery()
-		var blocker = automation_blocker()
-		if not blocker.is_empty():
-			phase = Phase.PAUSED
-			reason = blocker
-			return
+	var demand = target()
+	if demand != crew_grid_target:
+		crew_grid_target = demand
+		if not crew.available("Manager"):
+			dispatch_target = demand
+	var desired = demand if crew.autonomous("Manager") else dispatch_target
 	for role in Crew.ROLES:
 		if not crew.autonomous(role):
+			crew_orders.erase(role)
 			continue
-		var strength = crew.proficiency(role)
-		var interval = maxi(1, roundi(HZ * (3.0 - 2.5 * strength)))
+		var command_target = desired
 		if role == "Maintenance":
-			if fault and repair_ticks == 0 and fault_ticks >= interval:
-				repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * strength)))
+			if not fault or repair_ticks > 0:
+				crew_orders.erase(role)
+				continue
+			command_target = 1
+		elif role == "Manager":
+			command_target = demand
+		var order = crew_orders.get(role, {})
+		if order.is_empty():
+			order = {"target": command_target, "due": ticks + response_ticks(role)}
+			crew_orders[role] = order
+		elif order.target != command_target:
+			order.target = command_target
+			if order.due < 0:
+				order.due = ticks + response_ticks(role)
+		if order.due < 0 or ticks < order.due:
 			continue
-		if ticks % interval != 0:
-			continue
-		var desired = dispatch_target
+		order.due = -1
 		if role == "Manager":
-			var ahead = roundi(3.0 * HZ * strength) if crew.roster[role].rank == 2 else 0
-			var demand = profile()[mini((ticks + ahead) / INTERVAL, profile().size()-1)]
-			if crew.full_auto():
-				# Correct accumulated delivery error gradually, within grid demand.
-				var correction := clampf((requested * crew_delivery - accepted) / 10.0,-10.0,10.0)
-				dispatch_target = clampi(roundi(demand * crew_delivery + correction),0,demand)
-			else:
-				dispatch_target = demand
+			dispatch_target = order.target
 			continue
+		if role == "Maintenance":
+			repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * crew.proficiency(role))))
+			continue
+		var aim = roundi(order.target * crew.adjustment_accuracy(role, crew_rng))
 		match role:
-			"Operator":
-				rods = mini(100, desired + 5)
-			"Turbineer":
-				load = mini(100, desired)
-			"AuxOp":
-				flow = mini(100, maxi(desired + 5, roundi(power)))
-			"Electrician":
-				export_setting = mini(100, desired + 2)
+			"Operator": rods = mini(100, aim + 5)
+			"Turbineer": load = mini(100, aim)
+			"AuxOp": flow = mini(100, maxi(aim + 22, roundi(power) + 20))
+			"Electrician": export_setting = mini(100, aim + 2)
 	if linked:
 		load = rods
 
@@ -203,8 +311,7 @@ func install_equipment(key: String) -> void:
 	if key not in ["upgraded_rpv", "upgraded_steam", "upgraded_grid"]:
 		return
 	if can_install_equipment(key):
-		cash -= Campaign.EQUIPMENT_PRICE
-		set(key, true)
+		install_model(MODEL_KEYS.find(key), 2)
 
 func target() -> int:
 	if training:
@@ -227,7 +334,7 @@ func profit() -> float:
 	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
 
 func burn_multiplier() -> float:
-	return (0.8 if efficient else 1.0) * (1.0 - crew.assist("Turbineer"))
+	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
 
 func estimated_shifts() -> float:
 	# Forecast consumption at the suggested rod settings for this contract.
@@ -309,19 +416,26 @@ func buy_follower() -> void:
 
 func buy_efficiency() -> void:
 	if can_upgrade() and not efficient:
-		cash -= Campaign.UPGRADE_PRICE
-		installed_this_stop = true
-		efficient = true
+		install_model(2, 1)
 
 func set_link(enabled: bool) -> void:
 	linked = enabled and follower and not crew.autonomous("Turbineer")
 	if linked:
 		load = rods
 
+func adjust_dispatch(value: int) -> void:
+	if not training and phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Manager"):
+		dispatch_target = clampi(value,0,100)
+		crew_grid_target = target()
+
+func adjust_export(value: int) -> void:
+	if phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Electrician"):
+		export_setting = clampi(value,0,100)
+
 func adjust(key: String, value: int) -> void:
 	if phase not in [Phase.READY, Phase.RUNNING] or (linked and key == "load") or delegated(key):
 		return
-	set(key, value)
+	set(key, clampi(value,0,100))
 	if linked:
 		load = rods
 
@@ -358,16 +472,15 @@ func toggle() -> void:
 		repair_ticks = 0
 		fault_ticks = 0
 		dispatch_target = profile()[0]
-		crew_delivery = -1.0
+		crew_orders.clear()
+		crew_grid_target = -1
+		challenges.clear()
+		challenge_results.clear()
+		challenge_effects.clear()
 		requested = 0
 		accepted = 0
 		phase = Phase.READY
 	elif phase in [Phase.READY, Phase.PAUSED]:
-		if crew.full_auto():
-			sample_crew_delivery()
-			reason = automation_blocker()
-			if not reason.is_empty():
-				return
 		reason = ""
 		phase = Phase.RUNNING
 	elif phase == Phase.RUNNING:
@@ -391,6 +504,7 @@ func tick() -> void:
 	update_crew()
 	if phase != Phase.RUNNING:
 		return
+	update_challenges()
 	if fault:
 		fault_ticks += 1
 		if repair_ticks > 0:
@@ -404,11 +518,21 @@ func tick() -> void:
 	var unused := maxf(power - load, 0)
 	var draw := supply * 0.05 * (1.0 - crew.assist("AuxOp"))
 	var generation := minf(load + draw, minf(steam_capacity(), minf(power, supply + 20)))
+	if equipment_models[2] == 2:
+		generation = minf(load + draw, generation * 1.05)
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
-	var loss := gross * 0.02 * (1.0 - crew.assist("Electrician"))
+	var loss := gross * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - crew.assist("Electrician"))
 	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
-	var heat_goal := 20 + power * (0.46 if upgraded_steam else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
+	var challenge_factor := 1.0
+	for index in range(challenge_effects.size() - 1, -1, -1):
+		var effect = challenge_effects[index]
+		challenge_factor += effect.factor
+		effect.remaining -= 1
+		if effect.remaining <= 0:
+			challenge_effects.remove_at(index)
+	output = minf(minf(export_capacity(), export_setting), maxf(0.0, output * challenge_factor))
+	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
 	var delivered := minf(output, target()) / HZ
@@ -446,18 +570,59 @@ func tick() -> void:
 		settle(Phase.HANDOVER)
 
 const SAVE_PATH = "user://coastal-station-v1.save"
+const FREE_PLAY_SAVE_PATH = "user://free-play-v1.save"
+const MODES = ["campaign", "free-play"]
+const SCENARIOS = ["starter", "established", "fleet"]
+var mode := "campaign"
+var scenario := "starter"
+var station_name := Campaign.TITLE
+
+static func mode_save_path(game_mode: String) -> String:
+	return FREE_PLAY_SAVE_PATH if game_mode == "free-play" else SAVE_PATH
+
+func rename_station(value: String) -> void:
+	var cleaned = value.strip_edges().replace("\n"," ").replace("\r"," ")
+	station_name = Campaign.TITLE if cleaned.is_empty() else cleaned.left(28)
+
+func setup_new(game_mode: String, start: String, name: String) -> bool:
+	if game_mode not in MODES or start not in SCENARIOS or start == "fleet":
+		return false
+	if game_mode == "campaign" and start != "starter":
+		return false
+	mode = game_mode
+	scenario = start
+	rename_station(name)
+	if start == "established":
+		# Provisional free-play starting assets; operating rules remain shared.
+		cash = 1500
+		fuel = Campaign.CYCLE_BUDGET
+		shift = 7
+		unlocked = true
+		efficient = true
+		upgraded_rpv = true
+		equipment_models = [2, 0, 1, 0]
+		for role in Crew.ROLES:
+			crew.hire(role)
+		crew.roster["Manager"].rank = 1
+		crew.roster["Operator"].rank = 1
+	remember_plant()
+	dispatch_target = target()
+	return true
+
 const SAVE_FIELDS = [
-	"phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
+	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
-	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","starting_state",
-	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery"
+	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
+	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","challenges","challenge_results","challenge_effects"
 ]
 
-func save_campaign(path := SAVE_PATH) -> bool:
+func save_campaign(path := "") -> bool:
 	if training:
 		return false
-	var snapshot := {"crew": crew.roster.duplicate(true)}
+	if path.is_empty():
+		path = mode_save_path(mode)
+	var snapshot := {"crew": crew.roster.duplicate(true), "crew_rng_state": crew_rng.state}
 	for key in SAVE_FIELDS:
 		snapshot[key] = get(key)
 	var temporary = path + ".tmp"
@@ -468,7 +633,9 @@ func save_campaign(path := SAVE_PATH) -> bool:
 	file.close()
 	return DirAccess.rename_absolute(temporary,path) == OK
 
-func load_campaign(path := SAVE_PATH) -> bool:
+func load_campaign(path := "") -> bool:
+	if path.is_empty():
+		path = mode_save_path(mode)
 	var file = FileAccess.open(path,FileAccess.READ)
 	if file == null:
 		return false
@@ -478,7 +645,18 @@ func load_campaign(path := SAVE_PATH) -> bool:
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
+	if not snapshot.has("equipment_models"):
+		equipment_models = [2 if upgraded_rpv else 0, 2 if upgraded_steam else 0, 1 if efficient else 0, 2 if upgraded_grid else 0]
+	else:
+		if not equipment_models is Array or equipment_models.size() != 4:
+			return false
+		for model in equipment_models:
+			if not model is int or model < 0 or model > 2:
+				return false
+	sync_equipment_flags()
 	crew.roster = snapshot.crew
+	if snapshot.has("crew_rng_state"):
+		crew_rng.state = snapshot.crew_rng_state
 	if phase == Phase.RUNNING:
 		phase = Phase.PAUSED
 	return true

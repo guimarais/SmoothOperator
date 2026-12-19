@@ -71,6 +71,9 @@ A payment earned for completing a qualifying shift, separate from electricity sa
 **Shift profit**:
 Shift revenue less the value of fuel consumed and any other operating expenses.
 
+**Fermi (Ƒ)**:
+The fictional currency used for plant earnings, purchases and operating expenses. The plural is fermis.
+
 **Shift revenue**:
 Money earned from a shift before expenses.
 
@@ -116,8 +119,11 @@ A staff member’s role-specific benefit when the player personally operates the
 **Autonomous operation**:
 Delegation of a plant role to an assigned employee whose performance depends on expertise.
 
-**Autonomous delivery target**:
-The sampled share of requested grid energy that a fully delegated team aims to deliver during a shift.
+**Response delay**:
+The active simulation time an autonomous employee takes to respond to an operating target, equipment fault or challenge. Expertise, adaptation and Manager coordination influence the delay.
+
+**Crew delivery benchmark**:
+The average share of grid demand delivered over comparable shifts by a crew of a given expertise level.
 
 **Adaptation**:
 A temporary decrease in employee proficiency during the first three worked shifts at a different plant.
@@ -142,6 +148,21 @@ The person responsible for electrical export and grid coordination.
 
 **Maintenance**:
 The person responsible for equipment upkeep and minor repairs.
+
+**Station**:
+A named power generation site that the player operates. The first station defaults to Coastal Station.
+
+**Campaign**:
+A mode with defined starting conditions, progression objectives and a concluding contract.
+
+**Free Play**:
+An open-ended desktop game mode in which the player can operate a station without a campaign finale.
+
+**Tutorial**:
+A guided introduction to the game's controls and basic operating tasks.
+
+**Educational mode**:
+A self-paced game mode for exploring the plant and learning how its systems work.
 
 **Fleet**:
 The collection of reactor units operated by the player and their teams.

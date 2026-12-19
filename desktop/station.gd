@@ -9,6 +9,16 @@ const HOT = "ff9852"
 const COLD = "56ded1"
 var plant
 var time := 0.0
+var glow := 0.0
+
+func _process(delta: float):
+	if not plant:
+		return
+	var target = 0.0 if plant.outage or plant.phase >= plant.Phase.TRIPPED else clampf(plant.power / 100.0, 0.0, 1.0)
+	var previous = glow
+	glow = move_toward(glow, target, delta * 0.35)
+	if not is_equal_approx(previous, glow):
+		queue_redraw()
 
 func box(x: float, y: float, w: float, h: float, color: String):
 	draw_rect(Rect2(round(x), round(y), round(w), round(h)), Color(color))
@@ -110,9 +120,12 @@ func _draw():
 	pipe(99,119,84,5,COLD)
 	tank(55,61,57,76)
 	box(64,78,38,42,INK)
+	if glow > 0.0:
+		draw_rect(Rect2(63,78,40,43),Color(0.08,0.42,1.0,glow*0.65))
+		draw_rect(Rect2(60,75,46,49),Color(0.1,0.55,1.0,glow*0.2),false,2)
 	for x in range(67,102,6):
-		box(x,87,4,29,HOT if plant.power>15 else WALL)
-		box(x,91,2,23,"ffda72" if plant.power>35 else "b76b51")
+		box(x,87,4,29,Color("244269").lerp(Color("55bcff"),glow).to_html(false))
+		box(x,91,2,23,Color("52617d").lerp(Color("b8edff"),glow).to_html(false))
 		box(x,55,3,60-plant.rods*.32,LIGHT)
 	box(63,55,40,4,EDGE)
 	tank(166,60,44,74)
@@ -189,8 +202,14 @@ func _draw():
 			box(x+2,126,15,2,"69e3bf")
 			box(x+3,119,13,3,"ffce66")
 
-	if not plant.training and not plant.at_report():
-		for i in plant.Crew.ROLES.size():
-			var role = plant.Crew.ROLES[i]
-			if plant.crew.roster.has(role):
-				preload("res://pixels.gd").portrait(self,i,15+i*105,31,1,not plant.crew.available(role),plant.crew.roster[role].rank)
+	# Model-specific accents make efficiency and capacity equipment distinguishable.
+	if plant.equipment_models[0] == 1:
+		box(52,65,5,50,"ffce66")
+	if plant.equipment_models[1] == 1:
+		box(211,77,5,38,"ffce66")
+	if plant.equipment_models[2] == 2:
+		for x in range(350,410,8):
+			box(x,76,5,12,"ffce66")
+	if plant.equipment_models[3] == 1:
+		for x in range(436,603,26):
+			box(x+3,119,13,3,"ffce66")

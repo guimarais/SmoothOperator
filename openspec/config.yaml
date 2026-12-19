@@ -1,1 +1,17 @@
 schema: spec-driven
+
+context: |
+  Smooth Operator maintains main (stable releases and GitHub Pages) and development
+  (integration). Use a short-lived Git branch per scoped OpenSpec change or milestone.
+  Before starting, implementing, finalizing, or releasing a change, follow
+  docs/branching.md for branch naming, base and merge target, verification, PRs,
+  archiving and releases.
+  An existing multi-milestone OpenSpec change may use one branch per milestone,
+  retaining its parent change ID and archiving only when all required tasks are complete.
+
+rules:
+  proposal:
+    - Identify the OpenSpec change ID or parent milestone and intended branch.
+  tasks:
+    - Scope implementation to the branch's change or milestone.
+    - Include relevant validation, tests and a PR readiness check before integration.

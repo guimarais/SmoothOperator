@@ -1,0 +1,87 @@
+extends SceneTree
+
+const Plant = preload("res://plant.gd")
+const Controls = preload("res://plant_controls.gd")
+
+func set_control(cards, index: int, key: String, target: int):
+	while cards.plant.get(key) != target:
+		var earlier = cards.plant.get(key)
+		var button = cards.plus[index] if earlier < target else cards.minus[index]
+		assert(not button.disabled)
+		button.pressed.emit()
+		assert(cards.plant.get(key) != earlier)
+
+func _initialize():
+	var cards = Controls.new()
+	root.add_child(cards)
+	await process_frame
+	var p = Plant.new()
+	cards.changed.connect(func(_persist): cards.refresh(p))
+	cards.refresh(p)
+	assert(cards.headers.size() == 6 and cards.modes.size() == 6 and cards.equipment_hotspots.size() == 6)
+	assert(cards.plus[0].disabled)
+	p.toggle()
+	for i in range(Plant.DURATION):
+		if i % Plant.INTERVAL == 0:
+			set_control(cards,1,"rods",mini(100,p.target()+5))
+			set_control(cards,2,"load",p.target())
+			set_control(cards,3,"flow",mini(100,p.target()+5))
+		if p.fault and p.repair_ticks == 0:
+			cards.refresh(p)
+			cards.pump.pressed.emit()
+			assert(p.repair_ticks > 0)
+		p.tick()
+		if i % 60 == 0:
+			cards.refresh(p)
+	assert(p.phase == Plant.Phase.HANDOVER)
+	assert(p.coverage() >= 90)
+	print("Direct-control shift coverage %.2f%%" % p.coverage())
+	p.cash = 10000
+	p.hire("Turbineer")
+	p.hire("Manager")
+	p.hire("Electrician")
+	p.toggle()
+	cards.refresh(p)
+	cards.equipment_hotspots[2].pressed.emit()
+	assert(cards.selected == 2 and "Turbineer" in cards.details(2))
+	cards.modes[2].pressed.emit()
+	assert(p.crew.autonomous("Turbineer") and cards.plus[2].disabled)
+	assert(not cards.plus[0].disabled)
+	cards.plus[0].pressed.emit()
+	assert(p.dispatch_target == p.profile()[0]+5)
+	var before = p.load
+	cards.plus[2].pressed.emit()
+	assert(p.load == before)
+	cards.modes[2].pressed.emit()
+	cards.plus[2].pressed.emit()
+	assert(p.load == before+5)
+	cards.minus[4].pressed.emit()
+	assert(p.export_setting == 95)
+	cards.modes[4].pressed.emit()
+	assert(cards.minus[4].disabled)
+	cards.modes[4].pressed.emit()
+	assert(p.export_setting == 95 and not cards.minus[4].disabled)
+	p.toggle()
+	p.toggle()
+	cards.refresh(p)
+	assert(cards.plus[1].disabled and cards.minus[3].disabled)
+	print("Spatial role cards, delegation, dispatch, export and pause checks passed")
+	var tutorial = Plant.new()
+	tutorial.start_training()
+	var tutorial_cards = Controls.new()
+	root.add_child(tutorial_cards)
+	tutorial_cards.changed.connect(func(_persist): tutorial_cards.refresh(tutorial))
+	tutorial_cards.refresh(tutorial)
+	set_control(tutorial_cards,1,"rods",50)
+	set_control(tutorial_cards,2,"load",45)
+	for i in range(1200):
+		tutorial.tick()
+	assert(tutorial.cooling)
+	tutorial_cards.refresh(tutorial)
+	set_control(tutorial_cards,1,"rods",0)
+	set_control(tutorial_cards,2,"load",0)
+	for i in range(1200):
+		tutorial.tick()
+	assert(tutorial.phase == Plant.Phase.HANDOVER)
+	print("Direct-control startup and shutdown training passed")
+	quit()

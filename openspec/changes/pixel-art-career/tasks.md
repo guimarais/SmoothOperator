@@ -44,6 +44,26 @@
 - [x] 4.3 Simulate multiple high-demand shifts with different purchase orders and verify the component benefits.
 - [ ] 4.3a Playtest prices and purchase orders with human players.
 
+## 4B. Expand the game experience
+
+See [experience milestones](experience-roadmap.md) for how the new work extends the existing roadmap. Each implementation milestone will use its own feature branch.
+
+- [x] 4B.1 Complete the design interview and update affected OpenSpec requirements.
+- [x] 4B.2 Build the animated main screen, Campaign and Free Play entry points, independent New Game and Continue, starter PWR and established station scenarios, and renaming during creation and handover. Verify existing save compatibility, isolated saves, mode switching and desktop exports.
+- [ ] 4B.2a Extend station naming to acquired reactors and verify it in the fleet view when fleet management ships.
+- [x] 4B.3 Move shared sliders to compact contextual equipment controls. Place role cards in the reactor graphic and verify readability, actual mouse interaction, delegation and manual takeover.
+- [x] 4B.4 Design three initial models per equipment family with distinct artwork and statistics. Integrate their graphics with installation and operation, and verify existing saves migrate. Verify model purchases, replacement and legacy migration with `tests/equipment_models.gd`, and inspect the catalog and manager card in the running game. Prices remain provisional for the 4B.6 balance playtest.
+- [x] 4B.5 Prototype timing, pattern and diagnosis challenges with pulsing equipment indicators, Perfect/Successful/Failed outcomes, and expertise-based delegation. Verify challenge actions, pause, persistence, simultaneous events and employee ranks with `tests/operating_challenges.gd`. Inspect the interaction in the plant view. Timing and outcome effects remain provisional for the 4B.6 playtest.
+- [ ] 4B.6 Playtest the revised three-minute shifts, one primary objective, escalating event difficulty and overlapping priorities. Scripted manual and Master comparisons and provisional pricing decisions are recorded in [shift balance](../../../docs/research/shift-balance.md) and verified by `tests/shift_balance.gd`. Human playtests of comprehension, attention, preference and pacing remain pending before final balance decisions and fleet management.
+
+## 4C. Expand accessibility and atmosphere
+
+- [x] Define and implement Educational mode alongside the guided tutorial. Five individually selectable conceptual lessons with pause and reset.
+- [x] Design and verify animated blue Cherenkov glow in the operating plant.
+- [x] Compose three looping relaxed 8-bit dub tracks, a frenetic emergency track and a cheerful title theme, and verify state-based playback transitions.
+- [x] Implement direct keyboard operation with clickable or tappable role-card regions and verify equivalent adjustment actions. The prototype comparison selected direct shortcuts. Automated verification: `tests/accessibility_atmosphere.gd`. Native phone testing remains future work.
+- [x] Rename the displayed currency to fermis (Ƒ).
+
 ## 5. Prove delegation and fleet management
 
 See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable staffing slice.
@@ -51,10 +71,10 @@ See the [Milestone 5A staffing plan](staffing-plan.md) for the first playable st
 - [x] 5.1 Prototype role-based hiring and training. Delegate turbine and reactor operation first, then test manager coordination.
 - [x] 5.1a Implement bounded experience gains from completed work and supervised training, with consistent protective behavior. Test a newly qualified employee against an experienced employee under identical demand.
 - [x] 5.1c Implement all six role bonuses, independent delegation and complete-crew autonomy on one plant. Verify promotion and adaptation progression.
-- [x] 5.1d Implement sampled rank-based full autonomy, revised staff prices, mixed-crew averages, fuel gating and saved random targets. Compare distributions with automated checks.
+- [x] 5.1d Implement full autonomy and revise staff prices. Replace sampled shift delivery quotas with expertise-based response timers and command accuracy, including Manager coordination, supervised low-fuel operation and saved pending actions. Verify measured crew delivery against the 50%/70%/85% targets using `tests/autonomy_balance.gd`.
 - [ ] 5.1b Delegate the existing reactor to assigned personnel while manually operating a second one. Test vacancies and manual takeover.
 - [ ] 5.2 Compare manual and delegated shifts under matching profiles. Record time spent on repetitive tasks, interventions, net profit and player understanding.
-- [ ] 5.3 Add a fleet overview, team assignments and notifications. Test two simultaneous faults and crew shortages.
+- [ ] 5.3 Add a fleet overview, team assignments and notifications. Enable the small-fleet Free Play start. Test two simultaneous faults and crew shortages.
 - [ ] 5.4 Add a distinct advanced reactor and a qualification path so its operation introduces new decisions.
 
 ## 6. Add fuel supply and campaign finale
