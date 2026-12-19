@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   prepare:
+    if: vars.ENABLE_NATIVE_RELEASES == 'true'
     name: Resolve merged PR release version
     runs-on: ubuntu-24.04
     permissions:
