@@ -8,12 +8,14 @@ Smooth Operator can reach players on Android and iOS through the existing Godot 
 - Adapt the plant view, menus, operating challenges and progression screens for touch on landscape phones and tablets.
 - Preserve the current shift and career when mobile play is interrupted.
 - Document repeatable device builds and provide store-ready build paths.
+- Automate all four native platforms with GitHub Actions for development builds and version-tagged releases.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `mobile-play`: Install and play the pixel art edition on Android and iOS, including touch controls and mobile app lifecycle behavior.
+- `native-build-ci`: Test, build and distribute Linux, Windows, Android and iOS versions from the same commit using GitHub Actions.
 
 ### Modified Capabilities
 

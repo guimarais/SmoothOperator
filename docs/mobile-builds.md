@@ -22,7 +22,7 @@ The `Android` preset uses the prebuilt APK template and targets ARM64. The debug
 Use the `Android Play Store` preset for a Gradle-built AAB. Configure the release signer through `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`, or enter them in Godot's export dialog. Check the current Play target SDK and signing requirements before publishing. Install the Android build template via Project > Install Android Build Template if required by the editor.
 
 ```sh
-godot --headless --path desktop --export-release 'Android Play Store' build/SmoothOperator.aab
+godot --headless --path desktop --install-android-build-template --export-release 'Android Play Store' build/SmoothOperator.aab
 ```
 
 Keep private keys and generated packages out of Git.
@@ -43,3 +43,44 @@ The preset exports the Xcode project with project-only mode enabled. Open `deskt
 Test supported phones and tablets in landscape. Verify the main menu, touch controls and pause, a full shift including an operating challenge, handover purchases and personnel, station name entry, education and settings. Background the app during a challenge, reopen it, and confirm the shift resumes only after selecting Resume. Repeat after OS termination and check that completed purchases and earnings remain consistent.
 
 Check text, touch targets, system bars and cutouts on each device. The device and OS support baseline remains pending this test.
+
+## Automated builds and releases
+
+The [Development builds workflow](../.github/workflows/development.yml) runs all Godot tests and the CI export-metadata check for pull requests targeting `development` or `main`. Every push to `development` and manual development run also exports Linux, Windows, Android and iOS from the same commit. Download the results under **Actions > Development builds > Artifacts** after the run succeeds.
+
+| Artifact | Contents |
+| --- | --- |
+| `desktop-and-android` | Linux executable in a `.tar.gz` archive, Windows `.exe`, ARM64 debug Android `.apk` |
+| `ios` | Xcode project in a `.tar.gz` archive and unsigned iOS `.app` archive |
+
+The unsigned iOS output can be built for an iPhone or iPad after opening its project and choosing a valid Apple signing team. A development CI run can export the project with a placeholder Team ID if the repository has no Apple team configured.
+
+The CI build uses the precompiled Android engine libraries and JDK 17, SDK Platform 35 and Build Tools 35.0.0.
+
+The optional Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` uses a base64-encoded copy of the development debug keystore (alias `androiddebugkey`, password `android`), so subsequent development APKs can update an existing installation. Without it, each run creates a fresh debug key.
+
+### Release configuration
+
+Configure the following under GitHub **Settings > Secrets and variables > Actions** before making the first release tag. The workflows require actual distribution credentials for release builds.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `APPLE_TEAM_ID` | Ten-character Apple Developer Team ID |
+| Secret | `ANDROID_RELEASE_KEYSTORE_BASE64` | Base64-encoded Android release keystore |
+| Secret | `ANDROID_RELEASE_KEY_ALIAS` | Release key alias |
+| Secret | `ANDROID_RELEASE_KEYSTORE_PASSWORD` | Release keystore/key password |
+| Secret | `APPLE_CERTIFICATE_BASE64` | Base64-encoded Apple Distribution `.p12` certificate and private key |
+| Secret | `APPLE_CERTIFICATE_PASSWORD` | Password for the `.p12` file |
+| Secret | `APPLE_PROVISIONING_PROFILE_BASE64` | Base64-encoded iOS App Store distribution `.mobileprovision` profile matching the app bundle identifier |
+
+Encode files directly into GitHub secrets without printing their contents in logs or saving them to the repository. The development workflows use none of the release secrets, and the release build imports signing material only into its isolated runners.
+
+After an approved release PR merges into `main`, push a stable version tag such as `v0.2.0`. The [Release builds workflow](../.github/workflows/release.yml) validates its version and ancestry, reruns the tests and builds, and attaches all five files to the tag's GitHub Release after the full build succeeds. A failed build blocks publication. Rerunning the workflow for an existing release updates those assets for that same tag. Android and iOS release version metadata use the tag version and the release workflow's run number.
+
+- `SmoothOperator-linux-x86_64.tar.gz`
+- `SmoothOperator-windows-x86_64.exe`
+- `SmoothOperator-android-arm64.apk`
+- `SmoothOperator-android.aab`
+- `SmoothOperator-ios.ipa`
+
+The signed iOS IPA is intended for App Store Connect or TestFlight submission. Google Play and App Store submission are separate steps. Check marketplace requirements before uploading a release.

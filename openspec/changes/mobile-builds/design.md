@@ -28,6 +28,16 @@ Reuse the role-card regions and existing actions. Provide a visible touch pause 
 
 Use the existing local `user://` saves and settings. On backgrounding, pause an active shift, checkpoint its state including any pending challenges, and suspend audio. Restore the saved shift safely after operating-system termination and require an explicit resume. Use the existing save boundaries for completed transactions so restarting cannot duplicate purchases or shift earnings.
 
+### Automate development builds and releases
+
+Use two GitHub Actions workflows and share the build steps through a reusable workflow call. Pin Godot 4.5.1 and verify the downloadable editor and template archives. Run the existing Godot test scripts on pull requests targeting development or main. Pushes to development and manual development runs produce downloadable Actions artifacts for Linux, Windows, Android and iOS.
+
+Ubuntu runs tests and exports Linux, Windows and Android using the shared presets. macOS with Xcode exports the iOS project and builds an unsigned device app for development. An Apple Team ID may be configured as a repository variable; an unsigned development project can use a placeholder team until signing is provisioned. The iOS project accompanies the unsigned app so a developer can configure signing for a device build.
+
+A stable `vMAJOR.MINOR.PATCH` tag on main invokes the release workflow, which repeats the tests, builds all four native platforms, uses the tag version and workflow run number for mobile release metadata, and attaches Linux, Windows, signed Android APK/AAB and signed iOS IPA files to the GitHub Release only when all required builds have succeeded. Mobile distribution credentials are supplied through GitHub Actions secrets and are used only by release jobs. GitHub Release publication is independent of Google Play and App Store submission.
+
+Use the existing debug APK preset for development. The optional repository debug keystore secret keeps Android test builds update-compatible. If omitted, the runner uses a fresh test key. The release signature is required for tagged releases and is never substituted with the debug key. Apple signing uses an App Store distribution certificate and provisioning profile in a temporary macOS keychain.
+
 ## Open Questions
 
 - The minimum supported OS versions and device performance targets will be set after the first physical-device playtests.
