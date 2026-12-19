@@ -30,8 +30,8 @@ For documentation-only or maintenance changes, use `docs/<change-id>` or `chore/
 ## Release
 
 1. Test `development` as a whole. Confirm the HTML edition remains accessible and review the automatically generated native builds for supported platforms.
-2. Open a release PR from `development` to `main`. Use a merge commit to preserve shared ancestry across releases.
-3. After the approved merge, push a stable version tag such as `v0.2.0` on `main`. The release workflow tests and exports all four native platforms, then attaches the binaries to a GitHub Release. Configure mobile signing credentials before tagging. Verify GitHub Pages and all release artifacts. See [mobile builds](mobile-builds.md) for workflow details.
+2. Open a release PR from `development` to `main`. The PR checks run the tests and build all four native platforms using the next proposed version. Use a merge commit to preserve shared ancestry across releases.
+3. After the approved PR merges into `main`, the release workflow tests and exports all four native platforms, creates the next version tag and attaches the binaries to a GitHub Release. The first release is `v0.1`, then versions increase by 0.01 (`v0.11`, `v0.12`, and so on). Configure mobile signing credentials before merging. Verify GitHub Pages and all release artifacts. See [mobile builds](mobile-builds.md) for workflow details.
 4. Keep release and production fixes synchronized back into `development`.
 
 A hotfix follows its own OpenSpec scope and the same verification process, with `main` as the base and first merge target. After merging, merge `main` back into `development` through a synchronization PR.

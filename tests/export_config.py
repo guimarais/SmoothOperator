@@ -1,4 +1,4 @@
-"""Verify CI export metadata without changing the project's tracked presets."""
+"""Verify release version allocation and export metadata in a temporary project."""
 
 import configparser
 from pathlib import Path
@@ -8,12 +8,27 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 script = root / ".github/scripts/configure-export.py"
+sys.path.insert(0, str(script.parent))
+from release_version import next_tag, version_number
+
+assert next_tag([]) == "v0.1"
+assert next_tag(["v0.1"]) == "v0.11"
+assert next_tag(["v0.14", "v0.11", "v0.1", "unrelated"]) == "v0.15"
+assert next_tag(["v0.99"]) == "v1.00"
+assert next_tag(["v1.00"]) == "v1.01"
+assert version_number("v0.1") == 10
+assert version_number("v0.11") == 11
+
 source = (root / "desktop/export_presets.cfg").read_text()
+project_source = (root / "desktop/project.godot").read_text()
+assert 'config/version="0.1"' in project_source
 
 with tempfile.TemporaryDirectory() as working:
     presets = Path(working) / "desktop/export_presets.cfg"
     presets.parent.mkdir()
     presets.write_text(source)
+    project = presets.parent / "project.godot"
+    project.write_text(project_source)
 
     def run(*arguments, check=True):
         return subprocess.run([sys.executable, str(script), *arguments], cwd=working, check=check, capture_output=True)
@@ -24,24 +39,28 @@ with tempfile.TemporaryDirectory() as working:
         section = next(section for section in config.sections() if config[section].get("name") == f'"{name}"')
         return config[f"{section}.options"]
 
-    assert run("--release", "v0.2", "17", check=False).returncode != 0
+    assert run("--version", "v0.2.0", check=False).returncode != 0
     assert presets.read_text() == source
+    assert project.read_text() == project_source
 
-    run("--ios-team", "0000000000")
+    run("--version", "v0.1", "--ios-team", "0000000000")
     ios = options("iOS")
     assert ios["application/app_store_team_id"] == '"0000000000"'
     assert ios["application/export_project_only"] == "true"
+    assert ios["application/short_version"] == '"0.1.0"'
+    assert options("Android")["version/code"] == "10"
 
     profile = "47A34F97-0892-452E-81A3-A15F08ADE308"
-    run("--release", "v0.2.0", "17", "--ios-team", "ABCDE12345", "--ios-profile", profile)
+    run("--version", "v0.11", "--ios-team", "ABCDE12345", "--ios-profile", profile)
     for name in ("Android", "Android Play Store"):
         android = options(name)
-        assert android["version/code"] == "17"
-        assert android["version/name"] == '"0.2.0"'
+        assert android["version/code"] == "11"
+        assert android["version/name"] == '"0.11"'
     ios = options("iOS")
-    assert ios["application/short_version"] == '"0.2.0"'
-    assert ios["application/version"] == '"17"'
+    assert ios["application/short_version"] == '"0.11.0"'
+    assert ios["application/version"] == '"11"'
     assert ios["application/provisioning_profile_specifier_release"] == f'"{profile}"'
     assert ios["application/export_project_only"] == "false"
+    assert 'config/version="0.11"' in project.read_text()
 
-print("Development and tagged release export metadata checks passed")
+print("Development and release version allocation and export metadata checks passed")

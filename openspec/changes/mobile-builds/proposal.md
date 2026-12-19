@@ -8,7 +8,7 @@ Smooth Operator can reach players on Android and iOS through the existing Godot 
 - Adapt the plant view, menus, operating challenges and progression screens for touch on landscape phones and tablets.
 - Preserve the current shift and career when mobile play is interrupted.
 - Document repeatable device builds and provide store-ready build paths.
-- Automate all four native platforms with GitHub Actions for development builds and version-tagged releases.
+- Automate each native platform individually, build all platforms for PRs targeting main, and release merged main PRs with automatic version increments of 0.01 starting at 0.1.
 
 ## Capabilities
 

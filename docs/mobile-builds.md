@@ -46,12 +46,18 @@ Check text, touch targets, system bars and cutouts on each device. The device an
 
 ## Automated builds and releases
 
-The [Development builds workflow](../.github/workflows/development.yml) runs all Godot tests and the CI export-metadata check for pull requests targeting `development` or `main`. Every push to `development` and manual development run also exports Linux, Windows, Android and iOS from the same commit. Download the results under **Actions > Development builds > Artifacts** after the run succeeds.
+The [Development builds workflow](../.github/workflows/development.yml) runs all Godot tests and the CI export-metadata check for pull requests targeting `development` or `main`. Every push to `development`, pull request targeting `main`, and manual full development run also exports all four platforms from the same commit.
 
-| Artifact | Contents |
-| --- | --- |
-| `desktop-and-android` | Linux executable in a `.tar.gz` archive, Windows `.exe`, ARM64 debug Android `.apk` |
-| `ios` | Xcode project in a `.tar.gz` archive and unsigned iOS `.app` archive |
+Under **Actions**, each platform also has its own **Run workflow** button. Select the workflow and the branch to build only that platform. GitHub makes manual workflow triggers available once their workflow files are on the repository's default branch.
+
+| Workflow | Artifact | Contents |
+| --- | --- | --- |
+| [Build Linux](../.github/workflows/build-linux.yml) | `linux` | Linux executable in a `.tar.gz` archive |
+| [Build Windows](../.github/workflows/build-windows.yml) | `windows` | Windows `.exe` |
+| [Build Android](../.github/workflows/build-android.yml) | `android` | ARM64 debug Android `.apk` |
+| [Build iOS](../.github/workflows/build-ios.yml) | `ios` | Xcode project and unsigned iOS `.app` archives |
+
+Find results under the selected workflow run's **Artifacts** section.
 
 The unsigned iOS output can be built for an iPhone or iPad after opening its project and choosing a valid Apple signing team. A development CI run can export the project with a placeholder Team ID if the repository has no Apple team configured.
 
@@ -61,7 +67,7 @@ The optional Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64` uses a base64-encode
 
 ### Release configuration
 
-Configure the following under GitHub **Settings > Secrets and variables > Actions** before making the first release tag. The workflows require actual distribution credentials for release builds.
+Configure the following under GitHub **Settings > Secrets and variables > Actions** before merging the first release PR. The workflows require actual distribution credentials for release builds.
 
 | Kind | Name | Value |
 | --- | --- | --- |
@@ -75,7 +81,9 @@ Configure the following under GitHub **Settings > Secrets and variables > Action
 
 Encode files directly into GitHub secrets without printing their contents in logs or saving them to the repository. The development workflows use none of the release secrets, and the release build imports signing material only into its isolated runners.
 
-After an approved release PR merges into `main`, push a stable version tag such as `v0.2.0`. The [Release builds workflow](../.github/workflows/release.yml) validates its version and ancestry, reruns the tests and builds, and attaches all five files to the tag's GitHub Release after the full build succeeds. A failed build blocks publication. Rerunning the workflow for an existing release updates those assets for that same tag. Android and iOS release version metadata use the tag version and the release workflow's run number.
+The [Release builds workflow](../.github/workflows/release.yml) runs automatically after a PR merges into `main`. It reruns the tests, independently builds all platforms, creates the version tag on the merge commit, and attaches all five files to the GitHub Release after the full build succeeds. A direct push without a merged main PR does not create a release. A failed build does not publish or consume a version.
+
+The initial version is `0.1`; each successful new release increases it by `0.01` (`0.11`, `0.12`, …, `0.99`, `1.00`). PRs to `main` build the next candidate version without publishing it. Releases run sequentially, and retries of an already tagged commit reuse that version. The GitHub tag has a `v` prefix. For Android and iOS, the release build number is the integer number of hundredths (10, 11, 12, …). The Apple marketing version uses three components, for example `0.1.0` or `0.11.0`. Android and desktop builds use the release version as displayed.
 
 - `SmoothOperator-linux-x86_64.tar.gz`
 - `SmoothOperator-windows-x86_64.exe`

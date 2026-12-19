@@ -8,6 +8,12 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      platform:
+        type: string
+        default: all
+      release_version:
+        type: string
+        default: ""
       release_build:
         type: boolean
         default: false
@@ -35,18 +41,27 @@ defaults:
     shell: bash
 
 jobs:
-  linux:
-    name: Godot tests, Linux, Windows and Android
+  tests:
+    name: Godot tests and build version
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Install Godot 4.5.1
+      - name: Resolve build version
+        id: version
         env:
-          TEMPLATE_GROUP: ${{ github.event_name == 'pull_request' && 'test' || 'linux-android' }}
-        run: bash .github/scripts/setup-godot.sh "$TEMPLATE_GROUP"
+          RELEASE_TAG: ${{ inputs.release_version }}
+        run: |
+          tag="${RELEASE_TAG:-$(python3 .github/scripts/release_version.py)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Build version: ${tag#v}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Godot 4.5.1
+        run: bash .github/scripts/setup-godot.sh test
       - name: Import project and run tests
         run: |
           python3 tests/export_config.py
@@ -56,25 +71,87 @@ jobs:
             timeout 180s godot --headless --path desktop --script "../$test" 2>&1 | tee "$RUNNER_TEMP/test.log"
             if grep -q 'SCRIPT ERROR:' "$RUNNER_TEMP/test.log"; then exit 1; fi
           done
-      - name: Configure release version
-        if: inputs.release_build
-        run: python3 .github/scripts/configure-export.py --release "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER"
-      - name: Build Linux and Windows
-        if: github.event_name != 'pull_request'
+
+  linux:
+    name: Linux build
+    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'linux')
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Godot and Linux template
+        run: bash .github/scripts/setup-godot.sh linux
+      - name: Configure build version
+        env:
+          RELEASE_TAG: ${{ needs.tests.outputs.version }}
+        run: python3 .github/scripts/configure-export.py --version "$RELEASE_TAG"
+      - name: Build and verify Linux executable
         run: |
           mkdir -p desktop/build "$RUNNER_TEMP/artifacts"
           godot --headless --path desktop --export-release Linux build/SmoothOperator.x86_64
-          godot --headless --path desktop --export-release Windows build/SmoothOperator.exe
           desktop/build/SmoothOperator.x86_64 --headless --quit-after 10
           tar -czf "$RUNNER_TEMP/artifacts/SmoothOperator-linux-x86_64.tar.gz" -C desktop/build SmoothOperator.x86_64
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: ${{ runner.temp }}/artifacts/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows build
+    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'windows')
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Godot and Windows template
+        run: bash .github/scripts/setup-godot.sh windows
+      - name: Configure build version
+        env:
+          RELEASE_TAG: ${{ needs.tests.outputs.version }}
+        run: python3 .github/scripts/configure-export.py --version "$RELEASE_TAG"
+      - name: Build Windows executable
+        run: |
+          mkdir -p desktop/build "$RUNNER_TEMP/artifacts"
+          godot --headless --path desktop --export-release Windows build/SmoothOperator.exe
           cp desktop/build/SmoothOperator.exe "$RUNNER_TEMP/artifacts/SmoothOperator-windows-x86_64.exe"
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ${{ runner.temp }}/artifacts/*
+          if-no-files-found: error
+
+  android:
+    name: Android build
+    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'android')
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Godot and Android template
+        run: bash .github/scripts/setup-godot.sh android
+      - name: Configure build version
+        env:
+          RELEASE_TAG: ${{ needs.tests.outputs.version }}
+        run: python3 .github/scripts/configure-export.py --version "$RELEASE_TAG"
+      - name: Prepare Android output directories
+        run: mkdir -p desktop/build "$RUNNER_TEMP/artifacts"
       - uses: actions/setup-java@v4
-        if: github.event_name != 'pull_request'
         with:
           distribution: temurin
           java-version: '17'
       - name: Configure Android SDK
-        if: github.event_name != 'pull_request'
         run: |
           sdkmanager --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
           settings="${XDG_CONFIG_HOME:-$HOME/.config}/godot/editor_settings-4.5.tres"
@@ -87,7 +164,7 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           SETTINGS
       - name: Build Android debug APK
-        if: github.event_name != 'pull_request' && !inputs.release_build
+        if: ${{ !inputs.release_build }}
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
@@ -127,18 +204,17 @@ jobs:
           grep -Fx 'jar verified.' "$RUNNER_TEMP/aab-signature.log"
           cp desktop/build/SmoothOperator.apk "$RUNNER_TEMP/artifacts/SmoothOperator-android-arm64.apk"
           cp desktop/build/SmoothOperator.aab "$RUNNER_TEMP/artifacts/SmoothOperator-android.aab"
-      - name: Upload Linux, Windows and Android artifacts
-        if: github.event_name != 'pull_request'
+      - name: Upload Android artifact
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-and-android
+          name: android
           path: ${{ runner.temp }}/artifacts/*
           if-no-files-found: error
 
   ios:
     name: iOS build
-    if: github.event_name != 'pull_request'
-    needs: linux
+    if: (github.event_name != 'pull_request' || github.base_ref == 'main') && (!inputs.platform || inputs.platform == 'all' || inputs.platform == 'ios')
+    needs: tests
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -150,10 +226,11 @@ jobs:
       - name: Build unsigned iOS development app
         if: ${{ !inputs.release_build }}
         env:
+          RELEASE_TAG: ${{ needs.tests.outputs.version }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/ios-export" "$RUNNER_TEMP/artifacts"
-          python3 .github/scripts/configure-export.py --ios-team "${APPLE_TEAM_ID:-0000000000}"
+          python3 .github/scripts/configure-export.py --version "$RELEASE_TAG" --ios-team "${APPLE_TEAM_ID:-0000000000}"
           godot --headless --path desktop --export-debug iOS "$RUNNER_TEMP/ios-export/SmoothOperator.ipa"
           xcodebuild -project "$RUNNER_TEMP/ios-export/SmoothOperator.xcodeproj" \
             -scheme SmoothOperator -sdk iphoneos -configuration Debug -destination 'generic/platform=iOS' \
@@ -165,6 +242,7 @@ jobs:
       - name: Install Apple signing assets and build release IPA
         if: inputs.release_build
         env:
+          RELEASE_TAG: ${{ needs.tests.outputs.version }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -194,7 +272,7 @@ jobs:
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
           cp "$profile" "$HOME/Library/MobileDevice/Provisioning Profiles/$profile_uuid.mobileprovision"
           cp "$profile" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$profile_uuid.mobileprovision"
-          python3 .github/scripts/configure-export.py --release "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER" \
+          python3 .github/scripts/configure-export.py --version "$RELEASE_TAG" \
             --ios-team "$APPLE_TEAM_ID" --ios-profile "$profile_uuid"
           mkdir -p "$RUNNER_TEMP/ios-export" "$RUNNER_TEMP/artifacts"
           godot --headless --path desktop --export-release iOS "$RUNNER_TEMP/ios-export/SmoothOperator.ipa"

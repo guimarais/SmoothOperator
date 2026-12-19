@@ -10,6 +10,9 @@ desktop/android/
 *.keystore
 *.jks
 
+# Python CI scripts
+__pycache__/
+
 # Editor and OS files
 .DS_Store
 Thumbs.db

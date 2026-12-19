@@ -36,7 +36,9 @@ printf '%s\n' "$install_dir/bin" >> "$GITHUB_PATH"
 
 case "${1:-test}" in
     test) exit 0 ;;
-    linux-android) entries=(templates/linux_release.x86_64 'templates/windows_release_x86_64*' templates/android_debug.apk templates/android_release.apk templates/android_source.zip) ;;
+    linux) entries=(templates/linux_release.x86_64) ;;
+    windows) entries=('templates/windows_release_x86_64*') ;;
+    android) entries=(templates/android_debug.apk templates/android_release.apk templates/android_source.zip) ;;
     ios) entries=(templates/ios.zip) ;;
     *) echo "Unknown export template group" >&2; exit 1 ;;
 esac
