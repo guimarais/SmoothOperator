@@ -33,7 +33,7 @@ Every role SHALL support Apprentice, Senior and Master. Promotion SHALL require 
 - **AND** they remain paid but unavailable for assistance or delegation during training
 
 ### Requirement: Manual assistance and autonomous operation
-Assigned personnel SHALL offer a role-specific manual bonus of 5%, 10% or 20% according to expertise, or operate their role autonomously at corresponding proficiency. Each role SHALL support an independent mode and immediate manual takeover.
+Assigned personnel SHALL offer a role-specific manual bonus of 5%, 10% or 20% according to expertise, or operate their role autonomously at corresponding proficiency. Each role SHALL support an independent mode and immediate manual takeover. Autonomous personnel SHALL resolve contextual challenges related to their roles with outcomes based on expertise.
 
 #### Scenario: Compare employee levels
 - **WHEN** Apprentices and Masters perform the same role under the same conditions
@@ -108,3 +108,23 @@ The game SHALL support independently defined campaigns that reuse common plant, 
 #### Scenario: Complete the first campaign
 - **WHEN** the first campaign ends
 - **THEN** the game records its completion and returns the player to the campaign selection entry point
+
+### Requirement: Play an open-ended career
+Free Play SHALL share the plant, economic, staffing and expansion systems with Campaign and allow continued operation without a final contract. Each mode SHALL maintain independent saved progress and offer New Game and Continue when applicable. Free Play SHALL offer starter PWR, established staffed station and small fleet starting scenarios, with the small fleet scenario implemented alongside fleet support.
+
+#### Scenario: Continue in Free Play
+- **WHEN** a Free Play station completes a shift
+- **THEN** the player can start another shift, manage personnel, purchase equipment and expand
+
+### Requirement: Name stations
+The player SHALL choose individual station names when creating or acquiring a station and be able to rename it during handover. The default first station name SHALL be Coastal Station. Station names SHALL persist independently of campaign identity.
+
+#### Scenario: Rename a station
+- **GIVEN** a station named Coastal Station
+- **WHEN** the player changes its name and reloads the save
+- **THEN** the chosen name appears in the station view and fleet overview
+
+#### Scenario: Preserve independent game modes
+- **GIVEN** a player has progress saved in Campaign and Free Play
+- **WHEN** they switch modes and resume either save
+- **THEN** each mode restores its own station names, equipment, crew, fuel and finances

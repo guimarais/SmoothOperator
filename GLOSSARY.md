@@ -143,6 +143,15 @@ The person responsible for electrical export and grid coordination.
 **Maintenance**:
 The person responsible for equipment upkeep and minor repairs.
 
+**Station**:
+A named power generation site that the player operates. The first station defaults to Coastal Station.
+
+**Campaign**:
+A mode with defined starting conditions, progression objectives and a concluding contract.
+
+**Free Play**:
+An open-ended desktop game mode in which the player can operate a station without a campaign finale.
+
 **Fleet**:
 The collection of reactor units operated by the player and their teams.
 
