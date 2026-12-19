@@ -14,6 +14,8 @@ const RED = Color("ff8379")
 const KEYS = ["dispatch_target","rods","load","flow","export_setting","repair"]
 const LABELS = ["Crew target","Control rods","Turbine load","Coolant flow","Grid export","Pump repair"]
 const ICONS = ["heart","rods","load","flow","bolt","heat"]
+const SHORTCUTS = [[KEY_T,KEY_Y],[KEY_Q,KEY_W],[KEY_Z,KEY_X],[KEY_A,KEY_S],[KEY_C,KEY_V]]
+const KEY_LABELS = ["T / Y","Q / W","Z / X","A / S","C / V"]
 const BENEFITS = ["Completion bonus","Power response","Fuel economy","Cooling efficiency","Electrical losses","Repair time"]
 
 var plant
@@ -53,7 +55,7 @@ func make_button(title: String, rect: Rect2, action: Callable, color := MINT, tr
 		if state == "disabled":
 			style.bg_color = Color("29334a")
 		if transparent:
-			style.bg_color = Color.TRANSPARENT if state == "normal" else Color("ffffff13")
+			style.bg_color = Color.TRANSPARENT if state in ["normal","disabled"] else Color("ffffff13")
 		if state == "focus":
 			style.bg_color = Color.TRANSPARENT
 			style.set_border_width_all(2)
@@ -95,8 +97,8 @@ func _ready():
 				changed.emit(false),GOLD)
 			continue
 		var button_y = 63 if index != 0 else 60
-		minus.append(make_button("−",Rect2(rect.position+Vector2(12,button_y),Vector2(42,34)),func(): change_value(index,-5)))
-		plus.append(make_button("+",Rect2(rect.position+Vector2(186,button_y),Vector2(42,34)),func(): change_value(index,5)))
+		minus.append(make_button("",Rect2(rect.position+Vector2(4,button_y),Vector2(116,34)),func(): change_value(index,-5),MINT,true))
+		plus.append(make_button("",Rect2(rect.position+Vector2(120,button_y),Vector2(116,34)),func(): change_value(index,5),MINT,true))
 	var alert_positions = [Vector2(185,175), Vector2(610,215), Vector2(1100,275)]
 	for kind in range(3):
 		var alert = make_button("!", Rect2(alert_positions[kind],Vector2(38,38)), func():
@@ -119,6 +121,16 @@ func _ready():
 		plant.set_link(not plant.linked)
 		changed.emit(true),GOLD)
 	follower.add_theme_font_size_override("font_size",12)
+
+func _unhandled_key_input(event: InputEvent):
+	if not is_visible_in_tree() or not plant or not event is InputEventKey or not event.pressed:
+		return
+	for index in SHORTCUTS.size():
+		var direction = SHORTCUTS[index].find(event.keycode)
+		if direction >= 0:
+			change_value(index, -5 if direction == 0 else 5)
+			get_viewport().set_input_as_handled()
+			return
 
 func can_adjust(index: int) -> bool:
 	if plant.phase not in [plant.Phase.READY,plant.Phase.RUNNING]:
@@ -152,6 +164,9 @@ func refresh(current):
 		headers[i].tooltip_text = details(i)
 		equipment_hotspots[i].tooltip_text = details(5 if i==3 and plant.fault else i)
 		modes[i].text = "Player" if member.is_empty() else ("Course" if member.training else ("Auto" if plant.crew.autonomous(role) else "Assist"))
+		var order = plant.crew_orders.get(role,{})
+		if plant.crew.autonomous(role) and not order.is_empty() and order.due >= plant.ticks:
+			modes[i].text = "Auto %ds" % ceili(float(order.due-plant.ticks)/plant.HZ)
 		modes[i].disabled = not controllable or plant.training or not plant.crew.available(role)
 		modes[i].tooltip_text = "Switch " + role + " between manual assistance and autonomous operation"
 		if i < 5:
@@ -191,8 +206,10 @@ func details(index: int) -> String:
 		return role + " · " + member.name + " · Course in progress"
 	var expertise = Crew.LEVELS[member.rank]
 	if plant.crew.autonomous(role):
-		return "%s · %s %s · Autonomous" % [role,member.name,expertise]
-	return "%s · %s %s · %s +%.0f%%" % [role,member.name,expertise,BENEFITS[index],100*plant.crew.assist(role)]
+		var order = plant.crew_orders.get(role, {})
+		var status = "Responding in %ds" % ceili(float(order.due-plant.ticks)/plant.HZ) if not order.is_empty() and order.due >= plant.ticks else "Autonomous"
+		return "%s · %s %s · %s%s" % [role,member.name,expertise,status," · Crew speed +%.0f%%" % (100*plant.crew.manager_speed_bonus()) if role == "Manager" else ""]
+	return "%s · %s %s · %s +%.0f%%%s" % [role,member.name,expertise,BENEFITS[index],100*plant.crew.assist(role)," · Crew speed +%.0f%%" % (100*plant.crew.manager_speed_bonus()) if role == "Manager" else ""]
 
 func text_at(text: String, x: float, y: float, size := 15, color := WHITE):
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -248,9 +265,12 @@ func _draw():
 		var value = int(plant.get(KEYS[index]))
 		var title = LABELS[index]
 		if index == 0:
-			text_at("%s  %d%%" % [title,value],x+61,y+80,14,GOLD)
+			text_at("%d%%    %s" % [value,KEY_LABELS[index]],x+65,y+80,14,GOLD)
 			continue
 		text_at(title,x+12,y+60,12,MUTED)
+		text_at(KEY_LABELS[index],x+176,y+60,12,MUTED)
+		text_at("−",x+14,y+88,20,MINT)
+		text_at("+",x+210,y+88,20,MINT)
 		var value_text = "%d%%" % value
 		draw_string(ThemeDB.fallback_font,Vector2(x+56,y+89),value_text,HORIZONTAL_ALIGNMENT_CENTER,128,20,WHITE)
 		var goal = plant.target()

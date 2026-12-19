@@ -89,7 +89,8 @@ var dispatch_target := 45
 var export_setting := 100
 var repair_ticks := 0
 var fault_ticks := 0
-var crew_delivery := -1.0
+var crew_orders := {}
+var crew_grid_target := -1
 var crew_rng := RandomNumberGenerator.new()
 
 # Events remain in the shift state so pauses and saved games preserve progress.
@@ -103,7 +104,7 @@ var challenge_effects := []
 func spawn_challenge(kind: int) -> void:
 	if kind < 0 or kind >= CHALLENGE_TYPES.size():
 		return
-	challenges.append({"kind": kind, "age": 0, "step": 0})
+	challenges.append({"kind": kind, "age": 0, "step": 0, "response_due": -1})
 
 func resolve_challenge(index: int, outcome: String) -> void:
 	if index < 0 or index >= challenges.size() or outcome not in ["Perfect", "Successful", "Failed"]:
@@ -148,23 +149,27 @@ func update_challenges() -> void:
 		var event = challenges[index]
 		event.age += 1
 		var role = CHALLENGE_ROLES[event.kind]
-		if crew.autonomous(role) and event.age >= roundi((8.0 - 4.0 * crew.proficiency(role)) * HZ):
-			var rank = crew.roster[role].rank
-			var roll = (shift * 17 + event.kind * 31 + ticks / HZ) % 10
-			resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
-		elif event.age >= CHALLENGE_DURATION:
+		if crew.autonomous(role):
+			if event.get("response_due", -1) < 0:
+				event.response_due = event.age + response_ticks(role) - 1
+			if event.age >= event.response_due:
+				var rank = crew.roster[role].rank
+				var roll = (shift * 17 + event.kind * 31 + int(ticks / HZ)) % 10
+				resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
+				continue
+		else:
+			event.response_due = -1
+		if event.age >= CHALLENGE_DURATION:
 			resolve_challenge(index, "Failed")
 
-func sample_crew_delivery():
-	if crew.full_auto() and crew_delivery < 0:
-		crew_delivery = crew.sample_delivery(crew_rng)
+func response_ticks(role: String) -> int:
+	return maxi(1, roundi(crew.response_seconds(role, crew_rng) * HZ))
 
 func autonomous_fuel_required() -> float:
 	var expected := 0.0
-	var share := crew_delivery if crew_delivery >= 0 else crew.mean_delivery()
 	for i in range(period(), profile().size()):
 		var remaining_ticks = mini(INTERVAL, (i+1)*INTERVAL-ticks)
-		var setting = mini(100, roundi(profile()[i] * share) + 5)
+		var setting = mini(100, profile()[i] + 5)
 		expected += minf(setting,thermal_capacity()) * remaining_ticks / HZ / 1000.0
 	return expected * burn_multiplier()
 
@@ -200,6 +205,10 @@ func set_role_auto(role: String, enabled: bool):
 	if training or not crew.available(role):
 		return
 	crew.set_auto(role, enabled)
+	crew_orders.erase(role)
+	for event in challenges:
+		if CHALLENGE_ROLES[event.kind] == role:
+			event.response_due = -1
 	if role == "Turbineer" and enabled:
 		linked = false
 
@@ -213,44 +222,47 @@ func start_repair():
 func update_crew():
 	if training:
 		return
-	if crew.full_auto():
-		sample_crew_delivery()
-		var blocker = automation_blocker()
-		if not blocker.is_empty():
-			phase = Phase.PAUSED
-			reason = blocker
-			return
+	var demand = target()
+	if demand != crew_grid_target:
+		crew_grid_target = demand
+		if not crew.available("Manager"):
+			dispatch_target = demand
+	var desired = demand if crew.autonomous("Manager") else dispatch_target
 	for role in Crew.ROLES:
 		if not crew.autonomous(role):
+			crew_orders.erase(role)
 			continue
-		var strength = crew.proficiency(role)
-		var interval = maxi(1, roundi(HZ * (3.0 - 2.5 * strength)))
+		var command_target = desired
 		if role == "Maintenance":
-			if fault and repair_ticks == 0 and fault_ticks >= interval:
-				repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * strength)))
+			if not fault or repair_ticks > 0:
+				crew_orders.erase(role)
+				continue
+			command_target = 1
+		elif role == "Manager":
+			command_target = demand
+		var order = crew_orders.get(role, {})
+		if order.is_empty():
+			order = {"target": command_target, "due": ticks + response_ticks(role)}
+			crew_orders[role] = order
+		elif order.target != command_target:
+			order.target = command_target
+			if order.due < 0:
+				order.due = ticks + response_ticks(role)
+		if order.due < 0 or ticks < order.due:
 			continue
-		if ticks % interval != 0:
-			continue
-		var desired = dispatch_target
+		order.due = -1
 		if role == "Manager":
-			var ahead = roundi(3.0 * HZ * strength) if crew.roster[role].rank == 2 else 0
-			var demand = profile()[mini((ticks + ahead) / INTERVAL, profile().size()-1)]
-			if crew.full_auto():
-				# Correct accumulated delivery error gradually, within grid demand.
-				var correction := clampf((requested * crew_delivery - accepted) / 10.0,-10.0,10.0)
-				dispatch_target = clampi(roundi(demand * crew_delivery + correction),0,demand)
-			else:
-				dispatch_target = demand
+			dispatch_target = order.target
 			continue
+		if role == "Maintenance":
+			repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * crew.proficiency(role))))
+			continue
+		var aim = roundi(order.target * crew.adjustment_accuracy(role, crew_rng))
 		match role:
-			"Operator":
-				rods = mini(100, desired + 5)
-			"Turbineer":
-				load = mini(100, desired)
-			"AuxOp":
-				flow = mini(100, maxi(desired + 5, roundi(power)))
-			"Electrician":
-				export_setting = mini(100, desired + 2)
+			"Operator": rods = mini(100, aim + 5)
+			"Turbineer": load = mini(100, aim)
+			"AuxOp": flow = mini(100, maxi(aim + 22, roundi(power) + 20))
+			"Electrician": export_setting = mini(100, aim + 2)
 	if linked:
 		load = rods
 
@@ -414,6 +426,7 @@ func set_link(enabled: bool) -> void:
 func adjust_dispatch(value: int) -> void:
 	if not training and phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Manager"):
 		dispatch_target = clampi(value,0,100)
+		crew_grid_target = target()
 
 func adjust_export(value: int) -> void:
 	if phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Electrician"):
@@ -459,7 +472,8 @@ func toggle() -> void:
 		repair_ticks = 0
 		fault_ticks = 0
 		dispatch_target = profile()[0]
-		crew_delivery = -1.0
+		crew_orders.clear()
+		crew_grid_target = -1
 		challenges.clear()
 		challenge_results.clear()
 		challenge_effects.clear()
@@ -467,11 +481,6 @@ func toggle() -> void:
 		accepted = 0
 		phase = Phase.READY
 	elif phase in [Phase.READY, Phase.PAUSED]:
-		if crew.full_auto():
-			sample_crew_delivery()
-			reason = automation_blocker()
-			if not reason.is_empty():
-				return
 		reason = ""
 		phase = Phase.RUNNING
 	elif phase == Phase.RUNNING:
@@ -605,7 +614,7 @@ const SAVE_FIELDS = [
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
 	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
-	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_delivery","challenges","challenge_results","challenge_effects"
+	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","challenges","challenge_results","challenge_effects"
 ]
 
 func save_campaign(path := "") -> bool:
@@ -613,7 +622,7 @@ func save_campaign(path := "") -> bool:
 		return false
 	if path.is_empty():
 		path = mode_save_path(mode)
-	var snapshot := {"crew": crew.roster.duplicate(true)}
+	var snapshot := {"crew": crew.roster.duplicate(true), "crew_rng_state": crew_rng.state}
 	for key in SAVE_FIELDS:
 		snapshot[key] = get(key)
 	var temporary = path + ".tmp"
@@ -646,6 +655,8 @@ func load_campaign(path := "") -> bool:
 				return false
 	sync_equipment_flags()
 	crew.roster = snapshot.crew
+	if snapshot.has("crew_rng_state"):
+		crew_rng.state = snapshot.crew_rng_state
 	if phase == Phase.RUNNING:
 		phase = Phase.PAUSED
 	return true

@@ -61,12 +61,13 @@ func _initialize():
 		for shift in range(1, 21):
 			var crewed = Plant.new()
 			crewed.shift = shift
+			crewed.crew_rng.seed = shift
 			crewed.crew.hire("Operator")
 			crewed.crew.roster.Operator.rank = rank
 			crewed.crew.set_auto("Operator", true)
 			crewed.toggle()
 			crewed.spawn_challenge(0)
-			for i in 10 * Plant.HZ:
+			for i in 16 * Plant.HZ:
 				crewed.tick()
 			assert(crewed.challenge_results.size() == 1)
 			if crewed.challenge_results[0].outcome == "Successful":

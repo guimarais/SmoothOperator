@@ -109,7 +109,12 @@ The operating reactor core and other appropriate areas SHALL show a stylized blu
 - **AND** the glow intensity varies with reactor power and fades gradually after shutdown
 
 ### Requirement: Provide a responsive soundtrack
-The game SHALL provide three relaxed, looping 8-bit dub-style tracks for normal play and one frenetic emergency track.
+The game SHALL provide a cheerful, energetic looping 8-bit title track, three relaxed, looping 8-bit dub-style tracks for normal play and one frenetic emergency track.
+
+#### Scenario: Hear the title theme
+- **WHEN** the player opens or returns to the main menu
+- **THEN** the title theme plays and loops while the menu remains open
+- **AND** music changes to the normal playlist when entering play
 
 #### Scenario: Hear the soundtrack during operation
 - **WHEN** normal play continues

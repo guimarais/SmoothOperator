@@ -51,17 +51,25 @@ Each plant SHALL have one slot for each of the six roles. Full autonomy SHALL re
 - **WHEN** the assigned AuxOp starts training
 - **THEN** the plant is no longer fully autonomous and the player can cover that role manually
 
-### Requirement: Sample autonomous delivery targets
-Fully autonomous shifts SHALL use a single bounded normal random delivery target with a standard deviation of five percentage points and a mean equal to the arithmetic average of six adaptation-adjusted role targets. Apprentice, Senior and Master contribute 45%, 70% and 95% respectively. The sampled target SHALL persist through pause, manual takeover and reload. The plant simulation determines actual delivery.
+### Requirement: Schedule autonomous responses by expertise
+Autonomous employees SHALL respond to changed operating targets, faults and challenges after randomly sampled delays of 10–15 seconds (Apprentice), 5–10 seconds (Senior), or 1–5 seconds (Master), adjusted for transfer adaptation. Command accuracy and challenge success SHALL improve with expertise. Employees SHALL respond independently to the latest target, and pending actions SHALL survive pause and reload. Manual takeover SHALL cancel pending actions immediately.
 
-#### Scenario: Mixed expertise
-- **GIVEN** three Apprentices and three Masters are fully available and delegated without adaptation penalties
-- **WHEN** a shift target is sampled
-- **THEN** the distribution has a mean of 70% before clamping and a standard deviation of five percentage points
+#### Scenario: Respond without a Manager
+- **GIVEN** all five operating roles are delegated without a Manager
+- **WHEN** grid demand changes
+- **THEN** each autonomous employee adjusts independently after their expertise-based delay
+- **AND** average measured delivery across comparable starter shifts is approximately 50% for Apprentices, 70% for Seniors and 85% for Masters
+
+#### Scenario: Coordinate crew responses
+- **GIVEN** an available Apprentice, Senior or Master Manager in Assist or Auto
+- **WHEN** another employee schedules an autonomous response
+- **THEN** their delay is reduced by 5%, 10% or 20% respectively, adjusted for Manager adaptation
+- **AND** a Manager in Auto selects targets while a Manager in Assist leaves target selection to the player
 
 #### Scenario: Insufficient fuel
-- **WHEN** the fully delegated plant lacks fuel to run the planned shift
-- **THEN** unattended operation is blocked and the player receives a reason
+- **GIVEN** the fully delegated plant lacks fuel to run the planned shift
+- **WHEN** the player operates the plant under supervision
+- **THEN** delegated employees continue responding and the player receives a visible warning that unattended operation is unavailable
 
 ### Requirement: Adapt personnel after transfer
 Personnel SHALL retain role expertise and experience when transferred. Both assistance and autonomous proficiency SHALL be reduced by 30%, 20% and 10% during the first three assigned shifts respectively, then return to full performance.
