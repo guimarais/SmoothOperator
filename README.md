@@ -32,6 +32,8 @@ At handover, open **Personnel** to hire Apprentices for all six roles. Experienc
 godot --path desktop
 ```
 
+**Mobile** · Android test APK, Google Play AAB, and iOS export instructions are in the [mobile build guide](docs/mobile-builds.md).
+
 **Browser** · [Play online](https://guimarais.github.io/SmoothOperator/) or open [prototype.html](prototype.html) locally.
 
 ## What's next

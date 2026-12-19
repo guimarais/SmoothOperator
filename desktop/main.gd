@@ -148,7 +148,20 @@ func _ready():
 	motion_enabled = menu.motion
 	add_child(soundtrack)
 	soundtrack.set_enabled(menu.music)
+	if OS.has_feature("mobile"):
+		get_window().size_changed.connect(fit_mobile_safe_area)
+		fit_mobile_safe_area.call_deferred()
 	refresh()
+
+func fit_mobile_safe_area():
+	var frame = Rect2(Vector2.ZERO, Vector2(1280,720))
+	var safe = get_viewport().get_screen_transform().affine_inverse() * Rect2(DisplayServer.get_display_safe_area())
+	safe = safe.intersection(frame)
+	if not safe.has_area():
+		return
+	var factor = minf(safe.size.x / frame.size.x, safe.size.y / frame.size.y)
+	scale = Vector2.ONE * factor
+	position = safe.get_center() - frame.size * factor / 2.0
 
 func show_education():
 	if education == null:
@@ -237,17 +250,38 @@ func toggle():
 
 func _input(event):
 	if event.is_action_pressed("ui_cancel"):
-		if education != null and education.visible:
-			hide_education()
-			return
-		if selecting and menu.page != "home":
-			menu.show_home()
-		elif plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED] and not selecting:
-			toggle()
+		cancel_navigation()
+
+func cancel_navigation():
+	if education != null and education.visible:
+		hide_education()
+	elif selecting and menu.page != "home":
+		menu.show_home()
+	elif not selecting and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
+		toggle()
 
 func _notification(what):
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and plant.phase == Plant.Phase.RUNNING:
-		toggle()
+	if not is_node_ready():
+		return
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if not selecting and plant.phase == Plant.Phase.PAUSED:
+				return_home()
+			else:
+				cancel_navigation()
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if plant.phase == Plant.Phase.RUNNING:
+				toggle()
+		NOTIFICATION_APPLICATION_PAUSED:
+			if plant.phase == Plant.Phase.RUNNING:
+				toggle()
+			else:
+				save_campaign()
+			soundtrack.stream_paused = true
+		NOTIFICATION_APPLICATION_RESUMED:
+			soundtrack.stream_paused = false
+			if OS.has_feature("mobile"):
+				fit_mobile_safe_area.call_deferred()
 
 func _physics_process(delta):
 	if selecting:
@@ -267,12 +301,14 @@ func _physics_process(delta):
 func refresh():
 	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or maxf(plant.heat,plant.pressure) >= 75))
 	var live = plant.phase == Plant.Phase.RUNNING
-	play.text = ["Start shift","Pause   Esc","Resume   Esc","Next shift","Retry shift","Retry shift"][plant.phase]
+	play.text = ["Start shift","Pause","Resume","Next shift","Retry shift","Retry shift"][plant.phase]
+	if not OS.has_feature("mobile") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
+		play.text += "   Esc"
 	menu.visible = selecting
 	home_button.visible = not selecting
 	station_button.visible = not selecting
 	station_button.text = plant.station_name
-	station_button.tooltip_text = plant.station_name + (" · Click to rename" if plant.at_report() else "")
+	station_button.tooltip_text = plant.station_name + (" · Select to rename" if plant.at_report() else "")
 	station_button.disabled = not plant.at_report()
 	station_button.clip_text = true
 	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
@@ -397,7 +433,7 @@ func draw_sidebars():
 
 func draw_dispatch():
 	card(266,540,724,160,PANEL)
-	var message = "Tap card halves or use their keyboard shortcuts."
+	var message = "Tap − or + on the role cards." if OS.has_feature("mobile") else "Tap card halves or use their keyboard shortcuts."
 	var tint = WHITE
 	if plant.crew.full_auto():
 		if plant.fully_automated():
@@ -408,7 +444,7 @@ func draw_dispatch():
 	elif plant.linked:
 		message = "The turbine follows the rods."
 	if plant.phase == Plant.Phase.PAUSED:
-		message = plant.reason if not plant.reason.is_empty() else "Paused · Press Esc to resume"
+		message = plant.reason if not plant.reason.is_empty() else "Paused · Select Resume"
 	elif plant.phase == Plant.Phase.HANDOVER and plant.training:
 		message = "Training complete! Return to the main screen."
 		tint = MINT

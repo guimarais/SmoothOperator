@@ -4,8 +4,11 @@
 export.cfg
 export_credentials.cfg
 
-# Generated desktop builds
+# Generated native builds
 desktop/build/
+desktop/android/
+*.keystore
+*.jks
 
 # Editor and OS files
 .DS_Store
