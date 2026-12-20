@@ -39,3 +39,5 @@
 - Infrastructure bonuses and prices are provisional; fleet investments are held in the existing single-station career state until multi-station fleet management ships. New portraits await player reference pictures. Five rolling autosaves and physical-device verification remain separate pending tasks.
 
 - Station indicator adjustment: visually verified all six purchased colors in a single row inside the station card, below its name. Round 1 regression test, strict OpenSpec validation and diff check passed.
+
+- Compact station card: removed ordinal numbering and visually verified the name and six indicators fit inside the reduced-height card. Round 1 regression and strict validation passed.

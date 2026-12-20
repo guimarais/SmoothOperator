@@ -476,7 +476,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if selecting or plant.at_report():
 		return ""
 	for i in range(6):
-		if at_position.distance_to(Vector2(24+i*16,180)) < 8:
+		if at_position.distance_to(Vector2(24+i*16,152)) < 8:
 			return Plant.Infrastructure.PLANT_NAMES[i] + (" · Owned" if plant.station_infrastructure[i] else " · Unowned")
 	if Rect2(128,604,210,104).has_point(at_position):
 		return "Core heat %.1f · Pressure %.1f · Warning at 75, trip at 95" % [plant.heat,plant.pressure]
@@ -487,11 +487,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 func draw_sidebars():
 	card(8,78,112,572,PANEL)
 	label("STATIONS",18,104,13,MUTED)
-	panel(14,120,100,72,Color("23394a"))
-	label("01",24,143,20,MINT)
-	draw_string(ThemeDB.fallback_font,Vector2(20,166),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
+	panel(14,120,100,44,Color("23394a"))
+	draw_string(ThemeDB.fallback_font,Vector2(20,139),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
 	for i in range(6):
-		draw_circle(Vector2(24+i*16,180),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))
+		draw_circle(Vector2(24+i*16,152),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))
 	card(128,604,210,104,Color("302e52"))
 	for i in range(2):
 		var y = 614+i*42
