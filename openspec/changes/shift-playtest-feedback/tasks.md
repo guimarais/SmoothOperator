@@ -13,7 +13,7 @@
 - [x] 2.2 Implement Maintenance and Electrician events, Assist difficulty adjustments, Auto retries and accessible balance controls.
 - [x] 2.3 Implement reload bonuses and verify outage and next-shift accounting.
 - [x] 2.4 Build Alfredo's staged tutorial and demonstrate both events.
-- [ ] 2.5 Add five selectable rolling autosaves per mode and migrate existing saves.
+- [x] 2.5 Add five selectable rolling autosaves per mode and migrate existing saves. See the [rolling-autosaves milestone](../rolling-autosaves/tasks.md).
 - [ ] 2.6 Human-playtest early and later shifts, equipment, staffing and accessibility; record results and revise balance before fleet management.
 
 ## 3. Round 1 playability review
@@ -28,7 +28,7 @@
 ## Verification
 
 - Godot 4.5.1 headless: all existing GDScript checks and `tests/shift_planning.gd` passed, including Manager rewards, takeover, pause and legacy save loading. `tests/export_config.py`, strict OpenSpec validation and `git diff --check` passed.
-- Initial visual inspection was blocked by display access; the subsequent GUI adjustment completed it. PR preparation and hosted verification remain pending.
+- Initial visual inspection was blocked by display access; the subsequent GUI adjustment completed it. Round 1 integration completed in PR #17.
 
 - GUI adjustment on the planning branch: inspected desktop captures of planning, live operation and a pump fault. Primary roles use the full central row, secondary roles appear on the right, and the station rail and compact status row are visible. Existing portraits remain placeholders pending player references.
 
@@ -36,7 +36,7 @@
 - Round 1: all 14 Godot GDScript checks passed (including the new fuel, infrastructure and tutorial regression check); export configuration and both strict OpenSpec validations passed. Desktop captures inspected for home/mode/create/settings, planning, events, grid balance, report, personnel, equipment, both infrastructure views and lessons. Corrected the report summary collision and long infrastructure label. Native phone/tablet layout and motion sensing remain unverified; browser export built but browser runtime playtest remains pending.
 - Actual desktop audio playback resumed normal track from the saved position after emergency interruption and advanced from Coastal to Night Shift on natural completion; Skip advanced to Grid Dub.
 - Scripted manual coverage is about 94.89% introductory and 92.00% later; Masters delivered 83.19–85.21% under paired event schedules. Five-role baseline averages were 51.05%, 70.06%, 85.01% by expertise; with Manager, 50.70%, 70.31%, 85.28%. The Manager reliably reduces response time, but the small Apprentice delivery difference needs balancing with human feedback.
-- Infrastructure bonuses and prices are provisional; fleet investments are held in the existing single-station career state until multi-station fleet management ships. New portraits await player reference pictures. Five rolling autosaves and physical-device verification remain separate pending tasks.
+- Infrastructure bonuses and prices are provisional; fleet investments are held in the existing single-station career state until multi-station fleet management ships. New portraits await player reference pictures. Five rolling autosaves were completed by the subsequent milestone; physical-device verification remains pending.
 
 - Station indicator adjustment: visually verified all six purchased colors in a single row inside the station card, below its name. Round 1 regression test, strict OpenSpec validation and diff check passed.
 

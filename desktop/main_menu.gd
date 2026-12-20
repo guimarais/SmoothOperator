@@ -1,6 +1,6 @@
 extends Control
 
-signal start_requested(game_mode: String, scenario: String, station_name: String, resume: bool)
+signal start_requested(game_mode: String, scenario: String, station_name: String, resume: bool, save_index: int)
 signal education_requested
 signal training_requested
 signal motion_changed(enabled: bool)
@@ -102,11 +102,46 @@ func show_mode(game_mode: String):
 	selected_scenario = "starter"
 	message = ""
 	button("Continue",40,170,284,func():
-		start_requested.emit(selected_mode,"starter","",true))
+		start_requested.emit(selected_mode,"starter","",true,0))
 	var continue_button = controls[-1]
-	continue_button.disabled = not FileAccess.file_exists(Plant.mode_save_path(selected_mode))
+	var history = Plant.read_save_history(Plant.mode_save_path(selected_mode))
+	continue_button.disabled = history.is_empty()
 	button("New Game",346,170,284,func(): show_create())
+	var history_button = button("Save history",652,170,284,show_history)
+	history_button.disabled = history.is_empty()
 	button("Back",40,266,180,show_home,GOLD)
+	queue_redraw()
+
+func show_history():
+	clear_controls()
+	page = "history"
+	message = ""
+	var history = Plant.read_save_history(Plant.mode_save_path(selected_mode))
+	for index in history.size():
+		var snapshot = history[index]
+		var phase = clampi(int(snapshot.get("phase",0)),0,5)
+		var status = ["Planning","In progress","Paused","Handover","Tripped","Fuel exhausted"][phase]
+		if snapshot.get("outage",false):
+			status = "Outage"
+		var saved_at = str(snapshot.get("saved_at","Legacy save")).replace("T"," ").left(19)
+		if phase in [1,2]:
+			var elapsed = int(snapshot.get("ticks",0)) / Plant.HZ
+			status += " %02d:%02d" % [elapsed/60,elapsed%60]
+		var title = "%s%s   ·   Shift %d   ·   %s   ·   %.0f Ƒ   ·   %s" % [
+			"Latest · " if index == 0 else "",snapshot.get("station_name",Plant.Campaign.TITLE), snapshot.get("shift",1), status, snapshot.get("cash",0), saved_at]
+		var entry = button(title,40,67+index*49,930,func(): start_requested.emit(selected_mode,"starter","",true,index),MINT if index == 0 else MUTED)
+		entry.clip_text = true
+		entry.add_theme_font_size_override("font_size",15)
+		entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for state in ["normal","hover","pressed","disabled","focus"]:
+			var style = entry.get_theme_stylebox(state).duplicate()
+			style.content_margin_left = 14
+			style.content_margin_right = 14
+			entry.add_theme_stylebox_override(state,style)
+		entry.tooltip_text = title
+	if history.is_empty():
+		message = "No readable snapshots available."
+	button("Back",1000,266,220,func(): show_mode(selected_mode),GOLD)
 	queue_redraw()
 
 func show_create():
@@ -152,13 +187,14 @@ func confirm_start():
 	if FileAccess.file_exists(Plant.mode_save_path(selected_mode)):
 		var dialog = ConfirmationDialog.new()
 		dialog.title = "Start a new game?"
-		dialog.dialog_text = "Replace the saved game for this mode?"
+		dialog.ok_button_text = "Replace history"
+		dialog.dialog_text = "Replace all saved checkpoints for this mode? The other mode will keep its history."
 		add_child(dialog)
-		dialog.confirmed.connect(func(): start_requested.emit(selected_mode,selected_scenario,name_value,false); dialog.queue_free())
+		dialog.confirmed.connect(func(): start_requested.emit(selected_mode,selected_scenario,name_value,false,0); dialog.queue_free())
 		dialog.canceled.connect(dialog.queue_free)
 		dialog.popup_centered()
 	else:
-		start_requested.emit(selected_mode,selected_scenario,name_value,false)
+		start_requested.emit(selected_mode,selected_scenario,name_value,false,0)
 
 func show_settings():
 	clear_controls()
@@ -221,7 +257,11 @@ func _draw():
 	elif page == "mode":
 		text_at("Campaign" if selected_mode == "campaign" else "Free Play",40,54,34)
 		text_at("Coastal Station campaign" if selected_mode == "campaign" else "An open-ended power business.",40,88,18,MUTED)
-		text_at("Continue an existing save or start a new station.",40,123,18,MUTED)
+		text_at("Continue the latest checkpoint, choose an older one, or start a new station.",40,123,18,MUTED)
+	elif page == "history":
+		text_at("Campaign saves" if selected_mode == "campaign" else "Free Play saves",40,44,28)
+		text_at("Newest first",1000,52,16,MUTED)
+		text_at("Select a checkpoint",1000,76,15,MUTED)
 	elif page == "create":
 		text_at("Name your station",40,54,30)
 		text_at("Station name",40,106,16,MUTED)
