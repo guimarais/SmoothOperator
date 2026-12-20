@@ -36,6 +36,8 @@ var reason := ""
 var cash := float(Campaign.STARTING_CASH)
 var burned := 0.0
 var bonus := 0
+var manager_reward := 0.0
+var planned_manager_rate := 0.0
 var unlocked := false
 var installed_this_stop := false
 var follower := false
@@ -204,6 +206,8 @@ func promote(role: String):
 func set_role_auto(role: String, enabled: bool):
 	if training or not crew.available(role):
 		return
+	if enabled and phase not in [Phase.READY, Phase.HANDOVER, Phase.TRIPPED, Phase.EMPTY]:
+		return
 	crew.set_auto(role, enabled)
 	crew_orders.erase(role)
 	for event in challenges:
@@ -331,7 +335,7 @@ func upkeep() -> float:
 	return Campaign.UPKEEP * float(ticks) / DURATION
 
 func profit() -> float:
-	return sales + bonus - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
+	return sales + bonus + manager_reward - upkeep() - burned * Campaign.FUEL_PRICE - wages - outage_wages
 
 func burn_multiplier() -> float:
 	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
@@ -350,9 +354,10 @@ func settle(result: Phase) -> void:
 	if training:
 		return
 	if phase == Phase.HANDOVER and output > 0 and accepted >= requested * 0.9 and requested > 0:
-		bonus = roundi(Campaign.BONUS * (1.0 + crew.assist("Manager")))
+		bonus = Campaign.BONUS
 	wages = crew.payroll()
-	cash += sales + bonus - upkeep() - wages
+	manager_reward = maxf(0.0, profit()) * planned_manager_rate
+	cash += sales + bonus + manager_reward - upkeep() - wages
 	if phase == Phase.HANDOVER:
 		crew.complete_shift()
 	if phase == Phase.HANDOVER and profit() > 0:
@@ -467,6 +472,8 @@ func toggle() -> void:
 		sales = 0
 		burned = 0
 		bonus = 0
+		manager_reward = 0.0
+		planned_manager_rate = 0.0
 		wages = 0
 		outage_wages = 0
 		repair_ticks = 0
@@ -481,6 +488,8 @@ func toggle() -> void:
 		accepted = 0
 		phase = Phase.READY
 	elif phase in [Phase.READY, Phase.PAUSED]:
+		if phase == Phase.READY:
+			planned_manager_rate = [0.01, 0.02, 0.05][crew.roster.Manager.rank] if crew.available("Manager") and not crew.autonomous("Manager") else 0.0
 		reason = ""
 		phase = Phase.RUNNING
 	elif phase == Phase.RUNNING:
@@ -612,7 +621,7 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","ordered","order_ready","order_ticks","reload_required","outage","reloaded",
-	"sales","requested","accepted","reason","cash","burned","bonus","unlocked","installed_this_stop",
+	"sales","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
 	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","challenges","challenge_results","challenge_effects"
 ]

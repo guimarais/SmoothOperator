@@ -301,7 +301,7 @@ func _physics_process(delta):
 func refresh():
 	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or maxf(plant.heat,plant.pressure) >= 75))
 	var live = plant.phase == Plant.Phase.RUNNING
-	play.text = ["Start shift","Pause","Resume","Next shift","Retry shift","Retry shift"][plant.phase]
+	play.text = ["Start shift","Pause","Resume","Plan next shift","Plan retry","Plan retry"][plant.phase]
 	if not OS.has_feature("mobile") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
 		play.text += "   Esc"
 	menu.visible = selecting
@@ -368,6 +368,8 @@ func _draw():
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
 	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,670,41,17,MUTED)
+	if plant.phase == Plant.Phase.READY and not plant.training:
+		label("PLANNING: choose crew modes, then start",280,64,14,GOLD)
 	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
 	if not outage_button.visible or not plant.reload_required:
 		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 or plant.outage else MINT)
@@ -553,12 +555,13 @@ func draw_report():
 	var entries = [
 		["Grid sales",plant.sales],
 		["Completion bonus",plant.bonus],
+		["Manager reward",plant.manager_reward],
 		["Upkeep",-plant.upkeep()],
 		["Payroll",-plant.wages - plant.outage_wages],
 		["Fuel used  ·  %.1f units" % plant.burned,-plant.burned * Plant.Campaign.FUEL_PRICE],
 		["Profit",plant.profit()]]
 	for i in entries.size():
-		var y = 524 + i*27
+		var y = 520 + i*24
 		var color = MUTED
 		if i == entries.size()-1:
 			y += 8
@@ -631,13 +634,15 @@ func refresh_personnel(report: bool):
 		mode.text = "Auto" if crew.autonomous(role) else "Manual"
 		if held:
 			mode.tooltip_text = "%s assistance: %.0f%%" % [ROLE_BENEFITS[i],100*Plant.Crew.BONUSES[member.rank]*crew.adaptation_factor(role)]
+			if role == "Manager":
+				mode.tooltip_text = "Assist: +%d%% positive profit; Auto: choose targets and coordinate crew" % [1,2,5][member.rank]
 			if member.training:
 				mode.text = "Unavailable"
 
 func draw_personnel():
 	label("Personnel",28,417,26)
 	var summary = "Payroll  %d Ƒ / shift" % plant.crew.payroll()
-	if plant.crew.available("Manager"):
+	if plant.crew.autonomous("Manager"):
 		summary += "   •   Manager response bonus %.0f%%" % (100*plant.crew.manager_speed_bonus())
 	label(summary,28,445,16,MUTED)
 	Pixels.draw(self,"coin",965,405,4)

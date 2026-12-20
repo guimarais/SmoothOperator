@@ -170,8 +170,8 @@ func refresh(current):
 		var order = plant.crew_orders.get(role,{})
 		if plant.crew.autonomous(role) and not order.is_empty() and order.due >= plant.ticks:
 			modes[i].text = "Auto %ds" % ceili(float(order.due-plant.ticks)/plant.HZ)
-		modes[i].disabled = not controllable or plant.training or not plant.crew.available(role)
-		modes[i].tooltip_text = "Switch " + role + " between manual assistance and autonomous operation"
+		modes[i].disabled = not controllable or plant.training or not plant.crew.available(role) or (plant.phase != plant.Phase.READY and not plant.crew.autonomous(role))
+		modes[i].tooltip_text = "Choose Assist or Auto before starting; take over Auto at any time."
 		if i < 5:
 			var enabled = can_adjust(i)
 			minus[i].disabled = not enabled or plant.get(KEYS[i]) <= 0
@@ -212,6 +212,8 @@ func details(index: int) -> String:
 		var order = plant.crew_orders.get(role, {})
 		var status = "Responding in %ds" % ceili(float(order.due-plant.ticks)/plant.HZ) if not order.is_empty() and order.due >= plant.ticks else "Autonomous"
 		return "%s · %s %s · %s%s" % [role,member.name,expertise,status," · Crew speed +%.0f%%" % (100*plant.crew.manager_speed_bonus()) if role == "Manager" else ""]
+	if role == "Manager":
+		return "%s · %s %s · Shift profit +%d%% when planned in Assist" % [role, member.name, expertise, [1,2,5][member.rank]]
 	return "%s · %s %s · %s +%.0f%%%s" % [role,member.name,expertise,BENEFITS[index],100*plant.crew.assist(role)," · Crew speed +%.0f%%" % (100*plant.crew.manager_speed_bonus()) if role == "Manager" else ""]
 
 func text_at(text: String, x: float, y: float, size := 15, color := WHITE):

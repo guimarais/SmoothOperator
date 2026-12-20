@@ -41,7 +41,7 @@ func _initialize():
 		var assisted_seconds = managed.crew.response_seconds("Operator",managed.crew_rng)
 		assert(is_equal_approx(assisted_seconds,unassisted_seconds*(1.0-Plant.Crew.BONUSES[rank])))
 		managed.set_role_auto("Manager",false)
-		assert(is_equal_approx(managed.crew.manager_speed_bonus(),Plant.Crew.BONUSES[rank]))
+		assert(is_zero_approx(managed.crew.manager_speed_bonus()))
 	var p = crew_with(0,true,42)
 	p.fuel = 1
 	p.toggle()

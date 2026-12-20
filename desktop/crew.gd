@@ -66,7 +66,7 @@ func full_auto(reactor_type := "PWR") -> bool:
 	return true
 
 func manager_speed_bonus() -> float:
-	return BONUSES[roster.Manager.rank] * adaptation_factor("Manager") if available("Manager") else 0.0
+	return BONUSES[roster.Manager.rank] * adaptation_factor("Manager") if autonomous("Manager") else 0.0
 
 func response_seconds(role: String, rng: RandomNumberGenerator) -> float:
 	var rank = roster[role].rank
