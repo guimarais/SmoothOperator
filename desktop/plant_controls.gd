@@ -139,8 +139,9 @@ func _ready():
 		alerts.append(alert)
 	for choice in range(3):
 		var option = make_button("", Rect2(394+choice*165,305,155,38), func():
-			plant.challenge_action(challenge_selected,choice)
-			if challenge_selected >= plant.challenges.size() or (challenge_selected >= 0 and plant.challenges[challenge_selected].kind != selected_challenge_kind):
+			if valid_challenge_selection():
+				plant.challenge_action(challenge_selected,choice)
+			if not valid_challenge_selection():
 				challenge_selected = -1
 			changed.emit(true), MINT)
 		challenge_choices.append(option)
@@ -151,7 +152,7 @@ func _ready():
 	balance_slider.step = 0.1
 	balance_slider.modulate = Color(1,1,1,0.65)
 	balance_slider.value_changed.connect(func(value):
-		if challenge_selected >= 0 and selected_challenge_kind == 4:
+		if valid_challenge_selection() and selected_challenge_kind == 4:
 			plant.adjust_balance(challenge_selected, value-plant.challenges[challenge_selected].dial)
 			changed.emit(false))
 	add_child(balance_slider)
@@ -162,10 +163,13 @@ func _ready():
 		changed.emit(true),GOLD)
 	follower.add_theme_font_size_override("font_size",12)
 
+func valid_challenge_selection() -> bool:
+	return plant != null and challenge_selected >= 0 and challenge_selected < plant.challenges.size() and plant.challenges[challenge_selected].kind == selected_challenge_kind
+
 func _process(delta: float):
 	if not tilt_enabled or not OS.has_feature("mobile") or not is_visible_in_tree() or challenge_selected < 0 or selected_challenge_kind != 4:
 		return
-	if plant.phase != plant.Phase.RUNNING or challenge_selected >= plant.challenges.size():
+	if not valid_challenge_selection() or plant.phase != plant.Phase.RUNNING:
 		return
 	var tilt = Input.get_accelerometer().x
 	if absf(tilt) > 0.2:
@@ -174,7 +178,7 @@ func _process(delta: float):
 func _unhandled_key_input(event: InputEvent):
 	if not is_visible_in_tree() or not plant or not event is InputEventKey or not event.pressed:
 		return
-	if challenge_selected >= 0 and selected_challenge_kind == 4 and event.keycode in [KEY_LEFT,KEY_RIGHT]:
+	if valid_challenge_selection() and selected_challenge_kind == 4 and event.keycode in [KEY_LEFT,KEY_RIGHT]:
 		plant.adjust_balance(challenge_selected, -5 if event.keycode == KEY_LEFT else 5)
 		changed.emit(false)
 		get_viewport().set_input_as_handled()
@@ -237,7 +241,7 @@ func refresh(current):
 	follower.visible = plant.follower and not plant.crew.autonomous("Turbineer")
 	follower.text = "Linked" if plant.linked else "Link turbine"
 	follower.disabled = plant.phase not in [plant.Phase.READY,plant.Phase.RUNNING]
-	if challenge_selected >= plant.challenges.size() or (challenge_selected >= 0 and plant.challenges[challenge_selected].kind != selected_challenge_kind):
+	if not valid_challenge_selection():
 		challenge_selected = -1
 	for kind in alerts.size():
 		var active = false
@@ -284,11 +288,11 @@ func text_at(text: String, x: float, y: float, size := 15, color := WHITE):
 func _draw():
 	if not plant:
 		return
-	if challenge_selected >= 0 and challenge_selected < plant.challenges.size():
+	if valid_challenge_selection():
 		var event = plant.challenges[challenge_selected]
 		draw_rect(Rect2(380,225,520,125),BG)
 		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?", "Coolant pump failed. Choose the corrective action.", "Keep the dial inside the blue range for 3 seconds."][event.kind]
-		text_at(prompt,394,249,15,WHITE)
+		text_at("Maintenance recommends restoring the pump." if event.kind == 3 and plant.crew.assist("Maintenance") > 0 else prompt,394,249,15,WHITE)
 		text_at("Time left: %ds" % maxi(0, ceili(float(plant.challenge_window(event.kind)-event.age)/plant.HZ)),394,272,13,MUTED)
 		if event.kind == 0:
 			draw_rect(Rect2(555,267,200,9),PANEL)

@@ -152,10 +152,8 @@ func resolve_challenge(index: int, outcome: String) -> void:
 		event.response_due = -1
 		event.held = 0
 		return
-	if event.kind == 3:
-		fault = false
-		fault_ticks = 0
-		repair_ticks = 0
+	if event.kind == 3 and fault and repair_ticks == 0:
+		start_repair()
 	challenge_results.append({"kind": event.kind, "outcome": outcome, "tick": ticks})
 	if outcome != "Successful":
 		challenge_effects.append({"remaining": 15 * HZ, "factor": 0.03 if outcome == "Perfect" else (-0.025 if event.kind == 2 and station_infrastructure[1] else -0.05)})
@@ -299,7 +297,8 @@ func delegated(key: String) -> bool:
 
 func start_repair():
 	if fault and repair_ticks == 0:
-		repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - crew.assist("Maintenance")) * (0.75 if station_infrastructure[3] else 1.0)))
+		var staff_bonus = 0.5 * crew.proficiency("Maintenance") if crew.autonomous("Maintenance") else crew.assist("Maintenance")
+		repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - staff_bonus) * (0.75 if station_infrastructure[3] else 1.0)))
 
 func update_crew():
 	if training:
@@ -333,7 +332,7 @@ func update_crew():
 			continue
 		order.due = -1
 		if role == "Maintenance":
-			repair_ticks = maxi(1, roundi(3.0 * HZ * (1.0 - 0.5 * crew.proficiency(role)) * (0.75 if station_infrastructure[3] else 1.0)))
+			start_repair()
 			continue
 		var aim = roundi(order.target * crew.adjustment_accuracy(role, crew_rng))
 		match role:
@@ -611,6 +610,7 @@ func tick() -> void:
 		if repair_ticks > 0:
 			repair_ticks -= 1
 			if repair_ticks == 0:
+				fault = false
 				for index in range(challenges.size()-1,-1,-1):
 					if challenges[index].kind == 3:
 						resolve_challenge(index, "Successful")

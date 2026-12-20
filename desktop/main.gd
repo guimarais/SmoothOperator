@@ -84,6 +84,8 @@ func _ready():
 	station_button.add_theme_font_size_override("font_size",15)
 	emergency = button("SCRAM",1134,660,108,RED,func():
 		plant.trip("Manual SCRAM")
+		if is_instance_valid(tutorial) and tutorial.level == 7:
+			tutorial.show_practice_results()
 		save_campaign()
 		refresh())
 	order = button("", 406, 630, 244, GOLD, func():
@@ -339,10 +341,7 @@ func _physics_process(delta):
 		plant.tick()
 		if plant.at_report():
 			if is_instance_valid(tutorial) and tutorial.level == 7:
-				tutorial.show()
-				if plant.phase == Plant.Phase.HANDOVER and 7 not in tutorial.completed:
-					tutorial.completed.append(7)
-				tutorial.show_levels()
+				tutorial.show_practice_results()
 			else:
 				save_campaign()
 		if plant.ticks % 4 == 0 or plant.phase != Plant.Phase.RUNNING:

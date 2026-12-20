@@ -69,7 +69,25 @@ func _initialize():
 	resync.challenge_action(0,0)
 	assert(resync.fault and resync.challenges.size() == 1)
 	resync.challenge_action(0,1)
-	assert(not resync.fault and resync.challenges.is_empty())
+	assert(resync.repair_ticks == 3 * Plant.HZ and resync.challenges.is_empty())
+	for i in range(3 * Plant.HZ):
+		resync.tick()
+	assert(not resync.fault)
+	resync.station_infrastructure[3] = true
+	resync.spawn_challenge(3)
+	resync.challenge_action(0,1)
+	assert(resync.repair_ticks == roundi(3 * Plant.HZ * 0.75))
+	# A stale grid control must not operate a different event after a removal.
+	p.phase = Plant.Phase.RUNNING
+	p.challenges.clear()
+	p.spawn_challenge(4)
+	cards.refresh(p)
+	cards.alerts[4].pressed.emit()
+	p.resolve_challenge(0,"Successful")
+	p.spawn_challenge(3)
+	cards.balance_slider.value_changed.emit(50.0)
+	cards.challenge_choices[1].pressed.emit()
+	assert(p.challenges.size() == 1 and p.challenges[0].kind == 3 and p.repair_ticks == 0)
 	var successes = [0, 0, 0]
 	for rank in range(3):
 		for shift in range(1, 21):

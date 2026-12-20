@@ -72,6 +72,20 @@ func start_level(index: int):
 		return
 	show_step()
 
+func show_practice_results():
+	show()
+	level = 7
+	step = 1
+	highlight = Rect2(20,464,344,236)
+	if game.plant.phase == Plant.Phase.HANDOVER and 7 not in completed:
+		completed.append(7)
+	prompt = "Review delivery, revenue and expenses in the shift statement. A completed shift with at least 90% delivery earns a bonus."
+	game.plant_controls.set_process_unhandled_key_input(false)
+	clear_buttons()
+	action("Return to lessons",Rect2(940,106,300,48),show_levels)
+	action("Exit tutorial",Rect2(1110,12,150,44),game.return_home)
+	queue_redraw()
+
 func show_step():
 	clear_buttons()
 	highlight = Rect2()
@@ -118,6 +132,8 @@ func show_step():
 				action("Restore pump",Rect2(998,550,262,40),func():
 					p.phase = Plant.Phase.RUNNING
 					p.challenge_action(0,1)
+					while p.repair_ticks > 0 and p.phase == Plant.Phase.RUNNING:
+						p.tick()
 					p.phase = Plant.Phase.READY
 					advance())
 			elif step == 1:

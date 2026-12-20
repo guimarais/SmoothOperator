@@ -40,7 +40,7 @@ func _initialize():
 			cards.pump.pressed.emit()
 			assert(cards.challenge_selected >= 0)
 			cards.challenge_choices[1].pressed.emit()
-			assert(not p.fault)
+			assert(p.repair_ticks > 0)
 		p.tick()
 		if i % 60 == 0:
 			cards.refresh(p)

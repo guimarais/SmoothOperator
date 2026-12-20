@@ -70,6 +70,10 @@ func verify():
 	assert(4 in game.tutorial.completed)
 	game.tutorial.start_level(7)
 	assert(not game.tutorial.visible)
+	game.plant.phase = Plant.Phase.HANDOVER
+	game.tutorial.show_practice_results()
+	assert(game.tutorial.visible and game.tutorial.level == 7 and 7 in game.tutorial.completed)
+	assert(game.plant.at_report())
 	game.return_home()
 	assert(game.tutorial == null and game.selecting)
 	game.queue_free()

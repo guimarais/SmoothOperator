@@ -43,3 +43,5 @@
 - Compact station card: removed ordinal numbering and visually verified the name and six indicators fit inside the reduced-height card. Round 1 regression and strict validation passed.
 
 - Integration preparation: strict validation and diff check passed, with desktop screen evidence collected in [Round 1 screenshots](../../../docs/images/round-one-playtest.jpg).
+
+- Pre-integration review: guarded stale event input, applied repair-time bonuses to ordinary pump repairs, and restored the highlighted practice-shift statement before returning to lessons. Related regression checks passed and practice results were visually inspected. Paired manual delivery remained 94.39% introductory and 91.28% later (Masters 83.10–85.85%).
