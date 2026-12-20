@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ROLES = ["Manager", "Operator", "Turbineer", "AuxOp", "Electrician", "Maintenance"]
-const NAMES = ["Mina", "Theo", "Pip", "Nori", "Ada", "Kit"]
 const LEVELS = ["Apprentice", "Senior", "Master"]
 const WAGES = [20, 40, 65]
 const BONUSES = [0.05, 0.10, 0.20]
@@ -19,7 +18,7 @@ var roster := {}
 func hire(role: String) -> bool:
 	if role not in ROLES or roster.has(role):
 		return false
-	roster[role] = {"name": NAMES[ROLES.find(role)], "rank": 0, "experience": 0,
+	roster[role] = {"rank": 0, "experience": 0,
 		"training": 0, "adaptation": 0, "auto": false, "qualification": "PWR"}
 	return true
 

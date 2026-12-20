@@ -13,3 +13,10 @@ A staged tutorial SHALL use Alfredo, a cat wearing a hardhat, to guide the playe
 #### Scenario: Learn a control
 - **WHEN** Alfredo explains a control
 - **THEN** the game pauses for the instruction and highlights the required action
+
+### Requirement: Organize the operating screen by role
+The operating screen SHALL prioritize Operator, AuxOp and Turbineer in a wide central row, reserve a station rail on the left, and show Maintenance and Electrician on the right during planning or relevant interventions. The status row SHALL remain compact. Staff SHALL be presented by role and expertise with distinct portraits.
+
+#### Scenario: An equipment fault occurs during operation
+- **WHEN** a secondary role has an intervention requiring attention
+- **THEN** its controls appear on the right while primary role controls remain available

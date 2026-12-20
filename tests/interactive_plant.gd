@@ -20,7 +20,15 @@ func _initialize():
 	cards.refresh(p)
 	assert(cards.headers.size() == 6 and cards.modes.size() == 6 and cards.equipment_hotspots.size() == 6)
 	assert(cards.plus[0].disabled)
+	assert(cards.headers[4].visible and cards.headers[5].visible)
+	assert(cards.bounds(1).end.x < cards.bounds(3).position.x and cards.bounds(3).end.x < cards.bounds(2).position.x)
 	p.toggle()
+	cards.refresh(p)
+	assert(not cards.headers[4].visible and not cards.headers[5].visible)
+	p.fault = true
+	cards.refresh(p)
+	assert(cards.pump.visible)
+	p.fault = false
 	for i in range(Plant.DURATION):
 		if i % Plant.INTERVAL == 0:
 			set_control(cards,1,"rods",mini(100,p.target()+5))

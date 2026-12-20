@@ -314,6 +314,9 @@ func refresh():
 	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		play.text = "Campaigns"
 	var report = plant.at_report()
+	station.position = Vector2(0,68) if selecting or report else Vector2(128,68)
+	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,2)
+	emergency.position = Vector2(10,660)
 	if not report:
 		equipment_view = false
 		personnel_view = false
@@ -404,37 +407,33 @@ func meter(x, y, value, color, danger := false):
 func _get_tooltip(at_position: Vector2) -> String:
 	if selecting or plant.at_report():
 		return ""
-	if Rect2(20,540,236,80).has_point(at_position):
-		return "Core heat %.1f · Warning at 75, trip at 95" % plant.heat
-	if Rect2(20,620,236,80).has_point(at_position):
-		return "Pressure %.1f · Warning at 75, trip at 95" % plant.pressure
-	if Rect2(1000,540,260,70).has_point(at_position):
-		return "Estimated %.1f shifts to reload" % plant.estimated_shifts()
-	if Rect2(1000,610,260,48).has_point(at_position):
-		return "Primary objective: deliver at least 90%% of requested energy. Current delivery %.1f%%." % plant.coverage()
+	if Rect2(128,604,210,104).has_point(at_position):
+		return "Core heat %.1f · Pressure %.1f · Warning at 75, trip at 95" % [plant.heat,plant.pressure]
+	if Rect2(1032,604,228,104).has_point(at_position):
+		return "Estimated %.1f shifts to reload · Objective: 90%% delivery" % plant.estimated_shifts()
 	return ""
 
 func draw_sidebars():
-	card(20,540,236,160,Color("302e52"))
-	card(1000,540,260,160,Color("23394a"))
+	card(8,78,112,572,PANEL)
+	label("STATIONS",18,104,13,MUTED)
+	panel(14,120,100,66,Color("23394a"))
+	label("01",24,143,20,MINT)
+	draw_string(ThemeDB.fallback_font,Vector2(20,166),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
+	card(128,604,210,104,Color("302e52"))
 	for i in range(2):
-		var y = 552+i*68
+		var y = 614+i*42
 		var level = [plant.heat,plant.pressure][i]
-		Pixels.draw(self,["heat","pressure"][i],32,y,2)
-		label(["Heat","Pressure"][i],57,y+15,15)
-		meter(36,y+25,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
-	Pixels.draw(self,"fuel",1016,552,2)
-	label("Core life",1041,567,15)
-	meter(1018,576,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,RED if plant.estimated_shifts()<1 else GOLD)
-	Pixels.draw(self,"heart",1016,607,2)
-	label("Objective: 90% delivery",1041,622,15)
-	meter(1018,632,plant.coverage(),MINT)
-	panel(1161,628,2,22,WHITE)
-	Pixels.draw(self,"coin",1016,669,2)
-	label("%d Ƒ" % floori(plant.sales),1040,686,17,GOLD)
+		label(["Heat","Pressure"][i],142,y+12,13)
+		meter(142,y+17,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
+	card(1032,604,228,104,Color("23394a"))
+	label("Core life",1044,622,13)
+	meter(1044,630,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,GOLD)
+	label("Delivery · %.0f%% / 90%%" % plant.coverage(),1044,666,13)
+	meter(1044,674,plant.coverage(),MINT)
+	label("%d Ƒ" % floori(plant.sales),1202,622,13,GOLD)
 
 func draw_dispatch():
-	card(266,540,724,160,PANEL)
+	card(348,604,394,104,PANEL)
 	var message = "Tap − or + on the role cards." if OS.has_feature("mobile") else "Tap card halves or use their keyboard shortcuts."
 	var tint = WHITE
 	if plant.crew.full_auto():
@@ -470,20 +469,15 @@ func draw_dispatch():
 
 	elif not plant.crew.full_auto() and absf(plant.output-plant.target()) < 2 and plant.phase == Plant.Phase.RUNNING:
 		message = "On target! Watch the forecast for the next change."
-	Pixels.draw(self,"bolt",280,550,2)
-	draw_string(ThemeDB.fallback_font,Vector2(304,565),message,HORIZONTAL_ALIGNMENT_LEFT,400,16,tint)
-	panel(282,576,692,2,BG)
+	draw_string(ThemeDB.fallback_font,Vector2(360,622),message,HORIZONTAL_ALIGNMENT_LEFT,370,12,tint)
 	for i in range(2):
 		var value = [plant.output,plant.target()][i]
-		var y = 597+i*43
+		var y = 633+i*25
 		var color = [MINT,GOLD][i]
-		label(["Output","Demand"][i],282,y+13,15,color)
-		panel(355,y,280,14,BG)
-		panel(355,y,2.8*value,14,color)
-		for tick in range(1,10):
-			panel(355+tick*28,y,2,14,PANEL)
-		label("%d%%" % roundi(value),646,y+13,16,color)
-	panel(704,590,2,87,BG)
+		label(["Output","Demand"][i],360,y+12,13,color)
+		panel(425,y,220,12,BG)
+		panel(425,y,2.2*value,12,color)
+		label("%d%%" % roundi(value),654,y+12,13,color)
 	var next = plant.period()+1
 	var title = "End of shift"
 	if plant.training:
@@ -491,13 +485,10 @@ func draw_dispatch():
 	elif next < plant.profile().size():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
 		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
-	label(title,720,587,14,MUTED)
+	label(title,360,697,13,MUTED)
 	for i in plant.profile().size():
 		var h = 0.18 * plant.profile()[i]
-		var color = GOLD if i == plant.period() else (MINT if i < plant.period() else Color("697b9a"))
-		panel(720+i*27,571-h,23,h,color)
-	if plant_controls.selected >= 0:
-		draw_string(ThemeDB.fallback_font,Vector2(282,691),plant_controls.details(plant_controls.selected),HORIZONTAL_ALIGNMENT_LEFT,420,12,MUTED)
+		panel(550+i*19,699-h,15,h,GOLD if i == plant.period() else MUTED)
 
 func refresh_shop():
 	order.disabled = not (plant.can_refuel() if plant.outage else plant.can_order())
@@ -659,7 +650,7 @@ func draw_personnel():
 			label(ROLE_BENEFITS[i],x+12,604,14,MUTED)
 			continue
 		Pixels.portrait(self,i,x+66,495,4,member.training>0,member.rank)
-		label(member.name + "  " + Plant.Crew.LEVELS[member.rank],x+12,573,15)
+		label(Plant.Crew.LEVELS[member.rank],x+12,573,15)
 		for j in range(3):
 			Pixels.rank_star(self,x+12+j*23,580,2,j<=member.rank)
 		var caption = "%d Ƒ / shift" % Plant.Crew.WAGES[member.rank]
