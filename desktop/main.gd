@@ -28,6 +28,7 @@ var home_button: Button
 var station_button: Button
 var motion_enabled := true
 var selecting := true
+var replace_save_history := false
 var order: Button
 var reload_button: Button
 var outage_button: Button
@@ -207,11 +208,11 @@ func hide_education():
 	menu.show()
 	soundtrack.set_context(true, false)
 
-func start_game(game_mode: String, scenario: String, name_value: String, resume: bool):
+func start_game(game_mode: String, scenario: String, name_value: String, resume: bool, save_index := 0):
 	var next = Plant.new()
 	next.mode = game_mode
 	if resume:
-		if not next.load_campaign():
+		if not next.load_campaign("",save_index):
 			menu.message = "This save could not be opened."
 			menu.queue_redraw()
 			return
@@ -220,7 +221,11 @@ func start_game(game_mode: String, scenario: String, name_value: String, resume:
 	selecting = false
 	plant = next
 	station.plant = plant
-	save_campaign()
+	if not resume:
+		replace_save_history = true
+		save_campaign()
+	else:
+		replace_save_history = false
 	refresh()
 
 func start_training():
@@ -303,6 +308,8 @@ func cancel_navigation():
 		return_home()
 	elif education != null and education.visible:
 		hide_education()
+	elif selecting and menu.page == "history":
+		menu.show_mode(menu.selected_mode)
 	elif selecting and menu.page != "home":
 		menu.show_home()
 	elif not selecting and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
@@ -788,5 +795,7 @@ func draw_personnel():
 func save_campaign():
 	if selecting or plant.training or is_instance_valid(tutorial):
 		return
-	if not plant.save_campaign():
+	if plant.save_campaign("",replace_save_history):
+		replace_save_history = false
+	else:
 		push_warning("Could not save campaign checkpoint")

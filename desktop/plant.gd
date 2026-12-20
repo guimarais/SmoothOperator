@@ -717,31 +717,121 @@ const SAVE_FIELDS = [
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects"
 ]
 
-func save_campaign(path := "") -> bool:
+const SAVE_HISTORY_LIMIT = 5
+
+static func valid_snapshot(snapshot: Variant) -> bool:
+	if not snapshot is Dictionary or not snapshot.get("crew") is Dictionary:
+		return false
+	# Legacy saves may omit fields, but stored values must match the model's types.
+	var defaults = new()
+	for key in SAVE_FIELDS:
+		if not snapshot.has(key):
+			continue
+		var expected = typeof(defaults.get(key))
+		var actual = typeof(snapshot[key])
+		if actual != expected and not (expected == TYPE_FLOAT and actual == TYPE_INT):
+			return false
+	if snapshot.get("phase",Phase.READY) not in [Phase.READY,Phase.RUNNING,Phase.PAUSED,Phase.HANDOVER,Phase.TRIPPED,Phase.EMPTY]:
+		return false
+	if snapshot.get("shift",1) < 1 or snapshot.get("ticks",0) < 0:
+		return false
+	if not is_finite(float(snapshot.get("cash",0))):
+		return false
+	if snapshot.has("mode") and snapshot.mode not in MODES:
+		return false
+	if snapshot.has("crew_rng_state") and not snapshot.crew_rng_state is int:
+		return false
+	for member in snapshot.crew.values():
+		if not member is Dictionary or not member.get("rank") is int or member.rank not in [0,1,2]:
+			return false
+		for field in ["experience","training","adaptation"]:
+			if not member.get(field) is int or member[field] < 0:
+				return false
+		if not member.get("auto") is bool:
+			return false
+	for key in ["station_infrastructure","fleet_infrastructure"]:
+		if snapshot.has(key):
+			if snapshot[key].size() != 6:
+				return false
+			for owned in snapshot[key]:
+				if not owned is bool:
+					return false
+	if snapshot.has("batch_age") and snapshot.batch_age.size() != 3:
+		return false
+	if snapshot.has("equipment_models"):
+		var models = snapshot.equipment_models
+		if not models is Array or models.size() != 4:
+			return false
+		for model in models:
+			if not model is int or model < 0 or model > 2:
+				return false
+	return true
+
+static func read_save_history(path: String) -> Array:
+	var file = FileAccess.open(path,FileAccess.READ)
+	if file == null:
+		return []
+	var data = file.get_var()
+	file.close()
+	if not data is Dictionary:
+		return []
+	# A legacy save contains the snapshot itself. Keep it as the first entry.
+	if valid_snapshot(data):
+		return [data]
+	if not data.get("history") is Array:
+		return []
+	var history := []
+	for snapshot in data.history:
+		if valid_snapshot(snapshot):
+			history.append(snapshot)
+			if history.size() >= SAVE_HISTORY_LIMIT:
+				break
+	return history
+
+func save_campaign(path := "", replace_history := false) -> bool:
 	if training:
 		return false
 	if path.is_empty():
 		path = mode_save_path(mode)
+	var history := [] if replace_history else read_save_history(path)
+	# Do not overwrite an unreadable history during an ordinary autosave.
+	if not replace_history and history.is_empty() and FileAccess.file_exists(path):
+		return false
 	var snapshot := {"crew": crew.roster.duplicate(true), "crew_rng_state": crew_rng.state}
 	for key in SAVE_FIELDS:
 		snapshot[key] = get(key)
+	for index in history.size():
+		var previous: Dictionary = history[index].duplicate()
+		previous.erase("saved_at")
+		if previous == snapshot:
+			if index == 0:
+				return true
+			history.remove_at(index)
+			break
+	snapshot["saved_at"] = Time.get_datetime_string_from_system()
+	history.push_front(snapshot)
+	if history.size() > SAVE_HISTORY_LIMIT:
+		history.resize(SAVE_HISTORY_LIMIT)
 	var temporary = path + ".tmp"
-	var file = FileAccess.open(temporary, FileAccess.WRITE)
+	var file = FileAccess.open(temporary,FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_var(snapshot)
+	file.store_var({"version": 2, "history": history})
+	file.flush()
+	var write_error = file.get_error()
 	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(temporary)
+		return false
 	return DirAccess.rename_absolute(temporary,path) == OK
 
-func load_campaign(path := "") -> bool:
+func load_campaign(path := "", index := 0) -> bool:
 	if path.is_empty():
 		path = mode_save_path(mode)
-	var file = FileAccess.open(path,FileAccess.READ)
-	if file == null:
+	var history = read_save_history(path)
+	if index < 0 or index >= history.size():
 		return false
-	var snapshot = file.get_var()
-	if not snapshot is Dictionary or not snapshot.get("crew") is Dictionary:
-		return false
+	var snapshot: Dictionary = history[index]
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
