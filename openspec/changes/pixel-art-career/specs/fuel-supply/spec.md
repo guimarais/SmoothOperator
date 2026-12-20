@@ -6,4 +6,4 @@ The campaign SHALL offer an enrichment plant as a late-game commercial investmen
 #### Scenario: Supply the fleet
 - **GIVEN** the player owns an enrichment plant and has a civilian fuel procurement contract
 - **WHEN** the fleet needs fuel
-- **THEN** the player can use owned or purchased service capacity to obtain contracted fuel deliveries and compare total costs
+- **THEN** the player can purchase fuel at half the normal or emergency price, pending balance testing

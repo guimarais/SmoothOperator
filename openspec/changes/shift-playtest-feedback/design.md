@@ -23,3 +23,17 @@ A nominal fuel cycle lasts about six shifts, with actual endurance dependent on 
 Alfredo, a cat wearing a hardhat, guides stages covering objective and demand, controls, events and results, followed by unguided practice. Pause while explaining; run the simulation when showing results. Block unrelated actions but leave pause, accessibility and exit available. Tutorial is separate from career progress.
 
 Campaign and Free Play keep separate rolling histories of five autosave snapshots, selectable on Continue; newest loads by default. Migrate existing saves without loss. Starting a new game warns before replacing that mode's history and never affects the other mode.
+
+### Round 1 playability review
+
+Make minigames conspicuous with labeled buttons, countdowns and icons: Maintenance amber and Electrical blue, critical warnings red. Audit screen layouts including smaller viewport sizes. Keep normal music rotating across shifts and resume interrupted tracks after emergencies; allow skipping a normal track.
+
+Fuel is purchased immediately between shifts for 350 Ƒ per bundle. During an outage, the price is 700 Ƒ. Each station can store up to three fresh bundles apart from the three installed. Reload replaces the oldest (any when tied), consumes one fresh bundle and adds one spent bundle. A required emergency purchase can be made on credit. Consumed fuel affects endurance only. Each spent bundle costs 10 Ƒ per subsequent operating shift in storage upkeep. Enrichment halves both fuel prices. A fleet geological repository eliminates storage upkeep; prices are provisional.
+
+Alfredo guides eight individually playable levels: orientation, reactor, coolant, turbine, both equipment events, crew and planning, fuel and refuelling, and a complete practice shift. Each introduces controls step by step.
+
+### Ancillary infrastructure
+
+Adopt the [EDF-inspired catalog](../../../docs/research/edf-ancillary-structures.md). Six station infrastructure purchases have distinct pixel-art sprites and fixed colors in this order: Maintenance workshop (#1f77b4), Electrical resilience (#ff7f0e), Simulator facility (#2ca02c), Spare parts warehouse (#d62728), Spent fuel storage expansion (#9467bd), Enhanced cooling reserve (#8c564b). The station sidebar displays six fixed grey or colored indicators with identifiable tooltips. A dedicated station infrastructure screen shows unowned buildings grey and owned buildings colored.
+
+A separate fleet infrastructure screen offers Enrichment plant, Deep Geological Repository, Personnel Centre, Fuel logistics centre, Electricity trading office and Central equipment service centre. All structures are optional, have one tier, automatically apply benefits, and are purchased between shifts. Fleet structures cost approximately five to ten times plant structures. Benefits, prices and unlock conditions remain provisional. The research note records deferred alternatives.

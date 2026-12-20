@@ -9,6 +9,7 @@ A human playtest found the first single-station shift quiet. Clarify crew decisi
 - Introduce Maintenance and Electrician event interactions, staffing benefits and reload bonuses.
 - Replace the tutorial with guided stages led by Alfredo.
 - Retain five selectable autosaves independently for Campaign and Free Play.
+- Clarify alerts and fuel accounting, add instant fuel purchases and spent fuel storage expenses, preserve music continuity, and introduce plant and fleet infrastructure.
 
 ## Impact
 

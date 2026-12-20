@@ -22,3 +22,10 @@ Campaign and Free Play SHALL independently retain the five most recent autosave 
 #### Scenario: Resume an older save
 - **WHEN** the player selects an older Campaign snapshot
 - **THEN** that snapshot is restored without modifying the Free Play history
+
+### Requirement: Acquire ancillary infrastructure
+The game SHALL provide separate station and fleet infrastructure screens with six optional structures each, available between shifts. Unowned sprites SHALL be grey and owned sprites colored. Each station SHALL show six fixed ownership indicators matching the station structure colors. The fleet structures SHALL cost substantially more than station structures and apply their benefits automatically.
+
+#### Scenario: Purchase a station structure
+- **WHEN** the player buys a station infrastructure improvement
+- **THEN** its sprite and station indicator become colored, its benefit applies and the purchase persists

@@ -69,7 +69,7 @@ Electricity delivered to the grid up to the amount requested during each interva
 A payment earned for completing a qualifying shift, separate from electricity sales.
 
 **Shift profit**:
-Shift revenue less the value of fuel consumed and any other operating expenses.
+Shift revenue less upkeep, payroll and spent fuel storage expense. Fresh fuel purchases are separate inventory transactions.
 
 **Fermi (Ƒ)**:
 The fictional currency used for plant earnings, purchases and operating expenses. The plural is fermis.
@@ -84,7 +84,7 @@ Fuel the player has bought and still has available for generation.
 An exchange of cash for fuel inventory.
 
 **Fuel expense**:
-The value of fuel consumed during a shift. Fuel bought but still in stock has not yet been consumed.
+The purchase cost of new fuel bundles. Consuming fuel already purchased reduces remaining core endurance without a further expense.
 
 **Upgrade**:
 A purchase that changes a component’s performance in later shifts.
@@ -149,6 +149,9 @@ The person responsible for electrical export and grid coordination.
 **Maintenance**:
 The person responsible for equipment upkeep and minor repairs.
 
+**Ancillary infrastructure**:
+An optional facility providing a permanent benefit to a station or the fleet.
+
 **Station**:
 A named power generation site that the player operates. The first station defaults to Coastal Station.
 
@@ -179,14 +182,24 @@ The concluding objective of the finite career campaign.
 **Fuel cycle**:
 The operating period between refuelling outages.
 
-**Fuel batch**:
+**Fuel bundle**:
 One of three groups of fuel in the starter reactor core, replaced in order of age.
+_Avoid_: Fuel batch.
+
+**Spent fuel bundle**:
+A bundle removed from the reactor during refuelling and retained for storage.
+
+**Spent fuel storage upkeep**:
+The recurring cost of storing spent fuel bundles.
+
+**Deep Geological Repository**:
+A purchasable facility that removes the recurring spent fuel storage upkeep.
 
 **Refuelling outage**:
-A planned period of offline operation during which one fuel batch is replaced.
+A planned period of offline operation during which one fuel bundle is replaced.
 
 **Reload order**:
-A paid request for replacement fuel delivered after one operating shift.
+A purchase of a fresh fuel bundle for a station’s inventory.
 
 ## Reference
 

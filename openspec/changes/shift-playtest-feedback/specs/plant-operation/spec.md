@@ -20,3 +20,17 @@ The operating screen SHALL prioritize Operator, AuxOp and Turbineer in a wide ce
 #### Scenario: An equipment fault occurs during operation
 - **WHEN** a secondary role has an intervention requiring attention
 - **THEN** its controls appear on the right while primary role controls remain available
+
+### Requirement: Show conspicuous minigame alerts
+The game SHALL display labeled challenge alerts with time remaining and distinct icons and colors. Maintenance SHALL use amber, Electrical blue and critical warnings red.
+
+#### Scenario: Electrical event begins
+- **WHEN** a grid event becomes active
+- **THEN** a clearly labeled blue alert identifies the event and leads to its interaction
+
+### Requirement: Preserve soundtrack continuity
+Normal music SHALL rotate across shifts and resume after emergency music interrupts it. Settings SHALL offer a skip-track action.
+
+#### Scenario: Recover from an emergency
+- **WHEN** a warning ends
+- **THEN** normal playback resumes from its interrupted position
