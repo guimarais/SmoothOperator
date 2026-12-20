@@ -31,6 +31,8 @@ var alerts: Array[Button] = []
 var challenge_choices: Array[Button] = []
 var challenge_selected := -1
 var selected_challenge_kind := -1
+var balance_slider: HSlider
+var tilt_enabled := false
 
 func bounds(index: int) -> Rect2:
 	match index:
@@ -110,6 +112,12 @@ func _ready():
 		modes.append(mode)
 		if index == 5:
 			pump = make_button("Backup pump",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
+				for i in plant.challenges.size():
+					if plant.challenges[i].kind == 3:
+						challenge_selected = i
+						selected_challenge_kind = 3
+						changed.emit(false)
+						return
 				plant.start_repair()
 				changed.emit(false),GOLD)
 			continue
@@ -119,15 +127,15 @@ func _ready():
 			button_height = mini(button_height, 34)
 		minus.append(make_button("",Rect2(rect.position+Vector2(4,button_y),Vector2(rect.size.x/2-4,button_height)),func(): change_value(index,-5),MINT,true))
 		plus.append(make_button("",Rect2(rect.position+Vector2(rect.size.x/2,button_y),Vector2(rect.size.x/2-4,button_height)),func(): change_value(index,5),MINT,true))
-	var alert_positions = [Vector2(185,175), Vector2(610,215), Vector2(1100,275)]
-	for kind in range(3):
-		var alert = make_button("!", plant_rect(Rect2(alert_positions[kind],Vector2(38,38))), func():
+	var alert_positions = [Vector2(140,76), Vector2(365,76), Vector2(590,76), Vector2(815,76), Vector2(1040,76)]
+	for kind in range(5):
+		var alert = make_button("", Rect2(alert_positions[kind],Vector2(210,46)), func():
 			for i in plant.challenges.size():
 				if plant.challenges[i].kind == kind:
 					challenge_selected = i
 					selected_challenge_kind = kind
 					break
-			changed.emit(false), GOLD)
+			changed.emit(false), [GOLD, MINT, Color("69b4ff"), GOLD, Color("69b4ff")][kind])
 		alerts.append(alert)
 	for choice in range(3):
 		var option = make_button("", Rect2(394+choice*165,305,155,38), func():
@@ -136,14 +144,40 @@ func _ready():
 				challenge_selected = -1
 			changed.emit(true), MINT)
 		challenge_choices.append(option)
+	balance_slider = HSlider.new()
+	balance_slider.position = Vector2(560,280)
+	balance_slider.size = Vector2(220,16)
+	balance_slider.max_value = 100
+	balance_slider.step = 0.1
+	balance_slider.modulate = Color(1,1,1,0.65)
+	balance_slider.value_changed.connect(func(value):
+		if challenge_selected >= 0 and selected_challenge_kind == 4:
+			plant.adjust_balance(challenge_selected, value-plant.challenges[challenge_selected].dial)
+			changed.emit(false))
+	add_child(balance_slider)
+	balance_slider.hide()
 	var turbine = bounds(2)
 	follower = make_button("",Rect2(turbine.position+Vector2(144,156),Vector2(124,32)),func():
 		plant.set_link(not plant.linked)
 		changed.emit(true),GOLD)
 	follower.add_theme_font_size_override("font_size",12)
 
+func _process(delta: float):
+	if not tilt_enabled or not OS.has_feature("mobile") or not is_visible_in_tree() or challenge_selected < 0 or selected_challenge_kind != 4:
+		return
+	if plant.phase != plant.Phase.RUNNING or challenge_selected >= plant.challenges.size():
+		return
+	var tilt = Input.get_accelerometer().x
+	if absf(tilt) > 0.2:
+		plant.adjust_balance(challenge_selected, clampf(tilt, -4.0, 4.0)*delta*8.0)
+
 func _unhandled_key_input(event: InputEvent):
 	if not is_visible_in_tree() or not plant or not event is InputEventKey or not event.pressed:
+		return
+	if challenge_selected >= 0 and selected_challenge_kind == 4 and event.keycode in [KEY_LEFT,KEY_RIGHT]:
+		plant.adjust_balance(challenge_selected, -5 if event.keycode == KEY_LEFT else 5)
+		changed.emit(false)
+		get_viewport().set_input_as_handled()
 		return
 	for index in SHORTCUTS.size():
 		var direction = SHORTCUTS[index].find(event.keycode)
@@ -210,8 +244,14 @@ func refresh(current):
 		for event in plant.challenges:
 			if event.kind == kind:
 				active = true
+				var remaining = ceili(float(plant.challenge_window(kind)-event.age)/plant.HZ)
+				alerts[kind].text = "%s · %s" % [["Reactor timing","Turbine pattern","Electrical diagnosis","⚒ Pump repair","⚡ Grid resync"][kind], "%ds" % remaining if remaining > 0 else "Overdue"]
 		alerts[kind].visible = active and controllable
-		alerts[kind].modulate = Color(1,1,1, 0.55 + 0.45 * absf(sin(float(plant.ticks) / 18.0)))
+		alerts[kind].modulate = Color(1,1,1, 0.85 + 0.15 * absf(sin(float(plant.ticks) / 18.0)))
+	balance_slider.visible = challenge_selected >= 0 and selected_challenge_kind == 4 and controllable
+	if balance_slider.visible:
+		balance_slider.editable = plant.phase == plant.Phase.RUNNING
+		balance_slider.set_value_no_signal(plant.challenges[challenge_selected].dial)
 	for choice in challenge_choices.size():
 		var button = challenge_choices[choice]
 		button.visible = challenge_selected >= 0 and controllable
@@ -219,7 +259,7 @@ func refresh(current):
 		if button.visible:
 			var kind = plant.challenges[challenge_selected].kind
 			button.visible = kind != 0 or choice == 1
-			button.text = [["", "Stop", ""], ["Blue", "Gold", "Mint"], ["Reduce load", "Check sensor", "Increase flow"]][kind][choice]
+			button.text = [["", "Stop", ""], ["Blue", "Gold", "Mint"], ["Reduce load", "Check sensor", "Increase flow"], ["Raise power","Restore pump","Reduce coolant"], ["− Dial","Hold","+ Dial"]][kind][choice]
 	queue_redraw()
 
 func details(index: int) -> String:
@@ -247,13 +287,18 @@ func _draw():
 	if challenge_selected >= 0 and challenge_selected < plant.challenges.size():
 		var event = plant.challenges[challenge_selected]
 		draw_rect(Rect2(380,225,520,125),BG)
-		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?"][event.kind]
+		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?", "Coolant pump failed. Choose the corrective action.", "Keep the dial inside the blue range for 3 seconds."][event.kind]
 		text_at(prompt,394,249,15,WHITE)
-		text_at("Time left: %ds" % ceili(float(plant.CHALLENGE_DURATION-event.age)/plant.HZ),394,272,13,MUTED)
+		text_at("Time left: %ds" % maxi(0, ceili(float(plant.challenge_window(event.kind)-event.age)/plant.HZ)),394,272,13,MUTED)
 		if event.kind == 0:
 			draw_rect(Rect2(555,267,200,9),PANEL)
 			draw_rect(Rect2(640,265,30,13),GOLD)
 			draw_rect(Rect2(555+200*(event.age % (2*plant.HZ))/float(2*plant.HZ),263,3,17),WHITE)
+		elif event.kind == 4:
+			draw_rect(Rect2(560,281,220,12),PANEL)
+			draw_rect(Rect2(670-2.2*plant.balance_width(),281,4.4*plant.balance_width(),12),Color("69b4ff"))
+			draw_rect(Rect2(560+2.2*event.dial,278,3,18),WHITE)
+			text_at("%.1f / 3s" % (event.held / float(plant.HZ)),790,292,13,MINT)
 		elif event.kind == 1:
 			text_at("Step %d of 3" % (event.step+1),650,272,13,MINT)
 			for i in range(3):

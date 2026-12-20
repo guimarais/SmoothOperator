@@ -16,6 +16,7 @@ func at_steady_state(upgrades: Array, rods: int, flow: int, load: int):
 		assert(p.cash == old_cash - p.Campaign.EQUIPMENT_PRICE)
 	p.toggle()
 	p.toggle()
+	p.event_schedule.clear()
 	p.adjust("rods",rods)
 	p.adjust("flow",flow)
 	p.adjust("load",load)
@@ -62,6 +63,7 @@ func _initialize():
 			fleet_test.install_equipment(key)
 			fleet_test.toggle()
 			fleet_test.toggle()
+			fleet_test.event_schedule.clear()
 			for i in Plant.DURATION:
 				fleet_test.adjust("rods",mini(100,fleet_test.target()+5))
 				fleet_test.adjust("flow",mini(100,fleet_test.target()+5))

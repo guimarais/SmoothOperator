@@ -76,7 +76,7 @@ func adjustment_accuracy(role: String, rng: RandomNumberGenerator) -> float:
 	var rank = roster[role].rank
 	return rng.randf_range(ACCURACY_MIN[rank], ACCURACY_MAX[rank]) * adaptation_factor(role)
 
-func complete_shift():
+func complete_shift(experience_gain := 1):
 	for member in roster.values():
 		if member.training > 0:
 			member.training -= 1
@@ -84,7 +84,7 @@ func complete_shift():
 				member.rank += 1
 				member.experience = 0
 		else:
-			member.experience += 1
+			member.experience += experience_gain
 			member.adaptation = maxi(0, member.adaptation - 1)
 
 # Fleet code calls this after transferring a qualified employee to a matching slot.

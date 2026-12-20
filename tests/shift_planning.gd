@@ -14,7 +14,7 @@ func _initialize():
 		p.ticks = Plant.DURATION
 		p.burned = 10
 		p.settle(Plant.Phase.HANDOVER)
-		var base = 1000.0 - Plant.Campaign.UPKEEP - 50 - Plant.Crew.WAGES[rank]
+		var base = 1000.0 - Plant.Campaign.UPKEEP - Plant.Crew.WAGES[rank]
 		assert(is_equal_approx(p.manager_reward, base * [0.01, 0.02, 0.05][rank]))
 		var cash = p.cash
 		p.settle(Plant.Phase.HANDOVER)

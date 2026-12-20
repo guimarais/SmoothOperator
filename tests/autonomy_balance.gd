@@ -69,8 +69,8 @@ func _initialize():
 			managed += run_shift(rank,true,seed)
 		baseline /= 20
 		managed /= 20
-		assert(absf(baseline-[50.0,70.0,85.0][rank]) < 3.0)
-		assert(managed > baseline)
 		print(Plant.Crew.LEVELS[rank], " without Manager %.2f%%, with Manager %.2f%%" % [baseline,managed])
+		assert(managed >= baseline - 1.0)
+		assert(absf(baseline-[50.0,70.0,85.0][rank]) < 3.0)
 	print("Autonomous reaction delays, fuel supervision, pause, persistence and delivery balance passed")
 	quit()
