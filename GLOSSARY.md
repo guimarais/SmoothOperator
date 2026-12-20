@@ -161,6 +161,9 @@ An open-ended desktop game mode in which the player can operate a station withou
 **Tutorial**:
 A guided introduction to the game's controls and basic operating tasks.
 
+**Alfredo**:
+The hardhat-wearing cat who guides the player through the tutorial.
+
 **Educational mode**:
 A self-paced game mode for exploring the plant and learning how its systems work.
 
