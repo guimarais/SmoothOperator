@@ -5,6 +5,8 @@ signal education_requested
 signal training_requested
 signal motion_changed(enabled: bool)
 signal music_changed(enabled: bool)
+signal skip_music_requested
+signal tilt_changed(enabled: bool)
 
 const Plant = preload("res://plant.gd")
 const Pixels = preload("res://pixels.gd")
@@ -20,6 +22,7 @@ var selected_mode := "campaign"
 var selected_scenario := "starter"
 var music := true
 var motion := true
+var tilt := false
 var fullscreen := false
 var controls := []
 var name_input: LineEdit
@@ -31,6 +34,7 @@ func _ready():
 	var settings = ConfigFile.new()
 	if settings.load(SETTINGS_PATH) == OK:
 		motion = settings.get_value("display","motion",true)
+		tilt = settings.get_value("controls","tilt",false)
 		music = settings.get_value("audio","music",true)
 		fullscreen = settings.get_value("display","fullscreen",false)
 	apply_display()
@@ -176,6 +180,13 @@ func show_settings():
 		save_settings()
 		music_changed.emit(music)
 		show_settings(),GOLD)
+	button("Skip normal track",40,194,280,func(): skip_music_requested.emit(),GOLD)
+	if OS.has_feature("mobile"):
+		button("Tilt controls: "+("On" if tilt else "Off"),342,194,280,func():
+			tilt = not tilt
+			save_settings()
+			tilt_changed.emit(tilt)
+			show_settings(),GOLD)
 	button("Back",40,266,180,show_home,GOLD)
 	queue_redraw()
 
@@ -188,6 +199,7 @@ func save_settings():
 	config.set_value("display","fullscreen",fullscreen)
 	config.set_value("display","motion",motion)
 	config.set_value("audio","music",music)
+	config.set_value("controls","tilt",tilt)
 	config.save(SETTINGS_PATH)
 
 func text_at(text: String, x: int, y: int, size := 18, color := WHITE):

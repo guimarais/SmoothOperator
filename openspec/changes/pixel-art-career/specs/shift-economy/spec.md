@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: Account for each shift
-The game SHALL pay for accepted energy each interval, award a separate completion bonus for qualifying shifts and distinguish cash paid for fuel from the expense of fuel consumed.
+The game SHALL pay for accepted energy each interval, award a separate completion bonus for qualifying shifts and distinguish fresh fuel purchases from fuel endurance consumed and spent fuel storage upkeep.
 
 #### Scenario: Pay for a reload in advance
 - **WHEN** the player orders one standard replacement batch
-- **THEN** cash falls by the order price and the batch arrives after one operating shift
+- **THEN** cash falls by the order price and the bundle is immediately available in inventory
 
 #### Scenario: Reconcile a profitable shift
 - **GIVEN** the fuel is prepaid
 - **WHEN** a shift earns revenue and consumes some of the core's cycle endurance
-- **THEN** the report shows fuel consumption expense separately and cash is not debited again for consumed fuel
+- **THEN** the report shows fuel consumption as a quantity and cash and shift profit are not debited again for consumed fuel
 
 #### Scenario: Avoid duplicate payment
 - **GIVEN** the shift result has been applied to the balance
@@ -27,12 +27,12 @@ The game SHALL pay for accepted energy each interval, award a separate completio
 - **THEN** the player keeps 60 fermis, earns no completion bonus and retains only unconsumed fuel
 
 ### Requirement: Manage fuel cycles
-The starter reactor SHALL start with three fresh batches and approximately six shifts of endurance at normal power. Actual reactor power and efficiency SHALL determine how much endurance is consumed. Reload orders SHALL arrive after one operating shift.
+The starter reactor SHALL start with three fresh batches and approximately six shifts of endurance at normal power. Actual reactor power and efficiency SHALL determine how much endurance is consumed. Fresh fuel purchases SHALL be available immediately, with a three-bundle inventory limit.
 
 #### Scenario: Conduct a partial reload
-- **GIVEN** the core is due for a reload and the ordered batch has arrived
+- **GIVEN** the core is due for a reload and a fresh bundle is available in inventory
 - **WHEN** the player opens a refuelling outage and installs it
-- **THEN** only the oldest batch is reset, nominal cycle endurance is restored and no second payment is charged
+- **THEN** only the oldest bundle is replaced, nominal cycle endurance is restored, one spent bundle is created and no second payment is charged
 
 #### Scenario: Recover without fuel on site
 - **GIVEN** a reload is due without an available order

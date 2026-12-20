@@ -11,6 +11,9 @@ func run_shift(number, auto):
 			p.crew.set_auto(role, true)
 		p.crew_rng.seed = number
 	p.toggle()
+	p.event_schedule = [{"tick": 35 * p.HZ, "kind": 3}, {"tick": 110 * p.HZ, "kind": 4}]
+	if number >= 7:
+		p.event_schedule.append({"tick": 140 * p.HZ, "kind": 3})
 	for t in Plant.DURATION:
 		if not auto:
 			p.adjust("rods", mini(100,p.target()+5))
@@ -25,8 +28,10 @@ func run_shift(number, auto):
 				elif event.kind == 1:
 					for choice in [0,2,1]:
 						p.challenge_action(j,choice)
-				elif event.kind == 2:
+				elif event.kind in [2,3]:
 					p.challenge_action(j,1)
+				elif event.kind == 4:
+					p.adjust_balance(j, 50.0-event.dial)
 		p.tick()
 		if p.phase != Plant.Phase.RUNNING:
 			break

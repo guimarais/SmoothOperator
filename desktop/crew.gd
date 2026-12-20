@@ -1,7 +1,6 @@
 extends RefCounted
 
 const ROLES = ["Manager", "Operator", "Turbineer", "AuxOp", "Electrician", "Maintenance"]
-const NAMES = ["Mina", "Theo", "Pip", "Nori", "Ada", "Kit"]
 const LEVELS = ["Apprentice", "Senior", "Master"]
 const WAGES = [20, 40, 65]
 const BONUSES = [0.05, 0.10, 0.20]
@@ -19,7 +18,7 @@ var roster := {}
 func hire(role: String) -> bool:
 	if role not in ROLES or roster.has(role):
 		return false
-	roster[role] = {"name": NAMES[ROLES.find(role)], "rank": 0, "experience": 0,
+	roster[role] = {"rank": 0, "experience": 0,
 		"training": 0, "adaptation": 0, "auto": false, "qualification": "PWR"}
 	return true
 
@@ -66,7 +65,7 @@ func full_auto(reactor_type := "PWR") -> bool:
 	return true
 
 func manager_speed_bonus() -> float:
-	return BONUSES[roster.Manager.rank] * adaptation_factor("Manager") if available("Manager") else 0.0
+	return BONUSES[roster.Manager.rank] * adaptation_factor("Manager") if autonomous("Manager") else 0.0
 
 func response_seconds(role: String, rng: RandomNumberGenerator) -> float:
 	var rank = roster[role].rank
@@ -77,7 +76,7 @@ func adjustment_accuracy(role: String, rng: RandomNumberGenerator) -> float:
 	var rank = roster[role].rank
 	return rng.randf_range(ACCURACY_MIN[rank], ACCURACY_MAX[rank]) * adaptation_factor(role)
 
-func complete_shift():
+func complete_shift(experience_gain := 1):
 	for member in roster.values():
 		if member.training > 0:
 			member.training -= 1
@@ -85,7 +84,7 @@ func complete_shift():
 				member.rank += 1
 				member.experience = 0
 		else:
-			member.experience += 1
+			member.experience += experience_gain
 			member.adaptation = maxi(0, member.adaptation - 1)
 
 # Fleet code calls this after transferring a qualified employee to a matching slot.

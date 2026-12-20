@@ -52,10 +52,42 @@ func _initialize():
 	var schedule = Plant.new()
 	schedule.shift = 7
 	schedule.toggle()
-	for i in 81 * Plant.HZ:
-		schedule.tick()
-	assert(schedule.challenges.size() == 2)
-	assert(schedule.challenges[0].kind != schedule.challenges[1].kind)
+	assert(schedule.event_schedule.size() == 3)
+	assert(schedule.event_schedule[0].kind != schedule.event_schedule[1].kind)
+	for event in schedule.event_schedule:
+		assert(event.kind in [3,4])
+	var resync = Plant.new()
+	resync.toggle()
+	resync.event_schedule.clear()
+	resync.spawn_challenge(4)
+	resync.adjust_balance(0,20)
+	for i in 3 * Plant.HZ:
+		resync.adjust_balance(0,50.0-resync.challenges[0].dial)
+		resync.tick()
+	assert(resync.challenges.is_empty())
+	resync.spawn_challenge(3)
+	resync.challenge_action(0,0)
+	assert(resync.fault and resync.challenges.size() == 1)
+	resync.challenge_action(0,1)
+	assert(resync.repair_ticks == 3 * Plant.HZ and resync.challenges.is_empty())
+	for i in range(3 * Plant.HZ):
+		resync.tick()
+	assert(not resync.fault)
+	resync.station_infrastructure[3] = true
+	resync.spawn_challenge(3)
+	resync.challenge_action(0,1)
+	assert(resync.repair_ticks == roundi(3 * Plant.HZ * 0.75))
+	# A stale grid control must not operate a different event after a removal.
+	p.phase = Plant.Phase.RUNNING
+	p.challenges.clear()
+	p.spawn_challenge(4)
+	cards.refresh(p)
+	cards.alerts[4].pressed.emit()
+	p.resolve_challenge(0,"Successful")
+	p.spawn_challenge(3)
+	cards.balance_slider.value_changed.emit(50.0)
+	cards.challenge_choices[1].pressed.emit()
+	assert(p.challenges.size() == 1 and p.challenges[0].kind == 3 and p.repair_ticks == 0)
 	var successes = [0, 0, 0]
 	for rank in range(3):
 		for shift in range(1, 21):

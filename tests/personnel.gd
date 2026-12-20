@@ -106,7 +106,7 @@ func _initialize():
 	assisted.requested = 100
 	assisted.accepted = 100
 	assisted.settle(Plant.Phase.HANDOVER)
-	assert(assisted.bonus == 120)
+	assert(assisted.bonus == Plant.Campaign.BONUS)
 	var apprentice = automatic_shift(0)
 	var master = automatic_shift(2)
 	print("Autonomous delivery %.2f%% (Apprentice) vs %.2f%% (Master)" % [apprentice.coverage(),master.coverage()])

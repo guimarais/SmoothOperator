@@ -4,6 +4,7 @@ const Plant = preload("res://plant.gd")
 
 func run_shift(p):
 	p.toggle()
+	p.event_schedule.clear()
 	for i in Plant.DURATION:
 		p.adjust("rods", p.target() + 5)
 		p.adjust("flow", p.target() + 5)
@@ -33,7 +34,7 @@ func _initialize():
 		assert(p.can_upgrade())
 		var cash = p.cash
 		p.order_fuel()
-		assert(p.ordered and not p.order_ready)
+		assert(p.fresh_bundles == 1)
 		assert(p.cash == cash - p.Campaign.RELOAD_PRICE)
 		p.settle(Plant.Phase.HANDOVER)
 		assert(p.cash == cash - p.Campaign.RELOAD_PRICE)
@@ -68,8 +69,7 @@ func _initialize():
 	linked.toggle()
 	assert(linked.fuel == remaining and linked.follower)
 	linked.cash = 0
-	linked.ordered = false
-	linked.order_ready = false
+	linked.fresh_bundles = 0
 	linked.fuel = 0.0001
 	linked.toggle()
 	linked.tick()
@@ -88,7 +88,7 @@ func _initialize():
 		if i == 3:
 			cycle.order_fuel()
 		print("Shift ", i+1, " remaining ", cycle.estimated_shifts())
-	assert(cycle.reload_required and cycle.order_ready)
+	assert(cycle.reload_required and cycle.fresh_bundles == 1)
 	cycle.toggle()
 	assert(cycle.at_report())
 	cycle.open_outage()
@@ -96,11 +96,15 @@ func _initialize():
 	var oldest = cycle.batch_age.duplicate()
 	cycle.refuel()
 	assert(cycle.cash == balance_before and cycle.fuel == cycle.Campaign.CYCLE_BUDGET)
+	assert(cycle.fresh_bundles == 0 and cycle.spent_bundles == 1)
 	assert(cycle.batch_age[0] == 0 and cycle.batch_age[1] == oldest[1] and cycle.batch_age[2] == oldest[2])
 	cycle.refuel()
 	assert(cycle.cash == balance_before)
 	cycle.toggle()
 	assert(cycle.phase == Plant.Phase.READY)
+	var before_storage = cycle.cash
+	run_shift(cycle)
+	assert(cycle.storage_expense == 10 and is_equal_approx(cycle.cash, before_storage + cycle.sales + cycle.bonus - cycle.upkeep() - 10))
 
 	var efficient_cycle = Plant.new()
 	efficient_cycle.efficient = true
