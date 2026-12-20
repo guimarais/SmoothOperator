@@ -13,7 +13,7 @@
 - [x] 2.2 Implement Maintenance and Electrician events, Assist difficulty adjustments, Auto retries and accessible balance controls.
 - [x] 2.3 Implement reload bonuses and verify outage and next-shift accounting.
 - [x] 2.4 Build Alfredo's staged tutorial and demonstrate both events.
-- [x] 2.5 Add five selectable rolling autosaves per mode and migrate existing saves. See the [rolling-autosaves milestone](../rolling-autosaves/tasks.md).
+- [x] 2.5 Add five selectable rolling autosaves per mode and migrate existing saves. See the historical [rolling-autosaves milestone](../rolling-autosaves/tasks.md), superseded by [career-save-slots](../career-save-slots/tasks.md) for ten manual slots and ten shift-end autosaves per mode.
 - [ ] 2.6 Human-playtest early and later shifts, equipment, staffing and accessibility; record results and revise balance before fleet management.
 
 ## 3. Round 1 playability review

@@ -9,3 +9,5 @@ Keep the existing per-mode file paths and atomically serialize a wrapper contain
 Continue defaults to the most recent valid snapshot. Show a separate Save history action with station name, shift, phase, cash and save date for each available entry. Restoring an older snapshot preserves the existing history; subsequent distinct saves roll forward normally. Loading alone does not write a new checkpoint. The other mode's history is independent.
 
 Starting New Game after confirmation writes a fresh one-entry history atomically. Cancellation leaves it intact. Tutorial and educational sessions remain separate.
+
+The later [career-save-slots decision](../career-save-slots/design.md) supersedes this historical five-checkpoint design.
