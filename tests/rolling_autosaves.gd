@@ -13,6 +13,14 @@ func _initialize():
 	free.setup_new("free-play","established","Harbour Station")
 	assert(free.save_campaign(free_path))
 	var free_before = FileAccess.get_file_as_bytes(free_path)
+	var malformed_path = directory + "/malformed.save"
+	var malformed_file = FileAccess.open(malformed_path,FileAccess.WRITE)
+	malformed_file.store_var({"version":2,"history":[{"crew":{},"phase":99},{"crew":{},"cash":"bad"},{"crew":{},"cash":321.0,"shift":4}]})
+	malformed_file.close()
+	assert(Plant.read_save_history(malformed_path).size() == 1)
+	var fallback = Plant.new()
+	assert(fallback.load_campaign(malformed_path) and fallback.shift == 4 and fallback.cash == 321)
+	DirAccess.remove_absolute(malformed_path)
 
 	# An old dictionary is preserved as the oldest entry on the first new write.
 	var file = FileAccess.open(campaign_path,FileAccess.WRITE)

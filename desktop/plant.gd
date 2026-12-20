@@ -722,6 +722,42 @@ const SAVE_HISTORY_LIMIT = 5
 static func valid_snapshot(snapshot: Variant) -> bool:
 	if not snapshot is Dictionary or not snapshot.get("crew") is Dictionary:
 		return false
+	# Legacy saves may omit fields, but stored values must match the model's types.
+	var defaults = new()
+	for key in SAVE_FIELDS:
+		if not snapshot.has(key):
+			continue
+		var expected = typeof(defaults.get(key))
+		var actual = typeof(snapshot[key])
+		if actual != expected and not (expected == TYPE_FLOAT and actual == TYPE_INT):
+			return false
+	if snapshot.get("phase",Phase.READY) not in [Phase.READY,Phase.RUNNING,Phase.PAUSED,Phase.HANDOVER,Phase.TRIPPED,Phase.EMPTY]:
+		return false
+	if snapshot.get("shift",1) < 1 or snapshot.get("ticks",0) < 0:
+		return false
+	if not is_finite(float(snapshot.get("cash",0))):
+		return false
+	if snapshot.has("mode") and snapshot.mode not in MODES:
+		return false
+	if snapshot.has("crew_rng_state") and not snapshot.crew_rng_state is int:
+		return false
+	for member in snapshot.crew.values():
+		if not member is Dictionary or not member.get("rank") is int or member.rank not in [0,1,2]:
+			return false
+		for field in ["experience","training","adaptation"]:
+			if not member.get(field) is int or member[field] < 0:
+				return false
+		if not member.get("auto") is bool:
+			return false
+	for key in ["station_infrastructure","fleet_infrastructure"]:
+		if snapshot.has(key):
+			if snapshot[key].size() != 6:
+				return false
+			for owned in snapshot[key]:
+				if not owned is bool:
+					return false
+	if snapshot.has("batch_age") and snapshot.batch_age.size() != 3:
+		return false
 	if snapshot.has("equipment_models"):
 		var models = snapshot.equipment_models
 		if not models is Array or models.size() != 4:
@@ -781,6 +817,7 @@ func save_campaign(path := "", replace_history := false) -> bool:
 	if file == null:
 		return false
 	file.store_var({"version": 2, "history": history})
+	file.flush()
 	var write_error = file.get_error()
 	file.close()
 	if write_error != OK:
