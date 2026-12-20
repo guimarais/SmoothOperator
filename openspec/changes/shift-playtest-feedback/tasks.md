@@ -4,7 +4,7 @@
 - [x] 1.2 Enforce manual takeover and prevent re-enabling Auto during a shift.
 - [x] 1.3 Implement and display the Manager's planned Assist profit reward and Auto coordination.
 - [x] 1.4 Verify mode locking, Manager rewards, settlement, pause and save migration; inspect the planning screen.
-- [ ] 1.5 Run strict OpenSpec validation and `git diff --check`; prepare a PR targeting development.
+- [x] 1.5 Run strict OpenSpec validation and `git diff --check`; prepare a PR targeting development.
 
 ## 2. Subsequent milestones
 
@@ -41,3 +41,5 @@
 - Station indicator adjustment: visually verified all six purchased colors in a single row inside the station card, below its name. Round 1 regression test, strict OpenSpec validation and diff check passed.
 
 - Compact station card: removed ordinal numbering and visually verified the name and six indicators fit inside the reduced-height card. Round 1 regression and strict validation passed.
+
+- Integration preparation: strict validation and diff check passed, with desktop screen evidence collected in [Round 1 screenshots](../../../docs/images/round-one-playtest.jpg).
