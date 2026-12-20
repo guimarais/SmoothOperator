@@ -788,6 +788,12 @@ static func read_save_history(path: String) -> Array:
 				break
 	return history
 
+func make_snapshot() -> Dictionary:
+	var snapshot := {"crew": crew.roster.duplicate(true), "crew_rng_state": crew_rng.state}
+	for key in SAVE_FIELDS:
+		snapshot[key] = get(key)
+	return snapshot.duplicate(true)
+
 func save_campaign(path := "", replace_history := false) -> bool:
 	if training:
 		return false
@@ -797,9 +803,7 @@ func save_campaign(path := "", replace_history := false) -> bool:
 	# Do not overwrite an unreadable history during an ordinary autosave.
 	if not replace_history and history.is_empty() and FileAccess.file_exists(path):
 		return false
-	var snapshot := {"crew": crew.roster.duplicate(true), "crew_rng_state": crew_rng.state}
-	for key in SAVE_FIELDS:
-		snapshot[key] = get(key)
+	var snapshot = make_snapshot()
 	for index in history.size():
 		var previous: Dictionary = history[index].duplicate()
 		previous.erase("saved_at")
@@ -831,7 +835,12 @@ func load_campaign(path := "", index := 0) -> bool:
 	var history = read_save_history(path)
 	if index < 0 or index >= history.size():
 		return false
-	var snapshot: Dictionary = history[index]
+	return load_snapshot(history[index])
+
+func load_snapshot(snapshot: Dictionary) -> bool:
+	if not valid_snapshot(snapshot):
+		return false
+	snapshot = snapshot.duplicate(true)
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])

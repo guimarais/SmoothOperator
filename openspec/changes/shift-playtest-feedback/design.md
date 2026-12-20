@@ -22,7 +22,7 @@ A nominal fuel cycle lasts about six shifts, with actual endurance dependent on 
 
 Alfredo, a cat wearing a hardhat, guides stages covering objective and demand, controls, events and results, followed by unguided practice. Pause while explaining; run the simulation when showing results. Block unrelated actions but leave pause, accessibility and exit available. Tutorial is separate from career progress.
 
-Campaign and Free Play keep separate rolling histories of five autosave snapshots, selectable on Continue; newest loads by default. Migrate existing saves without loss. Starting a new game warns before replacing that mode's history and never affects the other mode.
+The original five-snapshot history is superseded by the [career-save-slots design](../career-save-slots/design.md): ten manual career slots and ten pooled shift-end autosaves independently per mode, with explicit manual saving between shifts.
 
 ### Round 1 playability review
 

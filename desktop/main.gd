@@ -1,6 +1,7 @@
 extends Control
 
 const Plant = preload("res://plant.gd")
+const CareerSaves = preload("res://career_saves.gd")
 const Station = preload("res://station.gd")
 const Pixels = preload("res://pixels.gd")
 const Menu = preload("res://main_menu.gd")
@@ -28,7 +29,12 @@ var home_button: Button
 var station_button: Button
 var motion_enabled := true
 var selecting := true
-var replace_save_history := false
+var save_store
+var career_slot := -1
+var saved_state := {}
+var save_button: Button
+var leave_dialog: ConfirmationDialog
+var web_leave_warning := false
 var order: Button
 var reload_button: Button
 var outage_button: Button
@@ -75,39 +81,37 @@ func button(title, x, y, w, color, action):
 	return b
 
 func _ready():
+	get_tree().auto_accept_quit = false
 	station.position = Vector2(0,68)
 	station.scale = Vector2(2,2)
 	station.plant = plant
 	add_child(station)
 	play = button("Start campaign",1072,14,180,MINT,toggle)
 	home_button = button("Home",584,14,78,GOLD,return_home)
+	save_button = button("Save game",674,14,120,MINT,func(): save_campaign(); refresh())
 	station_button = button("",327,14,247,MINT,show_rename)
 	station_button.add_theme_font_size_override("font_size",15)
 	emergency = button("SCRAM",1134,660,108,RED,func():
 		plant.trip("Manual SCRAM")
 		if is_instance_valid(tutorial) and tutorial.level == 7:
 			tutorial.show_practice_results()
-		save_campaign()
+		else:
+			save_shift_end()
 		refresh())
 	order = button("", 406, 630, 244, GOLD, func():
 		plant.order_fuel()
-		save_campaign()
 		refresh())
 	reload_button = button("", 406, 672, 244, MINT, func():
 		plant.refuel()
-		save_campaign()
 		refresh())
 	outage_button = button("Planned outage", 1072,14,180,GOLD,func():
 		plant.open_outage()
-		save_campaign()
 		refresh())
 	follower = button("", 696, 631, 244, MINT, func():
 		plant.buy_follower()
-		save_campaign()
 		refresh())
 	efficiency = button("", 986, 631, 244, MINT, func():
 		plant.buy_efficiency()
-		save_campaign()
 		refresh())
 	equipment_tab = button("Equipment", 755,397,190,MINT,func():
 		equipment_view = not equipment_view
@@ -130,7 +134,6 @@ func _ready():
 	for index in range(6):
 		var action = button("",24+index*208,655,192,MINT,func():
 			plant.buy_infrastructure(index,fleet_view)
-			save_campaign()
 			refresh())
 		infrastructure_actions.append(action)
 	for index in Plant.Crew.ROLES.size():
@@ -141,33 +144,29 @@ func _ready():
 				plant.promote(role)
 			else:
 				plant.hire(role)
-			save_campaign()
 			refresh())
 		staff_actions.append(action)
 		var mode = button("",x+10,666,180,GOLD,func():
 			plant.set_role_auto(role,not plant.crew.autonomous(role))
-			save_campaign()
 			refresh())
 		staff_modes.append(mode)
 	for family in EQUIPMENT_KEYS.size():
 		for model in Plant.MODEL_NAMES.size():
 			var choice = button("", 80+family*310, 505+model*60, 230, [MUTED, GOLD, MINT][model], func():
 				plant.install_model(family, model)
-				save_campaign()
 				refresh())
 			choice.add_theme_font_size_override("font_size", 11)
 			upgrade_buttons.append(choice)
 	plant_controls = PlantControls.new()
 	plant_controls.size = Vector2(1280,720)
-	plant_controls.changed.connect(func(persist):
-		if persist:
-			save_campaign()
-		refresh())
+	plant_controls.changed.connect(func(_persist): refresh())
 	add_child(plant_controls)
 	menu = Menu.new()
 	menu.position = Vector2(0,380)
 	menu.size = Vector2(1280,340)
 	menu.start_requested.connect(start_game)
+	menu.continue_requested.connect(continue_career)
+	menu.restore_requested.connect(restore_career)
 	menu.training_requested.connect(start_training)
 	menu.education_requested.connect(show_education)
 	menu.motion_changed.connect(func(enabled): motion_enabled = enabled)
@@ -208,25 +207,61 @@ func hide_education():
 	menu.show()
 	soundtrack.set_context(true, false)
 
-func start_game(game_mode: String, scenario: String, name_value: String, resume: bool, save_index := 0):
-	var next = Plant.new()
-	next.mode = game_mode
-	if resume:
-		if not next.load_campaign("",save_index):
-			menu.message = "This save could not be opened."
-			menu.queue_redraw()
-			return
-	elif not next.setup_new(game_mode,scenario,name_value):
-		return
-	selecting = false
+func open_save_store(game_mode: String):
+	return CareerSaves.for_mode(game_mode)
+
+func save_error(message: String):
+	menu.message = message
+	menu.queue_redraw()
+	push_warning(message)
+
+func activate_career(store, slot: int, next):
+	save_store = store
+	career_slot = slot
 	plant = next
 	station.plant = plant
-	if not resume:
-		replace_save_history = true
-		save_campaign()
-	else:
-		replace_save_history = false
+	saved_state = plant.make_snapshot()
+	save_button.text = "Save game"
+	selecting = false
 	refresh()
+
+func load_record(store, record, game_mode: String):
+	if record == null:
+		save_error("This save could not be opened.")
+		return
+	var next = Plant.new()
+	next.mode = game_mode
+	if not next.load_snapshot(record.snapshot):
+		save_error("This save could not be opened.")
+		return
+	var marked = store.mark_played(record.slot)
+	activate_career(store,record.slot,next)
+	if not marked:
+		show_save_failure()
+
+func start_game(game_mode: String, scenario: String, name_value: String, resume: bool, slot := 0):
+	var store = open_save_store(game_mode)
+	if resume:
+		load_record(store,store.slot_record(slot),game_mode)
+		return
+	var next = Plant.new()
+	if not next.setup_new(game_mode,scenario,name_value):
+		return
+	if not store.create_career(slot,next):
+		save_error("Could not create the career save.")
+		return
+	activate_career(store,slot,next)
+
+func continue_career(game_mode: String):
+	var store = open_save_store(game_mode)
+	load_record(store,store.continue_record(),game_mode)
+
+func restore_career(game_mode: String, index: int, slot: int):
+	var store = open_save_store(game_mode)
+	if not store.restore_auto(index,slot):
+		save_error("Could not restore the autosave.")
+		return
+	load_record(store,store.slot_record(slot),game_mode)
 
 func start_training():
 	selecting = false
@@ -238,27 +273,63 @@ func start_training():
 	plant_controls.set_process_unhandled_key_input(false)
 	refresh()
 
+func in_shift() -> bool:
+	return plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]
+
 func return_home():
+	request_leave(false)
+
+func request_leave(quit_game: bool):
+	if selecting or is_instance_valid(tutorial) or plant.training:
+		finish_leave(quit_game)
+		return
+	if is_instance_valid(leave_dialog):
+		return
+	var active = in_shift()
+	if plant.phase == Plant.Phase.RUNNING:
+		plant.toggle()
+	if not active and plant.make_snapshot() == saved_state:
+		finish_leave(quit_game)
+		return
+	leave_dialog = ConfirmationDialog.new()
+	leave_dialog.title = "Leave current career?"
+	leave_dialog.dialog_text = "The shift is unfinished. Unsaved progress will be lost." if active else "There are unsaved changes. Save them before leaving?"
+	leave_dialog.ok_button_text = "Discard and leave"
+	if not active:
+		leave_dialog.add_button("Save and leave",true,"save")
+	add_child(leave_dialog)
+	leave_dialog.confirmed.connect(func(): close_leave_dialog(); finish_leave(quit_game))
+	leave_dialog.canceled.connect(close_leave_dialog)
+	leave_dialog.custom_action.connect(func(action):
+		if action == "save":
+			close_leave_dialog()
+			if save_campaign():
+				finish_leave(quit_game))
+	leave_dialog.popup_centered()
+	refresh()
+
+func close_leave_dialog():
+	if is_instance_valid(leave_dialog):
+		leave_dialog.hide()
+		leave_dialog.queue_free()
+		leave_dialog = null
+
+func finish_leave(quit_game: bool):
+	if quit_game:
+		get_tree().quit()
+		return
 	if is_instance_valid(tutorial):
 		tutorial.hide()
 		tutorial.queue_free()
 		tutorial = null
 		plant_controls.set_process_unhandled_key_input(true)
-		selecting = true
-		plant = Plant.new()
-		station.plant = plant
-		menu.show_home()
-		refresh()
-		return
-	if selecting:
-		return
-	if plant.phase == Plant.Phase.RUNNING:
-		plant.toggle()
-	save_campaign()
 	selecting = true
 	equipment_view = false
 	personnel_view = false
 	infrastructure_view = false
+	save_store = null
+	career_slot = -1
+	saved_state = {}
 	plant = Plant.new()
 	station.plant = plant
 	menu.show_home()
@@ -277,7 +348,6 @@ func show_rename():
 	add_child(dialog)
 	dialog.confirmed.connect(func():
 		plant.rename_station(field.text)
-		save_campaign()
 		refresh()
 		dialog.queue_free())
 	dialog.canceled.connect(dialog.queue_free)
@@ -296,11 +366,10 @@ func toggle():
 		return
 	else:
 		plant.toggle()
-		save_campaign()
 	refresh()
 
 func _input(event):
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") and not is_instance_valid(leave_dialog):
 		cancel_navigation()
 
 func cancel_navigation():
@@ -308,7 +377,7 @@ func cancel_navigation():
 		return_home()
 	elif education != null and education.visible:
 		hide_education()
-	elif selecting and menu.page == "history":
+	elif selecting and menu.page in ["history","slots","restore","create"]:
 		menu.show_mode(menu.selected_mode)
 	elif selecting and menu.page != "home":
 		menu.show_home()
@@ -319,6 +388,8 @@ func _notification(what):
 	if not is_node_ready():
 		return
 	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			request_leave(true)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if not selecting and plant.phase == Plant.Phase.PAUSED:
 				return_home()
@@ -330,8 +401,6 @@ func _notification(what):
 		NOTIFICATION_APPLICATION_PAUSED:
 			if plant.phase == Plant.Phase.RUNNING:
 				toggle()
-			else:
-				save_campaign()
 			soundtrack.stream_paused = true
 		NOTIFICATION_APPLICATION_RESUMED:
 			soundtrack.stream_paused = false
@@ -350,13 +419,26 @@ func _physics_process(delta):
 			if is_instance_valid(tutorial) and tutorial.level == 7:
 				tutorial.show_practice_results()
 			else:
-				save_campaign()
+				save_shift_end()
 		if plant.ticks % 4 == 0 or plant.phase != Plant.Phase.RUNNING:
 			if motion_enabled:
 				station.time = plant.ticks / 60.0
 			refresh()
 
+func update_web_leave_warning():
+	if not OS.has_feature("web"):
+		return
+	var needed = not selecting and save_store != null and not is_instance_valid(tutorial) and (in_shift() or plant.make_snapshot() != saved_state)
+	if needed == web_leave_warning:
+		return
+	web_leave_warning = needed
+	if needed:
+		JavaScriptBridge.eval("window.smoothOperatorLeaveWarning = function(e) { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', window.smoothOperatorLeaveWarning);", true)
+	else:
+		JavaScriptBridge.eval("window.removeEventListener('beforeunload', window.smoothOperatorLeaveWarning);", true)
+
 func refresh():
+	update_web_leave_warning()
 	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or plant.grid_fault() or maxf(plant.heat,plant.pressure) >= 75))
 	var live = plant.phase == Plant.Phase.RUNNING
 	play.text = ["Start shift","Pause","Resume","Plan next shift","Plan retry","Plan retry"][plant.phase]
@@ -364,6 +446,11 @@ func refresh():
 		play.text += "   Esc"
 	menu.visible = selecting
 	home_button.visible = not selecting
+	save_button.visible = not selecting and save_store != null and not is_instance_valid(tutorial)
+	save_button.disabled = in_shift()
+	save_button.tooltip_text = "Manual save · Slot %d" % (career_slot+1) if not in_shift() else "Manual saving is only available between shifts."
+	if save_button.visible and (in_shift() or plant.make_snapshot() != saved_state):
+		save_button.text = "Save game"
 	station_button.visible = not selecting
 	station_button.text = plant.station_name
 	station_button.tooltip_text = plant.station_name + (" · Select to rename" if plant.at_report() else "")
@@ -442,7 +529,7 @@ func _draw():
 	var remain = ceili((Plant.DURATION-plant.ticks)/60.0)
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
-	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,670,41,17,MUTED)
+	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,680,64,13,MUTED)
 	if plant.phase == Plant.Phase.READY and not plant.training:
 		label("PLANNING: choose crew modes, then start",280,64,14,GOLD)
 	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
@@ -792,10 +879,30 @@ func draw_personnel():
 			caption = "XP %d/%d  ·  %d Ƒ" % [member.experience,Plant.Crew.REQUIRED_SHIFTS[member.rank],Plant.Crew.WAGES[member.rank]]
 		label(caption,x+12,614,14,MUTED)
 
-func save_campaign():
-	if selecting or plant.training or is_instance_valid(tutorial):
+func save_campaign() -> bool:
+	if selecting or plant.training or is_instance_valid(tutorial) or in_shift() or save_store == null:
+		return false
+	if not save_store.save_manual(career_slot,plant):
+		show_save_failure()
+		return false
+	saved_state = plant.make_snapshot()
+	save_button.text = "Saved"
+	update_web_leave_warning()
+	return true
+
+func save_shift_end():
+	if selecting or is_instance_valid(tutorial) or save_store == null or not plant.at_report():
 		return
-	if plant.save_campaign("",replace_save_history):
-		replace_save_history = false
+	if save_store.save_shift_end(career_slot,plant):
+		saved_state = plant.make_snapshot()
 	else:
-		push_warning("Could not save campaign checkpoint")
+		show_save_failure()
+
+func show_save_failure():
+	var dialog = AcceptDialog.new()
+	dialog.title = "Save failed"
+	dialog.dialog_text = "The checkpoint could not be written. Your previous saved state is still available."
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()

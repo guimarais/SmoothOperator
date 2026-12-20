@@ -1,3 +1,5 @@
+> Historical milestone. Superseded by the career-save-slots requirements.
+
 ## ADDED Requirements
 
 ### Requirement: Retain and restore recent autosaves

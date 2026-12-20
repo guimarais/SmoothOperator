@@ -17,7 +17,7 @@ A Manager planned in Assist SHALL add 1%, 2% or 5% of positive shift profit afte
 - **THEN** the Manager stops coordinating autonomous staff and no Assist profit reward is paid
 
 ### Requirement: Keep rolling mode-specific saves
-Campaign and Free Play SHALL independently retain the five most recent autosave snapshots and allow the player to select an older snapshot. Starting a new game SHALL warn before replacing that mode's history.
+Campaign and Free Play SHALL independently retain ten manual career slots and the ten most recent shift-end autosaves across careers, and allow the player to select an older snapshot. Starting a new game SHALL warn before replacing an occupied manual slot; other autosaves remain until rollover.
 
 #### Scenario: Resume an older save
 - **WHEN** the player selects an older Campaign snapshot
