@@ -59,9 +59,6 @@ The period after power production stops while the plant sheds its remaining heat
 
 ## Pixel art edition
 
-**Turbine follower**:
-An optional control that copies the operator’s chosen power setting to turbine load. The operator can switch back to manual control.
-
 **Accepted energy**:
 Electricity delivered to the grid up to the amount requested during each interval.
 

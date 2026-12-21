@@ -25,7 +25,6 @@ var modes: Array[Button] = []
 var minus: Array[Button] = []
 var plus: Array[Button] = []
 var pump: Button
-var follower: Button
 var equipment_hotspots: Array[Button] = []
 var alerts: Array[Button] = []
 var challenge_choices: Array[Button] = []
@@ -157,11 +156,6 @@ func _ready():
 			changed.emit(false))
 	add_child(balance_slider)
 	balance_slider.hide()
-	var turbine = bounds(2)
-	follower = make_button("",Rect2(turbine.position+Vector2(144,156),Vector2(124,32)),func():
-		plant.set_link(not plant.linked)
-		changed.emit(true),GOLD)
-	follower.add_theme_font_size_override("font_size",12)
 
 func valid_challenge_selection() -> bool:
 	return plant != null and challenge_selected >= 0 and challenge_selected < plant.challenges.size() and plant.challenges[challenge_selected].kind == selected_challenge_kind
@@ -200,7 +194,7 @@ func can_adjust(index: int) -> bool:
 			return false
 		if not (plant.crew.autonomous("Operator") or plant.crew.autonomous("Turbineer") or plant.crew.autonomous("AuxOp") or plant.crew.autonomous("Electrician")):
 			return false
-	return not (index == 2 and plant.linked)
+	return true
 
 func change_value(index: int, delta: int):
 	if not can_adjust(index):
@@ -238,9 +232,6 @@ func refresh(current):
 	pump.visible = role_visible(5)
 	pump.disabled = not (plant.phase == plant.Phase.RUNNING and plant.fault and plant.repair_ticks == 0)
 	pump.text = "Repairing..." if plant.repair_ticks > 0 else ("Backup pump" if plant.fault else "Pump healthy")
-	follower.visible = plant.follower and not plant.crew.autonomous("Turbineer")
-	follower.text = "Linked" if plant.linked else "Link turbine"
-	follower.disabled = plant.phase not in [plant.Phase.READY,plant.Phase.RUNNING]
 	if not valid_challenge_selection():
 		challenge_selected = -1
 	for kind in alerts.size():
@@ -366,7 +357,7 @@ func _draw():
 			4: goal = 100
 		if plant.training and plant.cooling:
 			goal = 55 if index==3 else (100 if index==4 else 0)
-		var width = 120 if index==2 and follower.visible else rect.size.x-24
+		var width = rect.size.x-24
 		draw_rect(Rect2(x+12,y+156,width,12),BG)
 		draw_rect(Rect2(x+12,y+156,width*value/100.0,12),MINT)
 		draw_rect(Rect2(x+12+width*goal/100.0-1,y+152,2,20),GOLD)
