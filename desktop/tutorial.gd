@@ -166,14 +166,14 @@ func show_step():
 			if step == 0:
 				p.phase = Plant.Phase.HANDOVER
 				prompt = "Buy a fresh fuel bundle between shifts. The price doubles during an outage."
-				action("Buy bundle · 350 Ƒ",Rect2(406,630,244,40),func(): p.order_fuel(); advance())
+				action("Buy bundle · 350 Ƒ",Rect2(900,630,300,40),func(): p.order_fuel(); advance())
 			elif step == 1:
 				p.reload_required = true
 				prompt = "The starter core contains nine bundles. Open an outage to replace an old one."
 				action("Open outage",Rect2(460,250,360,48),func(): p.open_outage(); advance())
 			elif step == 2:
 				prompt = "Use the prepaid bundle to refuel. The removed bundle goes into spent fuel storage."
-				action("Replace oldest bundle",Rect2(406,672,244,40),func(): p.refuel(); advance())
+				action("Replace oldest bundle",Rect2(900,672,300,40),func(): p.refuel(); advance())
 			else:
 				prompt = "Each spent bundle costs 10 Ƒ per subsequent shift. Fuel consumption itself carries no charge."
 				finish_button()

@@ -136,7 +136,7 @@ func update_view() -> void:
 	status.text += "Burnup Bonus! +%.1f%%\n" % (100*plant.burnup_bonus())
 	status.text += "Est. life: %.1f shifts · Next retirement: %.1f\n" % [plant.estimated_shifts(), plant.next_retirement_shifts()]
 	status.text += "Fresh: %d / %d   ·   Spent: %d\n" % [plant.fresh_bundles, plant.fuel_capacity(), plant.spent_bundles]
-	status.text += "Cash: %d Ƒ   ·   Loans: %d Ƒ (%d/3)" % [roundi(plant.cash), roundi(loans), plant.emergency_loans.size()]
+	status.text += "Funds: %d Ƒ   ·   Loans: %d Ƒ (%d/3)" % [roundi(plant.cash), roundi(loans), plant.emergency_loans.size()]
 	detail.text = "Select a bundle to inspect it. During an outage, select two positions or drag to swap."
 	if selected >= 0:
 		var age: float = plant.core_bundles[selected]

@@ -59,9 +59,6 @@ The period after power production stops while the plant sheds its remaining heat
 
 ## Pixel art edition
 
-**Turbine follower**:
-An optional control that copies the operator’s chosen power setting to turbine load. The operator can switch back to manual control.
-
 **Accepted energy**:
 Electricity delivered to the grid up to the amount requested during each interval.
 
@@ -80,8 +77,12 @@ Money earned from a shift before expenses.
 **Fuel inventory**:
 Fuel the player has bought and still has available for generation.
 
+**Funds**:
+The fermis available to the player for purchases and operating expenses.
+_Avoid_: Cash.
+
 **Fuel purchase**:
-An exchange of cash for fuel inventory.
+An exchange of funds for fuel inventory.
 
 **Fuel expense**:
 The purchase cost of new fuel bundles. Consuming fuel already purchased reduces remaining core endurance without a further expense.

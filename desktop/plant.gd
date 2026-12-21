@@ -54,8 +54,6 @@ var manager_reward := 0.0
 var planned_manager_rate := 0.0
 var unlocked := false
 var installed_this_stop := false
-var follower := false
-var linked := false
 var efficient := false
 var upgraded_rpv := false
 var upgraded_steam := false
@@ -395,8 +393,6 @@ func set_role_auto(role: String, enabled: bool):
 	for event in challenges:
 		if CHALLENGE_ROLES[event.kind] == role:
 			event.response_due = -1
-	if role == "Turbineer" and enabled:
-		linked = false
 
 func delegated(key: String) -> bool:
 	return not training and crew.autonomous(CONTROL_ROLES[key])
@@ -446,8 +442,6 @@ func update_crew():
 			"Turbineer": load = mini(100, aim)
 			"AuxOp": flow = mini(100, maxi(aim + 22, roundi(power) + 20))
 			"Electrician": export_setting = mini(100, aim + 2)
-	if linked:
-		load = rods
 
 
 func _init():
@@ -611,27 +605,6 @@ func refuel() -> void:
 		index = core_bundles.find(core_bundles.max())
 	install_bundle(index)
 
-func can_upgrade() -> bool:
-	return phase == Phase.HANDOVER and unlocked and not installed_this_stop and cash >= Campaign.UPGRADE_PRICE
-
-func buy_follower() -> void:
-	if can_upgrade() and not follower:
-		cash -= Campaign.UPGRADE_PRICE
-		installed_this_stop = true
-		follower = true
-		linked = not crew.autonomous("Turbineer")
-		if linked:
-			load = rods
-
-func buy_efficiency() -> void:
-	if can_upgrade() and not efficient:
-		install_model(2, 1)
-
-func set_link(enabled: bool) -> void:
-	linked = enabled and follower and not crew.autonomous("Turbineer")
-	if linked:
-		load = rods
-
 func adjust_dispatch(value: int) -> void:
 	if not training and phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Manager"):
 		dispatch_target = clampi(value,0,100)
@@ -642,11 +615,9 @@ func adjust_export(value: int) -> void:
 		export_setting = clampi(value,0,100)
 
 func adjust(key: String, value: int) -> void:
-	if phase not in [Phase.READY, Phase.RUNNING] or (linked and key == "load") or delegated(key):
+	if phase not in [Phase.READY, Phase.RUNNING] or delegated(key):
 		return
 	set(key, clampi(value,0,100))
-	if linked:
-		load = rods
 
 func toggle() -> void:
 	if at_report():
@@ -662,14 +633,10 @@ func toggle() -> void:
 		elif phase != Phase.HANDOVER:
 			for key in starting_state:
 				set(key, starting_state[key])
-			if linked:
-				load = rods
 			reason = ""
 		else:
 			shift += 1
 			remember_plant()
-		if linked:
-			load = rods
 		installed_this_stop = false
 		ticks = 0
 		fuel_retirements = 0
@@ -842,7 +809,7 @@ const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","core_size","core_bundles","fresh_storage_upgraded","emergency_loans","career_over","outage_fee","fuel_retirements","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
-	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
+	"efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects"
 ]
 
