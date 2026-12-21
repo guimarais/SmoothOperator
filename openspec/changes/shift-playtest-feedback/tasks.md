@@ -24,6 +24,7 @@
 - [x] 3.4 Implement eight staged Alfredo tutorial levels.
 - [x] 3.5 Add plant and fleet infrastructure catalogs, purchase screens, sprites, indicators and effects.
 - [x] 3.6 Verify relevant gameplay, saves and visual layouts; record human playtest gaps.
+- [ ] 3.7 Plan and implement a tutorial revamp in a future change. Review the existing eight Alfredo-led lessons and current gameplay, agree on the revised learning experience and requirements, then playtest and verify the implementation.
 
 ## Verification
 
