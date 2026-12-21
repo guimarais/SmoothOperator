@@ -71,9 +71,9 @@ func _initialize():
 	p.settle(Plant.Phase.TRIPPED)
 	assert(p.cash == balance)
 	p.open_outage()
-	assert(p.outage_wages == 20 and p.cash == balance-20)
+	assert(p.outage_wages == 20 and p.cash == balance-20-p.outage_fee)
 	p.open_outage()
-	assert(p.cash == balance-20)
+	assert(p.cash == balance-20-p.outage_fee)
 	var path = "user://personnel-test.save"
 	assert(p.save_campaign(path))
 	var loaded = Plant.new()
@@ -106,7 +106,7 @@ func _initialize():
 	assisted.requested = 100
 	assisted.accepted = 100
 	assisted.settle(Plant.Phase.HANDOVER)
-	assert(assisted.bonus == 120)
+	assert(assisted.bonus == Plant.Campaign.BONUS)
 	var apprentice = automatic_shift(0)
 	var master = automatic_shift(2)
 	print("Autonomous delivery %.2f%% (Apprentice) vs %.2f%% (Master)" % [apprentice.coverage(),master.coverage()])

@@ -1,11 +1,11 @@
 extends SceneTree
 
 const CHECKPOINT = "user://mobile-lifecycle-test.save"
+const CareerSaves = preload("res://career_saves.gd")
 
 class TestConsole extends "res://main.gd":
-	func save_campaign():
-		if not selecting and not plant.training:
-			assert(plant.save_campaign(CHECKPOINT))
+	func open_save_store(_game_mode: String):
+		return CareerSaves.new(CHECKPOINT)
 
 func _initialize():
 	call_deferred("verify")
@@ -14,6 +14,7 @@ func verify():
 	var game = TestConsole.new()
 	root.add_child(game)
 	game.start_game("free-play", "starter", "Mobile test", false)
+	var saved = FileAccess.get_file_as_bytes(CHECKPOINT)
 	game.toggle()
 	game.soundtrack.play()
 	game.plant.ticks = 120
@@ -29,24 +30,20 @@ func verify():
 	game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	assert(game.plant.phase == game.Plant.Phase.PAUSED)
 	assert(not game.soundtrack.stream_paused)
-	var restored = game.Plant.new()
-	assert(restored.load_campaign(CHECKPOINT))
-	assert(restored.phase == game.Plant.Phase.PAUSED)
-	assert(restored.ticks == elapsed)
-	assert(restored.challenges[0].age == challenge_age)
-	game.plant = restored
-	game.station.plant = restored
-	game.refresh()
+	assert(FileAccess.get_file_as_bytes(CHECKPOINT) == saved)
+	assert(not game.save_campaign())
 	game.play.pressed.emit()
 	assert(game.plant.phase == game.Plant.Phase.RUNNING)
 	game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	assert(game.plant.phase == game.Plant.Phase.PAUSED)
 	game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert(is_instance_valid(game.leave_dialog) and not game.selecting)
+	game.leave_dialog.confirmed.emit()
 	assert(game.selecting)
-	restored = null
+	assert(FileAccess.get_file_as_bytes(CHECKPOINT) == saved)
 	game.soundtrack.stop()
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(CHECKPOINT)
-	print("Mobile pause, save, restore, touch resume and Android back checks passed")
+	print("Mobile pause, no mid-shift writes, touch resume and Android back warning passed")
 	quit()

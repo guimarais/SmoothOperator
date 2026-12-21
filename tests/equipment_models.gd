@@ -33,7 +33,7 @@ func _initialize():
 	assert(restored.load_campaign(path))
 	assert(restored.equipment_models == p.equipment_models)
 	var file = FileAccess.open(path, FileAccess.READ)
-	var legacy = file.get_var()
+	var legacy = file.get_var().history[0]
 	file.close()
 	legacy.erase("equipment_models")
 	legacy.upgraded_rpv = true

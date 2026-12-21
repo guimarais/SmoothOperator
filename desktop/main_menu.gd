@@ -1,12 +1,17 @@
 extends Control
 
-signal start_requested(game_mode: String, scenario: String, station_name: String, resume: bool)
+signal start_requested(game_mode: String, scenario: String, station_name: String, resume: bool, slot: int)
+signal continue_requested(game_mode: String)
+signal restore_requested(game_mode: String, autosave_index: int, slot: int)
 signal education_requested
 signal training_requested
 signal motion_changed(enabled: bool)
 signal music_changed(enabled: bool)
+signal skip_music_requested
+signal tilt_changed(enabled: bool)
 
 const Plant = preload("res://plant.gd")
+const CareerSaves = preload("res://career_saves.gd")
 const Pixels = preload("res://pixels.gd")
 const BG = Color("101629")
 const PANEL = Color("1c263f")
@@ -18,8 +23,12 @@ const SETTINGS_PATH = "user://smooth-operator-settings.cfg"
 var page := "home"
 var selected_mode := "campaign"
 var selected_scenario := "starter"
+var selected_slot := 0
+var selected_auto := 0
+var slot_purpose := "load"
 var music := true
 var motion := true
+var tilt := false
 var fullscreen := false
 var controls := []
 var name_input: LineEdit
@@ -31,6 +40,7 @@ func _ready():
 	var settings = ConfigFile.new()
 	if settings.load(SETTINGS_PATH) == OK:
 		motion = settings.get_value("display","motion",true)
+		tilt = settings.get_value("controls","tilt",false)
 		music = settings.get_value("audio","music",true)
 		fullscreen = settings.get_value("display","fullscreen",false)
 	apply_display()
@@ -97,13 +107,103 @@ func show_mode(game_mode: String):
 	selected_mode = game_mode
 	selected_scenario = "starter"
 	message = ""
-	button("Continue",40,170,284,func():
-		start_requested.emit(selected_mode,"starter","",true))
-	var continue_button = controls[-1]
-	continue_button.disabled = not FileAccess.file_exists(Plant.mode_save_path(selected_mode))
-	button("New Game",346,170,284,func(): show_create())
+	var saves = CareerSaves.for_mode(selected_mode)
+	var continue_button = button("Continue",40,170,270,func(): continue_requested.emit(selected_mode))
+	continue_button.disabled = saves.continue_record() == null
+	button("New Game",340,170,270,func(): show_slots("new"))
+	var load_button = button("Load Game",640,170,270,func(): show_slots("load"))
+	load_button.disabled = saves.data.slots.all(func(slot): return slot == null)
+	var history_button = button("Autosave History",940,170,270,show_history)
+	history_button.disabled = saves.data.autosaves.is_empty()
 	button("Back",40,266,180,show_home,GOLD)
+	if not saves.readable:
+		message = "The save file could not be read."
 	queue_redraw()
+
+func checkpoint_label(record: Dictionary) -> String:
+	var snapshot = record.snapshot
+	var phase = clampi(int(snapshot.get("phase",0)),0,5)
+	var status = ["Planning","In progress","Paused","Handover","Tripped","Fuel exhausted"][phase]
+	if snapshot.get("outage",false):
+		status = "Outage"
+	var saved_at = str(record.get("saved_at","Legacy save")).replace("T"," ").left(19)
+	return "%s · Shift %d · %s · %.0f Ƒ · %s" % [snapshot.get("station_name",Plant.Campaign.TITLE), snapshot.get("shift",1),status,snapshot.get("cash",0),saved_at]
+
+func slot_button(title: String, index: int, callback: Callable, color := MUTED) -> Button:
+	var entry = button(title,40+int(index/5)*600,68+(index%5)*49,570,callback,color)
+	entry.clip_text = true
+	entry.add_theme_font_size_override("font_size",13)
+	entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style = entry.get_theme_stylebox(state).duplicate()
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		entry.add_theme_stylebox_override(state,style)
+	entry.tooltip_text = title
+	return entry
+
+func show_slots(purpose: String):
+	clear_controls()
+	page = "slots"
+	slot_purpose = purpose
+	message = ""
+	var saves = CareerSaves.for_mode(selected_mode)
+	for index in CareerSaves.LIMIT:
+		var record = saves.slot_record(index)
+		var title = "%02d · %s" % [index+1,checkpoint_label(record) if record != null else "Empty"]
+		var entry = slot_button(title,index,func():
+			selected_slot = index
+			if purpose == "new":
+				show_create()
+			else:
+				start_requested.emit(selected_mode,"starter","",true,index))
+		entry.disabled = (purpose == "load" and record == null) or not saves.readable
+	button("Back",1010,10,200,func(): show_mode(selected_mode),GOLD)
+	queue_redraw()
+
+func show_history():
+	clear_controls()
+	page = "history"
+	message = ""
+	var saves = CareerSaves.for_mode(selected_mode)
+	for index in saves.data.autosaves.size():
+		var record = saves.data.autosaves[index]
+		var title = "%sSlot %02d · %s" % ["Latest · " if index == 0 else "",record.slot+1,checkpoint_label(record)]
+		slot_button(title,index,func(): show_restore_slots(index),MINT if index == 0 else MUTED)
+	if saves.data.autosaves.is_empty():
+		message = "No completed-shift autosaves available."
+	button("Back",1010,10,200,func(): show_mode(selected_mode),GOLD)
+	queue_redraw()
+
+func show_restore_slots(index: int):
+	clear_controls()
+	page = "restore"
+	selected_auto = index
+	message = ""
+	var saves = CareerSaves.for_mode(selected_mode)
+	if index < 0 or index >= saves.data.autosaves.size():
+		show_history()
+		return
+	var source = saves.data.autosaves[index]
+	for slot in CareerSaves.LIMIT:
+		var record = saves.slot_record(slot)
+		var original = record != null and record.career_id == source.career_id
+		var title = "%02d · %s%s" % [slot+1,"Original · " if original else "",checkpoint_label(record) if record != null else "Empty"]
+		slot_button(title,slot,func(): confirm_restore(index,slot),MINT if original else MUTED)
+	button("Back",1010,10,200,show_history,GOLD)
+	queue_redraw()
+
+func confirm_restore(index: int, slot: int):
+	var saves = CareerSaves.for_mode(selected_mode)
+	var occupied = saves.slot_record(slot) != null
+	var dialog = ConfirmationDialog.new()
+	dialog.title = "Restore autosave?"
+	dialog.ok_button_text = "Restore"
+	dialog.dialog_text = "Replace the career in slot %d with this autosave?" % (slot+1) if occupied else "Restore this autosave into empty slot %d?" % (slot+1)
+	add_child(dialog)
+	dialog.confirmed.connect(func(): restore_requested.emit(selected_mode,index,slot); dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func show_create():
 	clear_controls()
@@ -121,15 +221,16 @@ func show_create():
 	if selected_mode == "free-play":
 		for i in Plant.SCENARIOS.size():
 			var scenario = Plant.SCENARIOS[i]
-			var title = ["Starter PWR","Established station","Small fleet · Later"][i]
-			var choice = button(title,520+i*243,114,221,func():
+			var title = ["Starter PWR","Established","Fleet · Later","Medium 4×4","Large 5×5"][i]
+			var choice = button(title,520+i*143,114,135,func():
 				selected_scenario = scenario
 				update_scenario_buttons(),PANEL.lightened(0.55))
+			choice.add_theme_font_size_override("font_size",13)
 			choice.disabled = scenario == "fleet"
 			choice.set_meta("scenario",scenario)
 		update_scenario_buttons()
 	button("Start station",40,211,284,confirm_start)
-	button("Back",346,211,180,func(): show_mode(selected_mode),GOLD)
+	button("Back",346,211,180,func(): show_slots("new"),GOLD)
 	queue_redraw()
 
 func update_scenario_buttons():
@@ -139,22 +240,23 @@ func update_scenario_buttons():
 			var style = item.get_theme_stylebox("normal").duplicate()
 			style.bg_color = MINT if active else Color("8c9bb4")
 			item.add_theme_stylebox_override("normal",style)
-			var base = ["Starter PWR","Established station","Small fleet · Later"][Plant.SCENARIOS.find(item.get_meta("scenario"))]
+			var base = ["Starter PWR","Established","Fleet · Later","Medium 4×4","Large 5×5"][Plant.SCENARIOS.find(item.get_meta("scenario"))]
 			item.text = ("✓  " if active else "") + base
 	queue_redraw()
 
 func confirm_start():
 	var name_value = name_input.text
-	if FileAccess.file_exists(Plant.mode_save_path(selected_mode)):
+	if CareerSaves.for_mode(selected_mode).slot_record(selected_slot) != null:
 		var dialog = ConfirmationDialog.new()
 		dialog.title = "Start a new game?"
-		dialog.dialog_text = "Replace the saved game for this mode?"
+		dialog.ok_button_text = "Replace slot"
+		dialog.dialog_text = "Replace career slot %d? Its historical shift-end autosaves will remain until they roll off." % (selected_slot+1)
 		add_child(dialog)
-		dialog.confirmed.connect(func(): start_requested.emit(selected_mode,selected_scenario,name_value,false); dialog.queue_free())
+		dialog.confirmed.connect(func(): start_requested.emit(selected_mode,selected_scenario,name_value,false,selected_slot); dialog.queue_free())
 		dialog.canceled.connect(dialog.queue_free)
 		dialog.popup_centered()
 	else:
-		start_requested.emit(selected_mode,selected_scenario,name_value,false)
+		start_requested.emit(selected_mode,selected_scenario,name_value,false,selected_slot)
 
 func show_settings():
 	clear_controls()
@@ -176,6 +278,13 @@ func show_settings():
 		save_settings()
 		music_changed.emit(music)
 		show_settings(),GOLD)
+	button("Skip normal track",40,194,280,func(): skip_music_requested.emit(),GOLD)
+	if OS.has_feature("mobile"):
+		button("Tilt controls: "+("On" if tilt else "Off"),342,194,280,func():
+			tilt = not tilt
+			save_settings()
+			tilt_changed.emit(tilt)
+			show_settings(),GOLD)
 	button("Back",40,266,180,show_home,GOLD)
 	queue_redraw()
 
@@ -188,6 +297,7 @@ func save_settings():
 	config.set_value("display","fullscreen",fullscreen)
 	config.set_value("display","motion",motion)
 	config.set_value("audio","music",music)
+	config.set_value("controls","tilt",tilt)
 	config.save(SETTINGS_PATH)
 
 func text_at(text: String, x: int, y: int, size := 18, color := WHITE):
@@ -209,15 +319,21 @@ func _draw():
 	elif page == "mode":
 		text_at("Campaign" if selected_mode == "campaign" else "Free Play",40,54,34)
 		text_at("Coastal Station campaign" if selected_mode == "campaign" else "An open-ended power business.",40,88,18,MUTED)
-		text_at("Continue an existing save or start a new station.",40,123,18,MUTED)
+		text_at("Continue your last career, load a manual save, or restore a shift-end autosave.",40,123,18,MUTED)
+	elif page == "history":
+		text_at("Campaign shift-end autosaves" if selected_mode == "campaign" else "Free Play shift-end autosaves",40,44,28)
+	elif page in ["slots","restore"]:
+		text_at("Restore autosave into slot" if page == "restore" else ("Choose a slot for New Game" if slot_purpose == "new" else "Load manual save"),40,44,28)
 	elif page == "create":
-		text_at("Name your station",40,54,30)
+		text_at("Name your station · Slot %d" % (selected_slot+1),40,54,30)
 		text_at("Station name",40,106,16,MUTED)
 		if selected_mode == "free-play":
 			text_at("Starting scenario",520,106,16,MUTED)
 			var descriptions = {"starter":"One starter reactor and a small budget.",
 				"established":"An experienced crew, upgraded equipment and extra capital.",
-				"fleet":"Available when fleet management is implemented."}
+				"fleet":"Available when fleet management is implemented.",
+				"medium":"A medium reactor with 16 fuel positions.",
+				"large":"A large reactor with 25 fuel positions."}
 			text_at(descriptions[selected_scenario],520,185,17,MUTED)
 	elif page == "settings":
 		text_at("Settings",40,55,34)

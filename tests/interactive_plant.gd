@@ -20,7 +20,16 @@ func _initialize():
 	cards.refresh(p)
 	assert(cards.headers.size() == 6 and cards.modes.size() == 6 and cards.equipment_hotspots.size() == 6)
 	assert(cards.plus[0].disabled)
+	assert(cards.headers[4].visible and cards.headers[5].visible)
+	assert(cards.bounds(1).end.x < cards.bounds(3).position.x and cards.bounds(3).end.x < cards.bounds(2).position.x)
 	p.toggle()
+	p.event_schedule = [{"tick": 68 * Plant.HZ, "kind": 3}]
+	cards.refresh(p)
+	assert(not cards.headers[4].visible and not cards.headers[5].visible)
+	p.fault = true
+	cards.refresh(p)
+	assert(cards.pump.visible)
+	p.fault = false
 	for i in range(Plant.DURATION):
 		if i % Plant.INTERVAL == 0:
 			set_control(cards,1,"rods",mini(100,p.target()+5))
@@ -29,6 +38,8 @@ func _initialize():
 		if p.fault and p.repair_ticks == 0:
 			cards.refresh(p)
 			cards.pump.pressed.emit()
+			assert(cards.challenge_selected >= 0)
+			cards.challenge_choices[1].pressed.emit()
 			assert(p.repair_ticks > 0)
 		p.tick()
 		if i % 60 == 0:

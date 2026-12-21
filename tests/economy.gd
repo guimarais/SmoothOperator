@@ -4,6 +4,7 @@ const Plant = preload("res://plant.gd")
 
 func run_shift(p):
 	p.toggle()
+	p.event_schedule.clear()
 	for i in Plant.DURATION:
 		p.adjust("rods", p.target() + 5)
 		p.adjust("flow", p.target() + 5)
@@ -33,7 +34,7 @@ func _initialize():
 		assert(p.can_upgrade())
 		var cash = p.cash
 		p.order_fuel()
-		assert(p.ordered and not p.order_ready)
+		assert(p.fresh_bundles == 1)
 		assert(p.cash == cash - p.Campaign.RELOAD_PRICE)
 		p.settle(Plant.Phase.HANDOVER)
 		assert(p.cash == cash - p.Campaign.RELOAD_PRICE)
@@ -68,40 +69,23 @@ func _initialize():
 	linked.toggle()
 	assert(linked.fuel == remaining and linked.follower)
 	linked.cash = 0
-	linked.ordered = false
-	linked.order_ready = false
-	linked.fuel = 0.0001
+	linked.fresh_bundles = 0
+	linked.core_bundles.fill(-1.0)
+	linked.core_bundles[0] = 0.99999
+	linked.refresh_core_fuel()
 	linked.toggle()
-	linked.tick()
+	linked.adjust("rods",80)
+	for i in 300:
+		linked.tick()
+		if linked.phase == Plant.Phase.EMPTY:
+			break
 	assert(linked.phase == Plant.Phase.EMPTY)
 	linked.open_outage()
 	assert(linked.outage and linked.output == 0)
 	linked.refuel()
-	assert(linked.fuel > 0 and linked.cash < 0)
+	assert(linked.fuel > 0 and not linked.emergency_loans.is_empty())
 	linked.toggle()
 	assert(linked.phase == Plant.Phase.READY)
-	var cycle = Plant.new()
-	for i in range(6):
-		if i > 0:
-			cycle.toggle()
-		run_shift(cycle)
-		if i == 3:
-			cycle.order_fuel()
-		print("Shift ", i+1, " remaining ", cycle.estimated_shifts())
-	assert(cycle.reload_required and cycle.order_ready)
-	cycle.toggle()
-	assert(cycle.at_report())
-	cycle.open_outage()
-	var balance_before = cycle.cash
-	var oldest = cycle.batch_age.duplicate()
-	cycle.refuel()
-	assert(cycle.cash == balance_before and cycle.fuel == cycle.Campaign.CYCLE_BUDGET)
-	assert(cycle.batch_age[0] == 0 and cycle.batch_age[1] == oldest[1] and cycle.batch_age[2] == oldest[2])
-	cycle.refuel()
-	assert(cycle.cash == balance_before)
-	cycle.toggle()
-	assert(cycle.phase == Plant.Phase.READY)
-
 	var efficient_cycle = Plant.new()
 	efficient_cycle.efficient = true
 	for i in range(6):
