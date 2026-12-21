@@ -136,21 +136,21 @@ func update_view() -> void:
 	status.text += "Burnup Bonus! +%.1f%%\n" % (100*plant.burnup_bonus())
 	status.text += "Est. life: %.1f shifts · Next retirement: %.1f\n" % [plant.estimated_shifts(), plant.next_retirement_shifts()]
 	status.text += "Fresh: %d / %d   ·   Spent: %d\n" % [plant.fresh_bundles, plant.fuel_capacity(), plant.spent_bundles]
-	status.text += "Cash: %.0f Ƒ   ·   Loans: %.0f Ƒ (%d/3)" % [plant.cash, loans, plant.emergency_loans.size()]
+	status.text += "Cash: %d Ƒ   ·   Loans: %d Ƒ (%d/3)" % [roundi(plant.cash), roundi(loans), plant.emergency_loans.size()]
 	detail.text = "Select a bundle to inspect it. During an outage, select two positions or drag to swap."
 	if selected >= 0:
 		var age: float = plant.core_bundles[selected]
 		detail.text = "Position %d: %s" % [selected+1, "empty" if age < 0 else "%.0f%% used · %.0f%% remaining" % [100*age, 100*(1-age)]]
 	outage_button.visible = not plant.outage
 	var due = plant.OUTAGE_BASE_FEE*(1-plant.outage_discount()) + plant.crew.payroll()
-	outage_button.text = "Start outage · %.0f Ƒ + %d Ƒ payroll" % [plant.OUTAGE_BASE_FEE*(1-plant.outage_discount()), plant.crew.payroll()]
+	outage_button.text = "Start outage · %d Ƒ + %d Ƒ payroll" % [roundi(plant.OUTAGE_BASE_FEE*(1-plant.outage_discount())), plant.crew.payroll()]
 	if plant.reload_required and plant.cash < due:
-		outage_button.text += " · Loan %.0f Ƒ" % (due-plant.cash)
+		outage_button.text += " · Loan %d Ƒ" % roundi(due-plant.cash)
 	outage_button.tooltip_text = "The outage takes one shift. Training advances; no electricity revenue is earned."
 	outage_button.disabled = plant.career_over or (plant.cash < plant.OUTAGE_BASE_FEE*(1-plant.outage_discount()) + plant.crew.payroll() and (not plant.reload_required or plant.emergency_loans.size() >= 3))
 	buy_button.text = "Buy fresh bundle · %d Ƒ" % plant.fuel_bundle_price()
 	if plant.outage and plant.reload_required and plant.fresh_bundles == 0 and plant.cash < plant.fuel_bundle_price():
-		buy_button.text += " · Loan %.0f Ƒ" % (plant.fuel_bundle_price()-plant.cash)
+		buy_button.text += " · Loan %d Ƒ" % roundi(plant.fuel_bundle_price()-plant.cash)
 	buy_button.disabled = not plant.can_order()
 	install_button.visible = plant.outage
 	install_button.disabled = selected < 0 or plant.fresh_bundles <= 0
