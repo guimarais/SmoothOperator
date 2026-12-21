@@ -481,6 +481,7 @@ func refresh():
 	if not OS.has_feature("mobile") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
 		play.text += "   Esc"
 	menu.visible = selecting
+	station.update_sky(selecting, motion_enabled)
 	home_button.visible = not selecting
 	save_button.visible = not selecting and save_store != null and not is_instance_valid(tutorial)
 	save_button.disabled = in_shift()
