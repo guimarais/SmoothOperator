@@ -1,0 +1,4 @@
+## Future design
+The Maintenance workshop reduces routine upkeep by 20%, excluding payroll, spent-fuel storage and outage fees. All equipment families can be inspected at handover but installed only during an outage. Multiple affordable installations may be made in one outage.
+
+Turbine, steam generator and switchyard each use sequential +5% and +10% total levels. The second purchase costs three times the first; prices are provisional and require balance playtesting. Turbine improvements increase conversion efficiency throughout the operating range, subject to settings and plant limits. Steam-generator upgrades increase heat-transfer capacity, and switchyard upgrades increase export capacity; those benefits matter when the relevant capacity is limiting. Reactor-vessel upgrade choices and effects remain unchanged except for outage installation. Consult `docs/research/pwr-equipment-upgrades.md`; equipment limits and values are game abstractions.
