@@ -10,3 +10,4 @@
 ## Verification
 
 - Godot 4.5.1 headless: main-screen routing and geometry, browser audio, game modes, career save slots, and accessibility/atmosphere checks passed. Desktop and an 800×450 window were rendered and inspected; compact layout hides descriptions. Existing animation preference controls the plant backdrop. Physical-phone testing remains pending.
+- After adding detail to all four illustrations, inspected the desktop screen again and reran the main-screen routing check, strict validation and `git diff --check`.
