@@ -1,0 +1,2 @@
+## Design
+Retain `desktop/audio/grid_dub.wav` unchanged. Replace the compositions in `desktop/audio/coastal.wav` and `desktop/audio/night_shift.wav` with distinct relaxed 8-bit dub-style music. Preserve the existing asset names and playlist integration unless implementation requires a documented change. The player reports the existing tracks sound identical or nearly identical; verify the replacements by listening rather than assuming a playback malfunction. Retain title and emergency tracks, track rotation, interruption recovery, skipping and the music setting.
