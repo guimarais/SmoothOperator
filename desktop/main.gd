@@ -93,8 +93,15 @@ func _ready():
 	play = button("Start campaign",1072,14,180,MINT,toggle)
 	home_button = button("Home",584,14,78,GOLD,return_home)
 	save_button = button("Save game",674,14,120,MINT,func(): save_campaign(); refresh())
-	station_button = button("",327,14,247,MINT,show_rename)
-	station_button.add_theme_font_size_override("font_size",15)
+	station_button = button("",72,14,480,MINT,show_rename)
+	station_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	station_button.add_theme_font_size_override("font_size",26)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color.TRANSPARENT
+		station_button.add_theme_stylebox_override(state,style)
+		station_button.add_theme_color_override("font_" + state + "_color", MINT if state == "hover" else WHITE)
+	station_button.add_theme_color_override("font_color",WHITE)
 	emergency = button("SCRAM",1134,660,108,RED,func():
 		plant.trip("Manual SCRAM")
 		if is_instance_valid(tutorial) and tutorial.level == 7:
@@ -556,16 +563,14 @@ func panel(x,y,w,h,color = PANEL):
 func _draw():
 	panel(0,0,1280,720,BG)
 	Pixels.draw(self,"cat",23,14,2)
-	label("Smooth Operator",72,44,26)
 	if selecting:
+		label("Smooth Operator",72,44,26)
 		label("REACTOR MANAGEMENT",347,41,16,MUTED)
 		return
 	var remain = ceili((Plant.DURATION-plant.ticks)/60.0)
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
 	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,680,64,13,MUTED)
-	if plant.phase == Plant.Phase.READY and not plant.training:
-		label("PLANNING: choose crew modes, then start",280,64,14,GOLD)
 	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
 	if not outage_button.visible or not plant.reload_required:
 		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 or plant.outage else MINT)
