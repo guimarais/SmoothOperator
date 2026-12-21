@@ -127,7 +127,7 @@ func checkpoint_label(record: Dictionary) -> String:
 	if snapshot.get("outage",false):
 		status = "Outage"
 	var saved_at = str(record.get("saved_at","Legacy save")).replace("T"," ").left(19)
-	return "%s · Shift %d · %s · %.0f Ƒ · %s" % [snapshot.get("station_name",Plant.Campaign.TITLE), snapshot.get("shift",1),status,snapshot.get("cash",0),saved_at]
+	return "%s · Shift %d · %s · %d Ƒ · %s" % [snapshot.get("station_name",Plant.Campaign.TITLE), snapshot.get("shift",1),status,roundi(snapshot.get("cash",0)),saved_at]
 
 func slot_button(title: String, index: int, callback: Callable, color := MUTED) -> Button:
 	var entry = button(title,40+int(index/5)*600,68+(index%5)*49,570,callback,color)

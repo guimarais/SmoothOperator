@@ -570,10 +570,10 @@ func _draw():
 	var remain = ceili((Plant.DURATION-plant.ticks)/60.0)
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
-	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,680,64,13,MUTED)
-	label("%02d:%02d" % [remain/60,remain%60],820,45,29)
+	label("%02d:%02d" % [remain/60,remain%60],800,45,29)
+	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,885,42,13,MUTED)
 	if not outage_button.visible or not plant.reload_required:
-		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],945,41,16,RED if plant.phase>=4 or plant.outage else MINT)
+		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],973,41,16,RED if plant.phase>=4 or plant.outage else MINT)
 	if plant.at_report():
 		if infrastructure_view:
 			draw_infrastructure()
@@ -634,7 +634,7 @@ func draw_sidebars():
 	meter(1044,630,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,GOLD)
 	label("Delivery · %.0f%% / 90%%" % plant.coverage(),1044,666,13)
 	meter(1044,674,plant.coverage(),MINT)
-	label("%d Ƒ" % floori(plant.sales),1202,622,13,GOLD)
+	label("%d Ƒ" % roundi(plant.sales),1202,622,13,GOLD)
 
 func draw_dispatch():
 	card(348,604,394,104,PANEL)
@@ -735,7 +735,7 @@ func draw_report():
 		summary += "   •   One installation per handover"
 	draw_string(ThemeDB.fallback_font,Vector2(100,454),summary,HORIZONTAL_ALIGNMENT_LEFT,840,15,MUTED)
 	Pixels.draw(self,"coin",965,440,3)
-	label("Cash   %.2f Ƒ" % plant.cash,1010,453,22,GOLD)
+	label("Cash   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
 	card(20,464,344,236,PANEL)
 	label("Shift statement",40,497,20)
 	var entries = [
@@ -756,7 +756,7 @@ func draw_report():
 			panel(40,y-29,304,2,BG)
 			color = MINT if plant.profit() >= 0 else RED
 		label(entries[i][0],40,y,16,color)
-		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f Ƒ" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
+		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%d Ƒ" % roundi(entries[i][1]),HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
 	for i in range(1 if plant.outage else 3):
 		var x = 386+i*290
 		card(x,464,284,236,[Color("353048"),Color("223c47"),Color("283551")][i])
@@ -785,7 +785,7 @@ func draw_infrastructure():
 	var benefits = Plant.Infrastructure.FLEET_BENEFITS if fleet_view else Plant.Infrastructure.PLANT_BENEFITS
 	var owned = plant.fleet_infrastructure if fleet_view else plant.station_infrastructure
 	label("Fleet infrastructure" if fleet_view else "Station infrastructure",24,425,22)
-	label("Cash %.0f Ƒ" % plant.cash,1010,453,20,GOLD)
+	label("Cash %d Ƒ" % roundi(plant.cash),1010,453,20,GOLD)
 	for i in range(6):
 		var x = 20+i*208
 		card(x,498,200,202,PANEL)
@@ -843,7 +843,7 @@ func draw_equipment():
 	Pixels.draw(self,"cat",26,392,3)
 	label("Plant equipment",100,418,23)
 	label("Major equipment requires an outage.",100,453,13,MUTED)
-	label("Cash   %.0f Ƒ" % plant.cash,1010,453,22,GOLD)
+	label("Cash   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
 	for i in EQUIPMENT_KEYS.size():
 		var x = 20+i*310
 		card(x,460,300,240,PANEL)
@@ -896,7 +896,7 @@ func draw_personnel():
 		summary += "   •   Manager response bonus %.0f%%" % (100*plant.crew.manager_speed_bonus())
 	label(summary,28,454,16,MUTED)
 	Pixels.draw(self,"coin",965,440,3)
-	label("Cash   %.0f Ƒ" % plant.cash,1010,453,22,GOLD)
+	label("Cash   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
 	for i in Plant.Crew.ROLES.size():
 		var role = Plant.Crew.ROLES[i]
 		var member = plant.crew.roster.get(role,{})

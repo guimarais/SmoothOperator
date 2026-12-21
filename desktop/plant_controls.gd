@@ -321,8 +321,9 @@ func _draw():
 		if not role_visible(index):
 			var empty_rect = bounds(index)
 			draw_rect(empty_rect,PANEL)
-			text_at(Crew.ROLES[index],empty_rect.position.x+12,empty_rect.position.y+26,15,MUTED)
-			text_at("No active event",empty_rect.position.x+12,empty_rect.position.y+53,13,MUTED)
+			Pixels.draw(self,ICONS[index],int(empty_rect.position.x+13),int(empty_rect.position.y+14),3)
+			text_at(Crew.ROLES[index],empty_rect.position.x+46,empty_rect.position.y+26,15,MUTED)
+			text_at("No active event",empty_rect.position.x+46,empty_rect.position.y+53,13,MUTED)
 			continue
 		var rect = bounds(index)
 		var x = rect.position.x
