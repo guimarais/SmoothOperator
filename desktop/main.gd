@@ -9,6 +9,7 @@ const Education = preload("res://education.gd")
 const Tutorial = preload("res://tutorial.gd")
 const Soundtrack = preload("res://soundtrack.gd")
 const PlantControls = preload("res://plant_controls.gd")
+const CoreView = preload("res://core_view.gd")
 const BG = Color("101629")
 const PANEL = Color("1c263f")
 const MUTED = Color("acbcd3")
@@ -38,6 +39,9 @@ var web_leave_warning := false
 var order: Button
 var reload_button: Button
 var outage_button: Button
+var core_button: Button
+var core_view: Control
+var fuel_alert: Label
 var follower: Button
 var efficiency: Button
 var equipment_tab: Button
@@ -104,15 +108,22 @@ func _ready():
 	reload_button = button("", 406, 672, 244, MINT, func():
 		plant.refuel()
 		refresh())
-	outage_button = button("Planned outage", 1072,14,180,GOLD,func():
-		plant.open_outage()
-		refresh())
+	outage_button = button("Refuel core", 1072,14,180,GOLD,func():
+		core_view.plant = plant
+		core_view.selected = -1
+		core_view.visible = true
+		core_view.update_view())
 	follower = button("", 696, 631, 244, MINT, func():
 		plant.buy_follower()
 		refresh())
 	efficiency = button("", 986, 631, 244, MINT, func():
 		plant.buy_efficiency()
 		refresh())
+	core_button = button("Inspect core", 360,397,185,MINT,func():
+		core_view.plant = plant
+		core_view.selected = -1
+		core_view.visible = true
+		core_view.update_view())
 	equipment_tab = button("Equipment", 755,397,190,MINT,func():
 		equipment_view = not equipment_view
 		personnel_view = false
@@ -177,6 +188,21 @@ func _ready():
 	add_child(menu)
 	motion_enabled = menu.motion
 	add_child(soundtrack)
+	core_view = CoreView.new()
+	core_view.size = Vector2(1280,720)
+	core_view.visible = false
+	core_view.changed.connect(func(): refresh())
+	core_view.closed.connect(func(): refresh())
+	add_child(core_view)
+	fuel_alert = Label.new()
+	fuel_alert.position = Vector2(365, 72)
+	fuel_alert.size = Vector2(500, 35)
+	fuel_alert.add_theme_font_size_override("font_size", 18)
+	fuel_alert.add_theme_color_override("font_color", GOLD)
+	fuel_alert.add_theme_color_override("font_shadow_color", BG)
+	fuel_alert.add_theme_constant_override("shadow_offset_x", 2)
+	fuel_alert.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(fuel_alert)
 	soundtrack.set_enabled(menu.music)
 	if OS.has_feature("mobile"):
 		get_window().size_changed.connect(fit_mobile_safe_area)
@@ -373,7 +399,10 @@ func _input(event):
 		cancel_navigation()
 
 func cancel_navigation():
-	if is_instance_valid(tutorial) and tutorial.visible:
+	if is_instance_valid(core_view) and core_view.visible:
+		core_view.visible = false
+		refresh()
+	elif is_instance_valid(tutorial) and tutorial.visible:
 		return_home()
 	elif education != null and education.visible:
 		hide_education()
@@ -459,6 +488,8 @@ func refresh():
 	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		play.text = "Campaigns"
 	var report = plant.at_report()
+	fuel_alert.visible = not selecting and not report and plant.fuel_retirements > 0 and not core_view.visible
+	fuel_alert.text = "FUEL RETIRED · Output limited to %.0f%%" % (100 * plant.core_fraction())
 	station.position = Vector2(0,68) if selecting or report else Vector2(128,68)
 	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,2)
 	emergency.position = Vector2(10,660)
@@ -466,6 +497,7 @@ func refresh():
 		equipment_view = false
 		personnel_view = false
 		infrastructure_view = false
+	core_button.visible = report and not selecting and not is_instance_valid(tutorial)
 	personnel_tab.visible = report
 	personnel_tab.text = "Shift report" if personnel_view else "Personnel"
 	equipment_tab.visible = report
@@ -481,16 +513,18 @@ func refresh():
 		action.disabled = not plant.can_buy_infrastructure(index,fleet_view)
 		action.text = "Owned" if owned else "Buy · %d Ƒ" % plant.infrastructure_price(index,fleet_view)
 		action.tooltip_text = (Plant.Infrastructure.FLEET_NAMES[index] + " · " + Plant.Infrastructure.FLEET_BENEFITS[index]) if fleet_view else (Plant.Infrastructure.PLANT_NAMES[index] + " · " + Plant.Infrastructure.PLANT_BENEFITS[index])
-	outage_button.visible = report and not plant.outage and (plant.unlocked or plant.reload_required)
+	outage_button.visible = report and not plant.outage and plant.reload_required
 	play.visible = not selecting and (not outage_button.visible or not plant.reload_required)
 	outage_button.position = Vector2(1072,14) if plant.reload_required else Vector2(365,397)
-	play.disabled = report and plant.reload_required
+	play.disabled = report and (plant.reload_required or plant.career_over)
+	if plant.career_over:
+		play.text = "Game over"
 	if plant.outage:
 		play.text = "Resume plant"
 	order.visible = report and not equipment_view and not personnel_view and not infrastructure_view
 	reload_button.visible = order.visible and plant.outage
-	follower.visible = report and not equipment_view and not personnel_view and not infrastructure_view
-	efficiency.visible = report and not equipment_view and not personnel_view and not infrastructure_view
+	follower.visible = report and not plant.outage and not equipment_view and not personnel_view and not infrastructure_view
+	efficiency.visible = report and not plant.outage and not equipment_view and not personnel_view and not infrastructure_view
 	for index in upgrade_buttons.size():
 		var family = index / 3
 		var model = index % 3
@@ -498,7 +532,7 @@ func refresh():
 		choice.visible = report and equipment_view and not personnel_view
 		var installed = plant.equipment_models[family] == model
 		choice.disabled = installed or not plant.can_install_model(family, model)
-		choice.tooltip_text = "Reload staff saving: %.0f%%" % (100*plant.reload_staff_bonus("Maintenance")) if plant.outage and plant.reloaded else ""
+		choice.tooltip_text = ""
 		choice.text = "%s  ·  %s  ·  %s" % [Plant.MODEL_NAMES[model], Plant.MODEL_EFFECTS[family][model], "Installed" if installed else "%d Ƒ" % plant.installation_price(family,model)]
 	if report:
 		refresh_shop()
@@ -660,9 +694,9 @@ func draw_dispatch():
 
 func refresh_shop():
 	order.disabled = not plant.can_order()
-	order.text = "Buy bundle · %d Ƒ" % plant.fuel_bundle_price() if plant.fresh_bundles < 3 else "Fresh storage full"
+	order.text = "Buy bundle · %d Ƒ" % plant.fuel_bundle_price() if plant.fresh_bundles < plant.fuel_capacity() else "Fresh storage full"
 	reload_button.disabled = not plant.can_refuel()
-	reload_button.text = "Reload complete" if plant.reloaded else ("Replace oldest bundle" if plant.fresh_bundles > 0 else "Buy & reload · %d Ƒ" % plant.fuel_bundle_price())
+	reload_button.text = "Install oldest bundle" if plant.fresh_bundles > 0 else "Buy & reload · %d Ƒ" % plant.fuel_bundle_price()
 	for item in [follower,efficiency]:
 		var owned = plant.follower if item == follower else plant.efficient
 		item.disabled = owned or not plant.can_upgrade()
@@ -678,7 +712,7 @@ func refresh_shop():
 
 func draw_report():
 	var complete = plant.phase == Plant.Phase.HANDOVER
-	var title = "Refuelling outage" if plant.outage else ("Shift complete" if complete else plant.reason)
+	var title = "Game over · Loan unpaid" if plant.career_over else ("Refuelling outage" if plant.outage else ("Shift complete" if complete else plant.reason))
 	Pixels.draw(self,"cat",26,392,3,not complete)
 	label(title,100,418,23,WHITE if complete else RED)
 	var summary = "%.1f%% delivered" % plant.coverage()
@@ -703,10 +737,12 @@ func draw_report():
 		["Grid sales",plant.sales],
 		["Completion bonus",plant.bonus],
 		["Manager reward",plant.manager_reward],
-		["Upkeep (−%.0f%% reload)" % (100*plant.active_reload_discount) if plant.active_reload_discount > 0 else "Upkeep",-plant.upkeep()],
+		["Upkeep",-plant.upkeep()],
 		["Payroll",-plant.wages - plant.outage_wages],
-		["Spent fuel storage",-plant.storage_expense],
-		["Profit",plant.profit()]]
+		["Spent fuel storage",-plant.storage_expense]]
+	if plant.outage:
+		entries.append(["Outage fee", -plant.outage_fee])
+	entries.append(["Profit",plant.profit()])
 	for i in entries.size():
 		var y = 520 + i*24
 		var color = MUTED
@@ -716,27 +752,28 @@ func draw_report():
 			color = MINT if plant.profit() >= 0 else RED
 		label(entries[i][0],40,y,16,color)
 		draw_string(ThemeDB.fallback_font,Vector2(235,y),"%.2f Ƒ" % entries[i][1],HORIZONTAL_ALIGNMENT_RIGHT,108,16,color)
-	for i in range(3):
+	for i in range(1 if plant.outage else 3):
 		var x = 386+i*290
 		card(x,464,284,236,[Color("353048"),Color("223c47"),Color("283551")][i])
 		Pixels.draw(self,["fuel","load","bolt"][i],x+20,485,4)
 		label(["Core & reload","Turbine follower","Efficiency"][i],x+63,509,19)
-	for i in range(3):
-		var age = plant.batch_age[i]
-		var tint = MINT if age < 0.5 else GOLD if age < 1.5 else RED
-		for j in range(5):
-			panel(408+i*76+j*9,543,6,26,tint)
-		if plant.outage and not plant.reloaded and i == plant.batch_age.find(plant.batch_age.max()):
-			panel(408+i*76,574,42,3,WHITE)
+	var overview_size = 60.0 / plant.core_size
+	for i in plant.core_bundles.size():
+		var age: float = plant.core_bundles[i]
+		var tint = MUTED.darkened(0.6) if age < 0 else (Color("2ca02c") if age < 1.0/3 else (Color("ff7f0e") if age < 2.0/3 else Color("d62728")))
+		panel(408+(i%plant.core_size)*overview_size,520+(i/plant.core_size)*overview_size,overview_size-2,overview_size-2,tint)
 	label("Est. %.1f shifts to reload" % plant.estimated_shifts(),406,590,15,MUTED)
-	label("Fresh %d/3 · Spent %d" % [plant.fresh_bundles,plant.spent_bundles],406,611,15,MUTED)
+	label("Fresh %d/%d · Spent %d" % [plant.fresh_bundles,plant.fuel_capacity(),plant.spent_bundles],406,611,15,MUTED)
 	label("Fuel consumed %.1f units" % plant.burned,40,699,13,MUTED)
-	label("Link turbine load to the",696,551,17)
-	label("rod setting you choose.",696,576,17)
-	label("Switch to manual anytime.",696,607,15,MUTED)
-	label("Use 20% less fuel for",986,551,17)
-	label("the same power output.",986,576,17)
-	label("Applies to future shifts.",986,607,15,MUTED)
+	if plant.outage:
+		label("Inspect the core to place fuel and review your plan.",696,551,16,MUTED)
+	else:
+		label("Link turbine load to the",696,551,17)
+		label("rod setting you choose.",696,576,17)
+		label("Switch to manual anytime.",696,607,15,MUTED)
+		label("Use 20% less fuel for",986,551,17)
+		label("the same power output.",986,576,17)
+		label("Applies to future shifts.",986,607,15,MUTED)
 
 func draw_infrastructure():
 	var names = Plant.Infrastructure.FLEET_NAMES if fleet_view else Plant.Infrastructure.PLANT_NAMES

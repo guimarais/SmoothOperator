@@ -221,10 +221,11 @@ func show_create():
 	if selected_mode == "free-play":
 		for i in Plant.SCENARIOS.size():
 			var scenario = Plant.SCENARIOS[i]
-			var title = ["Starter PWR","Established station","Small fleet · Later"][i]
-			var choice = button(title,520+i*243,114,221,func():
+			var title = ["Starter PWR","Established","Fleet · Later","Medium 4×4","Large 5×5"][i]
+			var choice = button(title,520+i*143,114,135,func():
 				selected_scenario = scenario
 				update_scenario_buttons(),PANEL.lightened(0.55))
+			choice.add_theme_font_size_override("font_size",13)
 			choice.disabled = scenario == "fleet"
 			choice.set_meta("scenario",scenario)
 		update_scenario_buttons()
@@ -239,7 +240,7 @@ func update_scenario_buttons():
 			var style = item.get_theme_stylebox("normal").duplicate()
 			style.bg_color = MINT if active else Color("8c9bb4")
 			item.add_theme_stylebox_override("normal",style)
-			var base = ["Starter PWR","Established station","Small fleet · Later"][Plant.SCENARIOS.find(item.get_meta("scenario"))]
+			var base = ["Starter PWR","Established","Fleet · Later","Medium 4×4","Large 5×5"][Plant.SCENARIOS.find(item.get_meta("scenario"))]
 			item.text = ("✓  " if active else "") + base
 	queue_redraw()
 
@@ -330,7 +331,9 @@ func _draw():
 			text_at("Starting scenario",520,106,16,MUTED)
 			var descriptions = {"starter":"One starter reactor and a small budget.",
 				"established":"An experienced crew, upgraded equipment and extra capital.",
-				"fleet":"Available when fleet management is implemented."}
+				"fleet":"Available when fleet management is implemented.",
+				"medium":"A medium reactor with 16 fuel positions.",
+				"large":"A large reactor with 25 fuel positions."}
 			text_at(descriptions[selected_scenario],520,185,17,MUTED)
 	elif page == "settings":
 		text_at("Settings",40,55,34)

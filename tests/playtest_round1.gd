@@ -8,9 +8,9 @@ func verify():
 	var p = Plant.new()
 	p.phase = Plant.Phase.HANDOVER
 	p.cash = 100000
-	for i in range(4):
+	for i in range(6):
 		p.order_fuel()
-	assert(p.fresh_bundles == 3 and p.cash == 100000-1050)
+	assert(p.fresh_bundles == 5 and p.cash == 100000-1750)
 	p.buy_infrastructure(0,true)
 	p.buy_infrastructure(0,true)
 	assert(p.fuel_bundle_price() == 175)
@@ -22,8 +22,8 @@ func verify():
 	p.open_outage()
 	assert(p.fuel_bundle_price() == 350)
 	p.refuel()
-	assert(p.fresh_bundles == 2 and p.spent_bundles == 1)
-	assert(p.installation_price(0,2) == 405)
+	assert(p.fresh_bundles == 4 and p.spent_bundles == 1)
+	assert(p.installation_price(0,2) == 450)
 	p.buy_infrastructure(3,true)
 	assert(p.fuel_bundle_price() == 175)
 	p.buy_infrastructure(4,false)
@@ -32,7 +32,7 @@ func verify():
 	p.sales = 1000
 	p.ticks = Plant.DURATION
 	p.settle(Plant.Phase.HANDOVER)
-	assert(p.storage_expense == 5 and is_equal_approx(p.upkeep(),209.0))
+	assert(p.storage_expense == 5 and is_equal_approx(p.upkeep(),220.0))
 	p.buy_infrastructure(1,true)
 	p.toggle()
 	p.toggle()
@@ -43,7 +43,7 @@ func verify():
 	assert(p.save_campaign("user://round1-test.save"))
 	var restored = Plant.new()
 	assert(restored.load_campaign("user://round1-test.save"))
-	assert(restored.fresh_bundles == 2 and restored.spent_bundles == 1)
+	assert(restored.fresh_bundles == 4 and restored.spent_bundles == 1)
 	assert(restored.fleet_infrastructure == p.fleet_infrastructure and restored.station_infrastructure == p.station_infrastructure)
 	DirAccess.remove_absolute("user://round1-test.save")
 	var game = load("res://main.tscn").instantiate()
@@ -78,5 +78,5 @@ func verify():
 	assert(game.tutorial == null and game.selecting)
 	game.queue_free()
 	await process_frame
-	print("Round 1 infrastructure, fuel, reload discounts and tutorial entry checks passed")
+	print("Round 1 infrastructure, fuel, outage rules and tutorial entry checks passed")
 	quit()

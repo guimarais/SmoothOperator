@@ -169,7 +169,7 @@ func show_step():
 				action("Buy bundle · 350 Ƒ",Rect2(406,630,244,40),func(): p.order_fuel(); advance())
 			elif step == 1:
 				p.reload_required = true
-				prompt = "A core contains three bundles. Open a refuelling outage to replace an old one."
+				prompt = "The starter core contains nine bundles. Open an outage to replace an old one."
 				action("Open outage",Rect2(460,250,360,48),func(): p.open_outage(); advance())
 			elif step == 2:
 				prompt = "Use the prepaid bundle to refuel. The removed bundle goes into spent fuel storage."

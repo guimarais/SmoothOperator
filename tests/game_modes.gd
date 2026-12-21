@@ -20,6 +20,10 @@ func _initialize():
 	var starter = Plant.new()
 	assert(starter.setup_new("free-play","starter",""))
 	assert(starter.station_name == "Coastal Station" and starter.cash == Plant.Campaign.STARTING_CASH)
+	for scenario in ["medium", "large"]:
+		var larger = Plant.new()
+		assert(larger.setup_new("free-play",scenario,""))
+		assert(larger.core_bundles.size() == (16 if scenario == "medium" else 25))
 	free_play.rename_station("  Harbour Two  ")
 	assert(free_play.station_name == "Harbour Two")
 
