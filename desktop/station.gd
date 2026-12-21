@@ -48,6 +48,14 @@ func sky_disk(cx: int, cy: int, radius: int, color: Color):
 		if dy < 6 or dy % 5 != 0:
 			draw_rect(Rect2(cx-half,cy+dy,half*2,1),color)
 
+func sky_moon(opacity: float):
+	if opacity <= 0.0:
+		return
+	for dy in range(-17, 18):
+		var half = int(sqrt(289 - dy * dy))
+		var left = maxi(475 - half, 468 + half)
+		draw_rect(Rect2(left, 49 + dy, 475 + half - left, 1), Color(0.9,0.94,1.0,opacity))
+
 func _process(delta: float):
 	if not plant:
 		return
@@ -109,7 +117,7 @@ func _draw():
 		draw_rect(Rect2(i*97%640,i*17%44,1,1),Color(1.0,0.9,0.8,maxf(weights[2],weights[3])))
 	sky_disk(255,24,19,Color(1.0,0.91,0.67,weights[0]))
 	sky_disk(475,49,23,Color(1.0,0.89,0.60,weights[2]))
-	sky_disk(475,49,17,Color(0.9,0.94,1.0,weights[3]))
+	sky_moon(weights[3])
 	for i in range(15):
 		var x = (i*163)%640
 		var y = 16+(i*29)%55

@@ -14,3 +14,4 @@
 - Godot 4.5.1 headless: main-screen routing and geometry, browser audio, game modes, career save slots, and accessibility/atmosphere checks passed. Desktop and an 800×450 window were rendered and inspected; compact layout hides descriptions. Existing animation preference controls the plant backdrop. Physical-phone testing remains pending.
 - After adding detail to all four illustrations, inspected the desktop screen again and reran the main-screen routing check, strict validation and `git diff --check`.
 - Shift sky: inspected all four desktop renders; `tests/shift_sky.gd`, main-screen, accessibility, career saves and shift-planning checks passed. Strict OpenSpec validation and `git diff --check` passed.
+- Crescent moon: inspected the night render and reran `tests/shift_sky.gd`, strict OpenSpec validation and `git diff --check`.
