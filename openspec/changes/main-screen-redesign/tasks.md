@@ -1,0 +1,12 @@
+## Implementation
+
+- [x] Record the agreed main-screen scope and preserve existing mode and save behavior.
+- [x] Create four coordinated illustrated cards and separate settings and quit controls.
+- [x] Verify card focusability, routing and existing motion preference behavior.
+- [x] Inspect desktop and simulated 800×450 landscape-phone layouts.
+- [x] Run relevant Godot checks, strict OpenSpec validation and `git diff --check`.
+- [ ] Playtest touch interaction and readability on a physical phone.
+
+## Verification
+
+- Godot 4.5.1 headless: main-screen routing and geometry, browser audio, game modes, career save slots, and accessibility/atmosphere checks passed. Desktop and an 800×450 window were rendered and inspected; compact layout hides descriptions. Existing animation preference controls the plant backdrop. Physical-phone testing remains pending.
