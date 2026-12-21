@@ -70,42 +70,22 @@ func _initialize():
 	assert(linked.fuel == remaining and linked.follower)
 	linked.cash = 0
 	linked.fresh_bundles = 0
-	linked.fuel = 0.0001
+	linked.core_bundles.fill(-1.0)
+	linked.core_bundles[0] = 0.99999
+	linked.refresh_core_fuel()
 	linked.toggle()
-	linked.tick()
+	linked.adjust("rods",80)
+	for i in 300:
+		linked.tick()
+		if linked.phase == Plant.Phase.EMPTY:
+			break
 	assert(linked.phase == Plant.Phase.EMPTY)
 	linked.open_outage()
 	assert(linked.outage and linked.output == 0)
 	linked.refuel()
-	assert(linked.fuel > 0 and linked.cash < 0)
+	assert(linked.fuel > 0 and not linked.emergency_loans.is_empty())
 	linked.toggle()
 	assert(linked.phase == Plant.Phase.READY)
-	var cycle = Plant.new()
-	for i in range(6):
-		if i > 0:
-			cycle.toggle()
-		run_shift(cycle)
-		if i == 3:
-			cycle.order_fuel()
-		print("Shift ", i+1, " remaining ", cycle.estimated_shifts())
-	assert(cycle.reload_required and cycle.fresh_bundles == 1)
-	cycle.toggle()
-	assert(cycle.at_report())
-	cycle.open_outage()
-	var balance_before = cycle.cash
-	var oldest = cycle.batch_age.duplicate()
-	cycle.refuel()
-	assert(cycle.cash == balance_before and cycle.fuel == cycle.Campaign.CYCLE_BUDGET)
-	assert(cycle.fresh_bundles == 0 and cycle.spent_bundles == 1)
-	assert(cycle.batch_age[0] == 0 and cycle.batch_age[1] == oldest[1] and cycle.batch_age[2] == oldest[2])
-	cycle.refuel()
-	assert(cycle.cash == balance_before)
-	cycle.toggle()
-	assert(cycle.phase == Plant.Phase.READY)
-	var before_storage = cycle.cash
-	run_shift(cycle)
-	assert(cycle.storage_expense == 10 and is_equal_approx(cycle.cash, before_storage + cycle.sales + cycle.bonus - cycle.upkeep() - 10))
-
 	var efficient_cycle = Plant.new()
 	efficient_cycle.efficient = true
 	for i in range(6):

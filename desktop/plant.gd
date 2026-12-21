@@ -22,8 +22,16 @@ var heat := 48.0
 var pressure := 50.0
 var fault := false
 var fuel := Campaign.CYCLE_BUDGET
-# Three visual cohorts. Cycle budget is a separate, abstract endurance meter.
+# Legacy cohorts retained for save-file compatibility.
 var batch_age := [0.0, 0.0, 0.0]
+# Negative entries are empty positions; other entries are usage fractions.
+var core_size := 3
+var core_bundles := [0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]
+var fresh_storage_upgraded := false
+var emergency_loans := []
+var career_over := false
+var outage_fee := 0.0
+var fuel_retirements := 0
 var fresh_bundles := 0
 var spent_bundles := 0
 var storage_expense := 0.0
@@ -71,10 +79,108 @@ func sync_equipment_flags() -> void:
 	upgraded_grid = equipment_models[3] == 2
 
 func installation_price(family: int, model: int) -> int:
-	return roundi(MODEL_PRICES[family][model] * (0.9 if fleet_infrastructure[5] and family != 2 else 1.0) * (1.0 - reload_staff_bonus("Maintenance") if outage and reloaded else 1.0))
+	return roundi(MODEL_PRICES[family][model] * (0.9 if fleet_infrastructure[5] and family != 2 else 1.0))
 
-func reload_staff_bonus(role: String) -> float:
-	return [0.02,0.05,0.10][crew.roster[role].rank] * crew.adaptation_factor(role) if crew.available(role) else 0.0
+const OUTAGE_BASE_FEE = 300.0
+const FRESH_STORAGE_UPGRADE_PRICE = 800
+
+func filled_bundles() -> int:
+	return core_bundles.filter(func(age): return age >= 0.0).size()
+
+func core_fraction() -> float:
+	return float(filled_bundles()) / core_bundles.size()
+
+func fuel_capacity() -> int:
+	return 10 if fresh_storage_upgraded else Campaign.FRESH_BUNDLE_LIMIT
+
+func refresh_core_fuel() -> void:
+	var remaining := 0.0
+	for age in core_bundles:
+		if age >= 0.0:
+			remaining += maxf(0.0, 1.0 - age)
+	fuel = Campaign.CYCLE_BUDGET * remaining / core_bundles.size()
+	reload_required = filled_bundles() == 0
+
+func next_retirement_shifts() -> float:
+	var minimum := 1.0
+	if filled_bundles() == 0:
+		return 0.0
+	for age in core_bundles:
+		if age >= 0:
+			minimum = minf(minimum, 1.0 - age)
+	var expected := 0.0
+	for demand in profile():
+		expected += (demand + 5) * Campaign.INTERVAL / 1000.0
+	return minimum * Campaign.CYCLE_BUDGET * core_fraction() * (1.0 + burnup_bonus()) / (expected * burn_multiplier())
+
+func burnup_bonus() -> float:
+	var count = filled_bundles()
+	if count == 0:
+		return 0.0
+	var middle = (core_size - 1) / 2.0
+	var merit := 0.0
+	for i in core_bundles.size():
+		var age = core_bundles[i]
+		if age >= 0.0:
+			var distance = (absf(float(i / core_size) - middle) + absf(float(i % core_size) - middle)) / (2.0 * middle)
+			merit += maxf(0.0, 1.0 - absf(age - distance))
+	return clampf(0.05 * merit / count * core_fraction(), 0.0, 0.05)
+
+func outage_discount() -> float:
+	var result := 0.0
+	for role in ["Manager", "Electrician", "Maintenance"]:
+		if crew.available(role) and crew.roster[role].get("qualification", "PWR") == "PWR":
+			result += [0.01, 0.02, 0.05][crew.roster[role].rank] * crew.adaptation_factor(role)
+	return minf(0.15, result)
+
+func pay_required(amount: float, required: bool) -> bool:
+	if cash >= amount:
+		cash -= amount
+		return true
+	if not required or emergency_loans.size() >= 3:
+		return false
+	emergency_loans.append(amount - cash)
+	cash = 0.0
+	return true
+
+func can_upgrade_fresh_storage() -> bool:
+	return at_report() and not career_over and not fresh_storage_upgraded and cash >= FRESH_STORAGE_UPGRADE_PRICE
+
+func upgrade_fresh_storage() -> void:
+	if can_upgrade_fresh_storage():
+		cash -= FRESH_STORAGE_UPGRADE_PRICE
+		fresh_storage_upgraded = true
+
+func swap_bundles(first: int, second: int) -> void:
+	if outage and first >= 0 and second >= 0 and first < core_bundles.size() and second < core_bundles.size():
+		var previous = core_bundles[first]
+		core_bundles[first] = core_bundles[second]
+		core_bundles[second] = previous
+
+func install_bundle(index: int) -> bool:
+	if not outage or index < 0 or index >= core_bundles.size() or fresh_bundles <= 0:
+		return false
+	fresh_bundles -= 1
+	if core_bundles[index] >= 0:
+		spent_bundles += 1
+	core_bundles[index] = 0.0
+	reloaded = true
+	refresh_core_fuel()
+	return true
+
+func advance_core(used: float) -> void:
+	var count = filled_bundles()
+	if count == 0:
+		return
+	var increase = used / Campaign.CYCLE_BUDGET / core_fraction() / (1.0 + burnup_bonus())
+	for i in core_bundles.size():
+		if core_bundles[i] >= 0:
+			core_bundles[i] += increase
+			if core_bundles[i] >= 1.0:
+				core_bundles[i] = -1.0
+				spent_bundles += 1
+				fuel_retirements += 1
+	refresh_core_fuel()
 
 func infrastructure_price(index: int, fleet: bool) -> int:
 	return (Infrastructure.FLEET_PRICES if fleet else Infrastructure.PLANT_PRICES)[index]
@@ -405,13 +511,13 @@ func at_report() -> bool:
 	return not training and phase in [Phase.HANDOVER, Phase.TRIPPED, Phase.EMPTY]
 
 func upkeep() -> float:
-	return settled_upkeep if settled_upkeep >= 0 else upkeep_before_reload_discount() * (1.0-active_reload_discount)
+	return settled_upkeep if settled_upkeep >= 0 else upkeep_before_reload_discount()
 
 func upkeep_before_reload_discount() -> float:
 	return Campaign.UPKEEP * float(ticks) / DURATION * (0.9 if station_infrastructure[0] else 1.0)
 
 func profit() -> float:
-	return sales + bonus + manager_reward - upkeep() - storage_expense - wages - outage_wages
+	return sales + bonus + manager_reward - upkeep() - storage_expense - wages - outage_wages - (outage_fee if outage else 0.0)
 
 func burn_multiplier() -> float:
 	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
@@ -421,7 +527,7 @@ func estimated_shifts() -> float:
 	var expected := 0.0
 	for demand in profile():
 		expected += (demand + 5) * Campaign.INTERVAL / 1000.0
-	return fuel / (expected * burn_multiplier())
+	return fuel * (1.0 + burnup_bonus()) / (expected * burn_multiplier())
 
 func settle(result: Phase) -> void:
 	if phase != Phase.RUNNING:
@@ -436,6 +542,15 @@ func settle(result: Phase) -> void:
 	storage_expense = 0.0 if fleet_infrastructure[1] else spent_bundles * Campaign.SPENT_STORAGE_PRICE * (0.5 if station_infrastructure[4] else 1.0)
 	manager_reward = maxf(0.0, profit()) * planned_manager_rate
 	cash += sales + bonus + manager_reward - upkeep() - wages - storage_expense
+	if not emergency_loans.is_empty():
+		var due := 0.0
+		for loan in emergency_loans:
+			due += loan
+		if cash < due:
+			career_over = true
+		else:
+			cash -= due
+			emergency_loans.clear()
 	if phase == Phase.HANDOVER:
 		crew.complete_shift(2 if station_infrastructure[2] else 1)
 	if phase == Phase.HANDOVER and profit() > 0:
@@ -446,46 +561,55 @@ func fuel_bundle_price() -> int:
 	return roundi(price * (0.5 if fleet_infrastructure[0] else 1.0))
 
 func can_order() -> bool:
-	return at_report() and fresh_bundles < Campaign.FRESH_BUNDLE_LIMIT and (cash >= fuel_bundle_price() or (outage and reload_required and fresh_bundles == 0))
+	return at_report() and not career_over and fresh_bundles < fuel_capacity() and (cash >= fuel_bundle_price() or (outage and reload_required and fresh_bundles == 0 and emergency_loans.size() < 3))
 
 func order_fuel() -> void:
-	if can_order():
-		cash -= fuel_bundle_price()
+	if can_order() and pay_required(fuel_bundle_price(), outage and reload_required and fresh_bundles == 0):
 		fresh_bundles += 1
 
 func open_outage() -> void:
-	if at_report() and not outage:
-		outage = true
-		outage_wages = crew.payroll()
-		cash -= outage_wages
-		if phase == Phase.HANDOVER:
-			remember_plant()
-		rods = 0
-		load = 0
-		power = 0
-		output = 0
-		gross = 0
-		pump_draw = 0
-		heat = 20
-		pressure = 30
-		fault = false
+	if not at_report() or outage or career_over:
+		return
+	var fee = OUTAGE_BASE_FEE * (1.0 - outage_discount())
+	var payroll = crew.payroll()
+	if not pay_required(fee + payroll, reload_required):
+		return
+	outage_fee = fee
+	outage_wages = payroll
+	outage = true
+	shift += 1
+	for member in crew.roster.values():
+		if member.training > 0:
+			member.training -= 1
+			if member.training == 0:
+				member.rank += 1
+				member.experience = 0
+	if phase == Phase.HANDOVER:
+		remember_plant()
+	rods = 0
+	load = 0
+	power = 0
+	output = 0
+	gross = 0
+	pump_draw = 0
+	heat = 20
+	pressure = 30
+	fault = false
 
 func can_refuel() -> bool:
-	return outage and not reloaded and (reload_required or estimated_shifts() <= 1.01) and (fresh_bundles > 0 or can_order())
+	return outage and (fresh_bundles > 0 or can_order())
 
 func refuel() -> void:
 	if not can_refuel():
 		return
 	if fresh_bundles == 0:
 		order_fuel()
-	fresh_bundles -= 1
-	spent_bundles += 1
-	pending_reload_discount = reload_staff_bonus("Electrician")
-	var oldest = batch_age.find(batch_age.max())
-	batch_age[oldest] = 0.0
-	fuel = Campaign.CYCLE_BUDGET
-	reload_required = false
-	reloaded = true
+	if fresh_bundles == 0:
+		return
+	var index = core_bundles.find(-1.0)
+	if index < 0:
+		index = core_bundles.find(core_bundles.max())
+	install_bundle(index)
 
 func can_upgrade() -> bool:
 	return phase == Phase.HANDOVER and unlocked and not installed_this_stop and cash >= Campaign.UPGRADE_PRICE
@@ -526,13 +650,12 @@ func adjust(key: String, value: int) -> void:
 
 func toggle() -> void:
 	if at_report():
-		if reload_required:
+		if career_over or reload_required:
 			return
 		if outage:
 			for key in starting_state:
 				set(key, starting_state[key])
-			if phase == Phase.HANDOVER:
-				shift += 1
+			shift += 1
 			outage = false
 			reloaded = false
 			reason = ""
@@ -549,6 +672,7 @@ func toggle() -> void:
 			load = rods
 		installed_this_stop = false
 		ticks = 0
+		fuel_retirements = 0
 		sales = 0
 		burned = 0
 		bonus = 0
@@ -558,6 +682,7 @@ func toggle() -> void:
 		storage_expense = 0
 		settled_upkeep = -1
 		outage_wages = 0
+		outage_fee = 0.0
 		repair_ticks = 0
 		fault_ticks = 0
 		dispatch_target = profile()[0]
@@ -578,8 +703,6 @@ func toggle() -> void:
 	elif phase in [Phase.READY, Phase.PAUSED]:
 		if phase == Phase.READY:
 			make_event_schedule()
-			active_reload_discount = pending_reload_discount
-			pending_reload_discount = 0.0
 			planned_manager_rate = [0.01, 0.02, 0.05][crew.roster.Manager.rank] if crew.available("Manager") and not crew.autonomous("Manager") else 0.0
 		reason = ""
 		phase = Phase.RUNNING
@@ -617,7 +740,7 @@ func tick() -> void:
 				fault = false
 				fault_ticks = 0
 	var supply := actual_flow()
-	power += (minf(rods, thermal_capacity()) - power) / (3.0 * HZ * (1.0 - crew.assist("Operator")))
+	power += (minf(rods, thermal_capacity() * core_fraction()) - power) / (3.0 * HZ * (1.0 - crew.assist("Operator")))
 	var excess := maxf(power - supply, 0)
 	var unused := maxf(power - load, 0)
 	var draw := supply * 0.05 * (1.0 - crew.assist("AuxOp"))
@@ -641,16 +764,17 @@ func tick() -> void:
 	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
+	output = minf(output, thermal_capacity() * core_fraction())
 	var delivered := minf(output, target()) / HZ
 	accepted += delivered
 	requested += float(target()) / HZ
 	sales += delivered * 0.1 * (1.05 if fleet_infrastructure[4] else 1.0)
-	var used := minf(fuel, power * burn_multiplier() / (1000.0 * HZ))
-	fuel -= used
+	var used := power * burn_multiplier() / (1000.0 * HZ)
+	if training:
+		fuel = maxf(0.0, fuel - used)
+	else:
+		advance_core(used)
 	burned += used
-	if not training:
-		for i in batch_age.size():
-			batch_age[i] += used / Campaign.CYCLE_BUDGET
 	ticks += 1
 	if maxf(heat, pressure) >= 95:
 		trip("High core heat" if heat >= 95 else "High pressure")
@@ -666,13 +790,13 @@ func tick() -> void:
 		if cooling and rods == 0 and load == 0 and power < 1 and heat < 32:
 			phase = Phase.HANDOVER
 	elif ticks == DURATION:
-		reload_required = estimated_shifts() < 0.95
+		reload_required = filled_bundles() == 0
 		settle(Phase.HANDOVER)
 
 const SAVE_PATH = "user://coastal-station-v1.save"
 const FREE_PLAY_SAVE_PATH = "user://free-play-v1.save"
 const MODES = ["campaign", "free-play"]
-const SCENARIOS = ["starter", "established", "fleet"]
+const SCENARIOS = ["starter", "established", "fleet", "medium", "large"]
 var mode := "campaign"
 var scenario := "starter"
 var station_name := Campaign.TITLE
@@ -692,6 +816,11 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 	mode = game_mode
 	scenario = start
 	rename_station(name)
+	if start in ["medium", "large"]:
+		core_size = 4 if start == "medium" else 5
+		core_bundles = []
+		for i in core_size * core_size:
+			core_bundles.append(0.0)
 	if start == "established":
 		# Provisional free-play starting assets; operating rules remain shared.
 		cash = 1500
@@ -711,7 +840,7 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 
 const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
-	"fuel","batch_age","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
+	"fuel","batch_age","core_size","core_bundles","fresh_storage_upgraded","emergency_loans","career_over","outage_fee","fuel_retirements","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
 	"follower","linked","efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
 	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects"
@@ -758,6 +887,19 @@ static func valid_snapshot(snapshot: Variant) -> bool:
 					return false
 	if snapshot.has("batch_age") and snapshot.batch_age.size() != 3:
 		return false
+	if snapshot.has("core_bundles"):
+		var size = snapshot.get("core_size", 3)
+		if size not in [3,4,5] or snapshot.core_bundles.size() != size * size:
+			return false
+		for age in snapshot.core_bundles:
+			if not (age is float or age is int) or not is_finite(float(age)) or age < -1.0 or age > 1.0:
+				return false
+	if snapshot.has("emergency_loans"):
+		if snapshot.emergency_loans.size() > 3:
+			return false
+		for loan in snapshot.emergency_loans:
+			if not (loan is int or loan is float) or not is_finite(float(loan)) or loan < 0:
+				return false
 	if snapshot.has("equipment_models"):
 		var models = snapshot.equipment_models
 		if not models is Array or models.size() != 4:
@@ -853,6 +995,13 @@ func load_snapshot(snapshot: Dictionary) -> bool:
 			if not model is int or model < 0 or model > 2:
 				return false
 	sync_equipment_flags()
+	if not snapshot.has("core_bundles"):
+		core_size = 3
+		var legacy_usage = 1.0 - clampf(fuel / Campaign.CYCLE_BUDGET, 0.0, 1.0)
+		core_bundles = []
+		for i in 9:
+			core_bundles.append(-1.0 if fuel <= 0 else legacy_usage)
+		refresh_core_fuel()
 	if not snapshot.has("fresh_bundles"):
 		fresh_bundles = 1 if snapshot.get("ordered", false) or snapshot.get("order_ready", false) else 0
 	crew.roster = snapshot.crew

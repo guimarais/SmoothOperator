@@ -71,9 +71,9 @@ func _initialize():
 	p.settle(Plant.Phase.TRIPPED)
 	assert(p.cash == balance)
 	p.open_outage()
-	assert(p.outage_wages == 20 and p.cash == balance-20)
+	assert(p.outage_wages == 20 and p.cash == balance-20-p.outage_fee)
 	p.open_outage()
-	assert(p.cash == balance-20)
+	assert(p.cash == balance-20-p.outage_fee)
 	var path = "user://personnel-test.save"
 	assert(p.save_campaign(path))
 	var loaded = Plant.new()
