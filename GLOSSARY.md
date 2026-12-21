@@ -77,8 +77,12 @@ Money earned from a shift before expenses.
 **Fuel inventory**:
 Fuel the player has bought and still has available for generation.
 
+**Funds**:
+The fermis available to the player for purchases and operating expenses.
+_Avoid_: Cash.
+
 **Fuel purchase**:
-An exchange of cash for fuel inventory.
+An exchange of funds for fuel inventory.
 
 **Fuel expense**:
 The purchase cost of new fuel bundles. Consuming fuel already purchased reduces remaining core endurance without a further expense.

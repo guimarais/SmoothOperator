@@ -720,7 +720,7 @@ func draw_report():
 	if plant.outage:
 		entries.append(["Outage fee", -plant.outage_fee])
 	entries.append(["Profit",plant.profit()])
-	entries.append(["Cash",plant.cash])
+	entries.append(["Funds",plant.cash])
 	for i in entries.size():
 		var y = 520 + i*20
 		var color = MUTED
@@ -749,7 +749,7 @@ func draw_infrastructure():
 	var benefits = Plant.Infrastructure.FLEET_BENEFITS if fleet_view else Plant.Infrastructure.PLANT_BENEFITS
 	var owned = plant.fleet_infrastructure if fleet_view else plant.station_infrastructure
 	label("Fleet infrastructure" if fleet_view else "Station infrastructure",24,425,22)
-	label("Cash %d Ƒ" % roundi(plant.cash),1010,453,20,GOLD)
+	label("Funds %d Ƒ" % roundi(plant.cash),1010,453,20,GOLD)
 	for i in range(6):
 		var x = 20+i*208
 		card(x,498,200,202,PANEL)
@@ -807,7 +807,7 @@ func draw_equipment():
 	Pixels.draw(self,"cat",26,392,3)
 	label("Plant equipment",100,418,23)
 	label("Major equipment requires an outage.",100,453,13,MUTED)
-	label("Cash   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
+	label("Funds   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
 	for i in EQUIPMENT_KEYS.size():
 		var x = 20+i*310
 		card(x,460,300,240,PANEL)
@@ -860,7 +860,7 @@ func draw_personnel():
 		summary += "   •   Manager response bonus %.0f%%" % (100*plant.crew.manager_speed_bonus())
 	label(summary,28,454,16,MUTED)
 	Pixels.draw(self,"coin",965,440,3)
-	label("Cash   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
+	label("Funds   %d Ƒ" % roundi(plant.cash),1010,453,22,GOLD)
 	for i in Plant.Crew.ROLES.size():
 		var role = Plant.Crew.ROLES[i]
 		var member = plant.crew.roster.get(role,{})
