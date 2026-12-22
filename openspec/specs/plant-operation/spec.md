@@ -43,4 +43,3 @@ Normal play SHALL offer three distinguishable instrumental tracks in the existin
 #### Scenario: Return after a warning
 - **WHEN** emergency music interrupts normal-play music and the warning clears
 - **THEN** normal playback SHALL resume according to its existing behavior
-

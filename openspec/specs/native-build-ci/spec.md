@@ -10,4 +10,3 @@ The Android development and release build SHALL invoke the SDK manager under the
 - **GIVEN** the SDK manager exists under the configured Android SDK root and is absent from PATH
 - **WHEN** the Android workflow configures its SDK
 - **THEN** it installs the required packages and configures Godot with that SDK root
-
