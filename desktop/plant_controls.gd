@@ -35,16 +35,16 @@ var tilt_enabled := false
 
 func bounds(index: int) -> Rect2:
 	match index:
-		0: return Rect2(580,74,160,120)
+		0: return Rect2(580,60,160,100)
 		1: return Rect2(128,572,370,140)
 		3: return Rect2(508,572,370,140)
 		2: return Rect2(888,572,372,140)
-		4: return Rect2(746,74,160,120)
-		_: return Rect2(912,74,160,120)
+		4: return Rect2(746,60,160,100)
+		_: return Rect2(912,60,160,100)
 
 # Map original plant hit regions onto the enlarged station image.
 func plant_rect(rect: Rect2) -> Rect2:
-	return Rect2(128 + rect.position.x * 0.9, 198 + (rect.position.y - 68) * 1.2, rect.size.x * 0.9, rect.size.y * 1.2)
+	return Rect2(128 + rect.position.x * 0.9, 164 + (rect.position.y - 68) * 1.31, rect.size.x * 0.9, rect.size.y * 1.31)
 
 func role_visible(_index: int) -> bool:
 	return true
@@ -98,13 +98,13 @@ func _ready():
 		var header = make_button("",Rect2(rect.position+Vector2(4,4),Vector2(rect.size.x-8 if not primary else 150,22 if not primary else 49)),func():
 			inspect(index),MINT,true)
 		headers.append(header)
-		var mode = make_button("",Rect2(rect.position+Vector2(rect.size.x-76,25 if not primary else 10),Vector2(68,28)),func():
+		var mode = make_button("",Rect2(rect.position+Vector2(rect.size.x-76,22 if not primary else 10),Vector2(68,28)),func():
 			plant.set_role_auto(role,not plant.crew.autonomous(role))
 			changed.emit(true),GOLD)
 		mode.add_theme_font_size_override("font_size",12)
 		modes.append(mode)
 		if index == 5:
-			pump = make_button("Repair",Rect2(rect.position+Vector2(6,70),Vector2(rect.size.x-12,44)),func():
+			pump = make_button("Repair",Rect2(rect.position+Vector2(6,58),Vector2(rect.size.x-12,36)),func():
 				for i in plant.challenges.size():
 					if plant.challenges[i].kind == 3:
 						challenge_selected = i
@@ -115,9 +115,9 @@ func _ready():
 				changed.emit(false),GOLD)
 			pump.add_theme_font_size_override("font_size",12)
 			continue
-		var button_y = 63 if primary else 70
+		var button_y = 63 if primary else 58
 		var button_width = rect.size.x / 2 - (40 if primary else 8)
-		var button_height = 68 if primary else 44
+		var button_height = 68 if primary else 36
 		var left = make_button("−",Rect2(rect.position+Vector2(6,button_y),Vector2(button_width,button_height)),func(): change_value(index,-5),MINT,true)
 		var right = make_button("+",Rect2(rect.position+Vector2(rect.size.x-button_width-6,button_y),Vector2(button_width,button_height)),func(): change_value(index,5),MINT,true)
 		for button in [left,right]:
@@ -324,12 +324,13 @@ func _draw():
 		draw_rect(rect,PANEL)
 		draw_rect(Rect2(rect.position,Vector2(rect.size.x,2)),tint)
 		if index in [0,4,5]:
-			text_at(role,x+8,y+18,14)
-			text_at("Player" if member.is_empty() else Crew.LEVELS[member.rank],x+8,y+43,11,MUTED)
+			Pixels.draw(self,ICONS[index],int(x+8),int(y+3),2)
+			text_at(role,x+28,y+18,14)
+			text_at("Player" if member.is_empty() else Crew.LEVELS[member.rank],x+8,y+38,11,MUTED)
 			if index == 5:
-				text_at("Pump fault" if plant.fault else "No fault",x+8,y+62,12,RED if plant.fault else MUTED)
+				text_at("Pump fault" if plant.fault else "No fault",x+8,y+54,12,RED if plant.fault else MUTED)
 			else:
-				text_at("Target %d%%" % int(plant.get(KEYS[index])),x+8,y+62,12,MUTED)
+				text_at("Target %d%%" % int(plant.get(KEYS[index])),x+8,y+54,12,MUTED)
 			continue
 		if member.is_empty():
 			Pixels.draw(self,ICONS[index],int(x+13),int(y+12),3)

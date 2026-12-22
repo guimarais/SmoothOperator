@@ -20,3 +20,10 @@ Each shift SHALL present the whole demand profile, current position, next change
 #### Scenario: Review the next demand change
 - **WHEN** a player looks at the demand forecast during normal operation
 - **THEN** the full shift profile, current interval and next change are visible
+
+### Requirement: Show funds and role symbols
+The operating header SHALL show the player's current total funds. The compact secondary row SHALL show recognizable Manager, Electrician and Maintenance symbols alongside their role names and controls.
+
+#### Scenario: View station funds
+- **WHEN** a player views an operating shift
+- **THEN** the header displays the current total funds in fermis

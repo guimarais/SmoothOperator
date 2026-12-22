@@ -96,15 +96,15 @@ func show_step():
 		0:
 			if step == 0:
 				prompt = "Welcome! Grid demand tells you how much electricity the station should deliver."
-				highlight = Rect2(274,74,300,120)
+				highlight = Rect2(274,60,300,100)
 				next_button("Find demand")
 			elif step == 1:
 				prompt = "Watch heat and pressure; high values can trip the reactor."
-				highlight = Rect2(128,74,140,120)
+				highlight = Rect2(128,60,140,100)
 				next_button("Understand limits")
 			else:
 				prompt = "Deliver 90% of requested energy for the shift bonus. Core life tells you when to refuel."
-				highlight = Rect2(1078,74,182,120)
+				highlight = Rect2(1078,60,182,100)
 				finish_button()
 		1,2,3:
 			var roles = [1,3,2]

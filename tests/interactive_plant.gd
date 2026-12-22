@@ -29,8 +29,8 @@ func _initialize():
 		assert(cards.minus[role].size.y >= 60 and cards.plus[role].size.y >= 60)
 		assert(cards.minus[role].get_theme_stylebox("disabled").border_width_left > 0)
 	for role in [0, 4, 5]:
-		assert(cards.bounds(role).position.y == 74 and cards.bounds(role).end.y <= 198)
-	assert(is_equal_approx(cards.equipment_hotspots[1].position.y, 198 + (187 - 68) * 1.2))
+		assert(cards.bounds(role).position.y == 60 and cards.bounds(role).end.y <= 164)
+	assert(is_equal_approx(cards.equipment_hotspots[1].position.y, 164 + (187 - 68) * 1.31))
 	p.toggle()
 	p.event_schedule = [{"tick": 68 * Plant.HZ, "kind": 3}]
 	cards.refresh(p)

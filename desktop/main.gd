@@ -88,12 +88,15 @@ func _ready():
 	station.scale = Vector2(2,2)
 	station.plant = plant
 	add_child(station)
-	play = button("Start campaign",1072,14,180,MINT,toggle)
-	home_button = button("Home",584,14,78,GOLD,return_home)
-	save_button = button("Save game",674,14,120,MINT,func(): save_campaign(); refresh())
-	station_button = button("",72,14,480,MINT,show_rename)
+	play = button("Start campaign",1072,8,180,MINT,toggle)
+	home_button = button("Home",584,8,78,GOLD,return_home)
+	save_button = button("Save game",674,8,120,MINT,func(): save_campaign(); refresh())
+	station_button = button("",72,8,270,MINT,show_rename)
 	station_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	station_button.add_theme_font_size_override("font_size",26)
+	station_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	station_button.add_theme_font_size_override("font_size",22)
+	for header_button in [play, home_button, save_button, station_button]:
+		header_button.size.y = 36
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var style = StyleBoxFlat.new()
 		style.bg_color = Color.TRANSPARENT
@@ -113,11 +116,12 @@ func _ready():
 	reload_button = button("", 900, 672, 300, MINT, func():
 		plant.refuel()
 		refresh())
-	outage_button = button("Refuel core", 1072,14,180,GOLD,func():
+	outage_button = button("Refuel core", 1072,8,180,GOLD,func():
 		core_view.plant = plant
 		core_view.selected = -1
 		core_view.visible = true
 		core_view.update_view())
+	outage_button.size.y = 36
 	core_button = button("Inspect core", 360,397,185,MINT,func():
 		core_view.plant = plant
 		core_view.selected = -1
@@ -488,10 +492,10 @@ func refresh():
 		play.text = "Campaigns"
 	var report = plant.at_report()
 	fuel_alert.visible = not selecting and not report and plant.fuel_retirements > 0 and not core_view.visible
-	fuel_alert.position = Vector2(365,198)
+	fuel_alert.position = Vector2(365,164)
 	fuel_alert.text = "FUEL RETIRED · Output limited to %.0f%%" % (100 * plant.core_fraction())
-	station.position = Vector2(0,68) if selecting or report else Vector2(128,198)
-	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,2.4)
+	station.position = Vector2(0,68) if selecting or report else Vector2(128,164)
+	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,2.62)
 	emergency.position = Vector2(10,660)
 	if not report:
 		equipment_view = false
@@ -515,7 +519,7 @@ func refresh():
 		action.tooltip_text = (Plant.Infrastructure.FLEET_NAMES[index] + " · " + Plant.Infrastructure.FLEET_BENEFITS[index]) if fleet_view else (Plant.Infrastructure.PLANT_NAMES[index] + " · " + Plant.Infrastructure.PLANT_BENEFITS[index])
 	outage_button.visible = report and not plant.outage and plant.reload_required
 	play.visible = not selecting and (not outage_button.visible or not plant.reload_required)
-	outage_button.position = Vector2(1072,14) if plant.reload_required else Vector2(365,397)
+	outage_button.position = Vector2(1072,8) if plant.reload_required else Vector2(365,397)
 	play.disabled = report and (plant.reload_required or plant.career_over)
 	if plant.career_over:
 		play.text = "Game over"
@@ -553,7 +557,7 @@ func panel(x,y,w,h,color = PANEL):
 
 func _draw():
 	panel(0,0,1280,720,BG)
-	Pixels.draw(self,"cat",23,14,2)
+	Pixels.draw(self,"cat",23,14 if selecting else 8,2)
 	if selecting:
 		label("Smooth Operator",72,44,26)
 		label("REACTOR MANAGEMENT",347,41,16,MUTED)
@@ -561,10 +565,11 @@ func _draw():
 	var remain = ceili((Plant.DURATION-plant.ticks)/60.0)
 	if plant.training:
 		remain = floori(plant.ticks/60.0)
-	label("%02d:%02d" % [remain/60,remain%60],800,45,29)
-	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,885,42,13,MUTED)
+	draw_string(ThemeDB.fallback_font,Vector2(352,33),"Funds  %d Ƒ" % roundi(plant.cash),HORIZONTAL_ALIGNMENT_RIGHT,215,16,GOLD)
+	label("%02d:%02d" % [remain/60,remain%60],800,37,26)
+	label("TRAINING" if plant.training else ("FREE  %02d" if plant.mode == "free-play" else "SHIFT  %02d") % plant.shift,885,34,13,MUTED)
 	if not outage_button.visible or not plant.reload_required:
-		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],973,41,16,RED if plant.phase>=4 or plant.outage else MINT)
+		label("OFFLINE" if plant.outage else ["READY","ONLINE","PAUSED","FINISHED","TRIPPED","OFFLINE"][plant.phase],973,33,16,RED if plant.phase>=4 or plant.outage else MINT)
 	if plant.at_report():
 		if infrastructure_view:
 			draw_infrastructure()
@@ -599,21 +604,21 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if selecting or plant.at_report():
 		return ""
 	for i in range(6):
-		if at_position.distance_to(Vector2(24+i*16,152)) < 8:
+		if at_position.distance_to(Vector2(24+i*16,134)) < 8:
 			return Plant.Infrastructure.PLANT_NAMES[i] + (" · Owned" if plant.station_infrastructure[i] else " · Unowned")
-	if Rect2(128,74,140,120).has_point(at_position):
+	if Rect2(128,60,140,100).has_point(at_position):
 		return "Core heat %.1f · Pressure %.1f · Warning at 75, trip at 95" % [plant.heat,plant.pressure]
-	if Rect2(1078,74,182,120).has_point(at_position):
+	if Rect2(1078,60,182,100).has_point(at_position):
 		return "Estimated %.1f shifts to reload · Objective: 90%% delivery" % plant.estimated_shifts()
 	return ""
 
 func draw_sidebars():
-	card(8,78,112,572,PANEL)
-	label("STATIONS",18,104,13,MUTED)
-	panel(14,120,100,44,Color("23394a"))
-	draw_string(ThemeDB.fallback_font,Vector2(20,139),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
+	card(8,60,112,590,PANEL)
+	label("STATIONS",18,86,13,MUTED)
+	panel(14,102,100,44,Color("23394a"))
+	draw_string(ThemeDB.fallback_font,Vector2(20,121),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
 	for i in range(6):
-		draw_circle(Vector2(24+i*16,152),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))
+		draw_circle(Vector2(24+i*16,134),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))
 	var warning = ""
 	if plant.fault:
 		warning = "PUMP FAULT\nCheck\nMaintenance"
@@ -628,26 +633,26 @@ func draw_sidebars():
 	elif plant.target()+plant.pump_draw > minf(plant.thermal_capacity(),plant.steam_capacity()):
 		warning = "DEMAND ABOVE\nPLANT CAPACITY"
 	if not warning.is_empty():
-		draw_multiline_string(ThemeDB.fallback_font,Vector2(18,190),warning,HORIZONTAL_ALIGNMENT_LEFT,96,12,-1,GOLD)
-	card(128,74,140,120,Color("302e52"))
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(18,172),warning,HORIZONTAL_ALIGNMENT_LEFT,96,12,-1,GOLD)
+	card(128,60,140,100,Color("302e52"))
 	for i in range(2):
-		var y = 93+i*46
+		var y = 79+i*38
 		var level = [plant.heat,plant.pressure][i]
 		label("%s  %.0f%%" % [["Heat","Pressure"][i], level],138,y,13)
 		panel(138,y+7,120,10,BG)
 		panel(138,y+7,1.2*clampf(level,0,100),10,RED if level>=75 else [GOLD,Color("b5a2ff")][i])
-	card(1078,74,182,120,Color("23394a"))
-	label("Core life",1088,94,14)
-	panel(1088,102,160,11,BG)
-	panel(1088,102,160*clampf(plant.fuel/Plant.Campaign.CYCLE_BUDGET,0,1),11,GOLD)
-	label("Delivery %.0f%% / 90%%" % plant.coverage(),1088,140,13)
-	panel(1088,148,160,11,BG)
-	panel(1088,148,1.6*clampf(plant.coverage(),0,100),11,MINT)
-	label("%d Ƒ" % roundi(plant.sales),1088,183,12,GOLD)
+	card(1078,60,182,100,Color("23394a"))
+	label("Core life",1088,80,14)
+	panel(1088,88,160,11,BG)
+	panel(1088,88,160*clampf(plant.fuel/Plant.Campaign.CYCLE_BUDGET,0,1),11,GOLD)
+	label("Delivery %.0f%% / 90%%" % plant.coverage(),1088,120,13)
+	panel(1088,128,160,11,BG)
+	panel(1088,128,1.6*clampf(plant.coverage(),0,100),11,MINT)
+	label("%d Ƒ" % roundi(plant.sales),1088,155,12,GOLD)
 
 func draw_dispatch():
-	card(274,74,300,120,PANEL)
-	label("DEMAND %d%%  ·  OUTPUT %d%%" % [roundi(plant.target()),roundi(plant.output)],284,94,14,WHITE)
+	card(274,60,300,100,PANEL)
+	label("DEMAND %d%%  ·  OUTPUT %d%%" % [roundi(plant.target()),roundi(plant.output)],284,80,14,WHITE)
 	var next = plant.period()+1
 	var title = "End of shift"
 	if plant.training:
@@ -655,15 +660,15 @@ func draw_dispatch():
 	elif next < plant.profile().size():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
 		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
-	label(title,284,113,13,GOLD)
+	label(title,284,99,13,GOLD)
 	var profile = plant.profile()
 	var bar_width = 276.0 / profile.size()
 	for i in profile.size():
-		var h = 0.53 * profile[i]
+		var h = 0.35 * profile[i]
 		var color = GOLD if i == plant.period() else (MINT if i == next else MUTED)
-		panel(284+i*bar_width,181-h,bar_width-3,h,color)
+		panel(284+i*bar_width,151-h,bar_width-3,h,color)
 	var progress = clampf(float(plant.ticks)/Plant.DURATION,0.0,1.0)
-	panel(284+progress*276,122,2,61,WHITE)
+	panel(284+progress*276,110,2,43,WHITE)
 
 func refresh_shop():
 	order.disabled = not plant.can_order()
