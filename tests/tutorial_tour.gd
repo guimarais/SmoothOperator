@@ -47,7 +47,7 @@ func verify():
 	game.emergency.pressed.emit()
 	tutorial._process(0)
 	assert(tutorial.step == 37)
-	for button in [game.plant_controls.modes[1],game.plant_controls.plus[0],game.plant_controls.minus[0],game.plant_controls.modes[1],game.plant_controls.pump,game.plant_controls.challenge_choices[1],game.plant_controls.grid_sync]:
+	for button in [game.plant_controls.modes[1],game.plant_controls.modes[1],game.plant_controls.pump,game.plant_controls.challenge_choices[1],game.plant_controls.grid_sync]:
 		button.pressed.emit()
 		tutorial._process(0)
 	assert(tutorial.step == 44)

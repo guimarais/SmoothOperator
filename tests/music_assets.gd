@@ -9,7 +9,7 @@ func verify():
 	var player = Soundtrack.new()
 	root.add_child(player)
 	player.set_context(false, false)
-	var durations = [128.0 * 60 / 104, 160.0 * 60 / 112, 32.0 * 60 / 88]
+	var durations = [128.0 * 60 / 104, 160.0 * 60 / 112, 128.0 * 60 / 88]
 	for index in range(3):
 		assert(player.track == index and player.stream == player.NORMAL[index])
 		assert(absf(player.stream.get_length() - durations[index]) < 0.1)

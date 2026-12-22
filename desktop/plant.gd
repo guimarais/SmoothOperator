@@ -48,6 +48,9 @@ var requested := 0.0
 var accepted := 0.0
 var reason := ""
 var cash := float(Campaign.STARTING_CASH)
+var sales_credited_live := true
+const WARNING_LEVEL = 75.0
+const TRIP_LEVEL = 95.0
 var burned := 0.0
 var bonus := 0
 var manager_reward := 0.0
@@ -414,7 +417,7 @@ func perfect_operating_settings() -> Dictionary:
 				var unused = maxf(power - l, 0)
 				var heat_goal = 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - cooling_assist) + unused * 0.42
 				var pressure_goal = 17 + heat_goal * 0.63 + unused * 0.66
-				if maxf(heat_goal, pressure_goal) >= 95:
+				if maxf(heat_goal, pressure_goal) >= TRIP_LEVEL:
 					continue
 				var generation = minf(l + draw, minf(steam_capacity(), minf(power, flow + 20)))
 				if equipment_models[2] == 2:
@@ -484,7 +487,7 @@ func update_crew():
 		crew_grid_target = demand
 		if not crew.available("Manager") or crew.autonomous("Manager"):
 			dispatch_target = demand
-	var desired = demand if crew.autonomous("Manager") else dispatch_target
+	var desired = demand
 	for role in Crew.ROLES:
 		if role in ["Manager", "Electrician"] or not crew.autonomous(role):
 			crew_orders.erase(role)
@@ -504,17 +507,25 @@ func update_crew():
 			order.target = command_target
 			if order.due < 0:
 				order.due = ticks + response_ticks(role)
+		if role == "Maintenance":
+			if order.due >= 0 and ticks >= order.due:
+				order.due = -1
+				start_repair()
+			continue
+		var key = {"Operator": "rods", "Turbineer": "load", "AuxOp": "flow"}[role]
+		var goal = mini(100, order.target + (5 if role == "Operator" else (25 if role == "AuxOp" else 0)))
+		if role == "AuxOp":
+			goal = mini(100, maxi(goal, roundi(power) + 20))
+		var current = int(get(key))
+		if order.due < 0 and current != goal:
+			order.due = ticks + response_ticks(role)
 		if order.due < 0 or ticks < order.due:
 			continue
 		order.due = -1
-		if role == "Maintenance":
-			start_repair()
-			continue
-		var aim = roundi(order.target * crew.adjustment_accuracy(role, crew_rng))
-		match role:
-			"Operator": rods = mini(100, aim + 5)
-			"Turbineer": load = mini(100, aim)
-			"AuxOp": flow = mini(100, maxi(aim + 25, roundi(power) + 20))
+		var step = maxi(1, roundi(abs(goal - current) * crew.adjustment_accuracy(role, crew_rng) * [0.35, 0.55, 0.8][crew.roster[role].rank]))
+		set(key, int(move_toward(current, goal, step)))
+		if int(get(key)) != goal:
+			order.due = ticks + response_ticks(role)
 
 
 func _init():
@@ -612,7 +623,7 @@ func settle(result: Phase) -> void:
 	settled_upkeep = upkeep()
 	storage_expense = 0.0 if fleet_infrastructure[1] else spent_bundles * Campaign.SPENT_STORAGE_PRICE * (0.5 if station_infrastructure[4] else 1.0)
 	manager_reward = maxf(0.0, profit()) * planned_manager_rate
-	cash += sales + bonus + manager_reward - upkeep() - wages - storage_expense
+	cash += bonus + manager_reward - upkeep() - wages - storage_expense
 	if not emergency_loans.is_empty():
 		var due := 0.0
 		for loan in emergency_loans:
@@ -836,7 +847,10 @@ func tick() -> void:
 	var delivered := minf(output, target()) / HZ
 	accepted += delivered
 	requested += float(target()) / HZ
-	sales += delivered * 0.1 * (1.05 if fleet_infrastructure[4] else 1.0)
+	var sale = delivered * 0.1 * (1.05 if fleet_infrastructure[4] else 1.0)
+	sales += sale
+	if not training:
+		cash += sale
 	var used := power * burn_multiplier() / (1000.0 * HZ)
 	if training:
 		fuel = maxf(0.0, fuel - used)
@@ -844,8 +858,8 @@ func tick() -> void:
 		advance_core(used)
 	burned += used
 	ticks += 1
-	if maxf(heat, pressure) >= 95:
-		trip("High core heat" if heat >= 95 else "High pressure")
+	if maxf(heat, pressure) >= TRIP_LEVEL:
+		trip("High core heat" if heat >= TRIP_LEVEL else "High pressure")
 	elif fuel <= 0:
 		reload_required = true
 		if ticks >= DURATION - 1:
@@ -909,7 +923,7 @@ func setup_new(game_mode: String, start: String, name: String) -> bool:
 const SAVE_FIELDS = [
 	"mode","scenario","station_name","phase","shift","ticks","rods","flow","load","power","output","gross","pump_draw","heat","pressure","fault",
 	"fuel","batch_age","core_size","core_bundles","fresh_storage_upgraded","emergency_loans","career_over","outage_fee","fuel_retirements","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
-	"sales","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
+	"sales","sales_credited_live","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
 	"efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
 	"wages","outage_wages","dispatch_target","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects","coordination_ticks","inspection_saved","review_state","review_countdown","review_reward"
 ]
@@ -1054,6 +1068,9 @@ func load_snapshot(snapshot: Dictionary) -> bool:
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
+	if not snapshot.has("sales_credited_live") and phase in [Phase.RUNNING, Phase.PAUSED] and not training:
+		cash += sales
+	sales_credited_live = true
 	if not snapshot.has("equipment_models"):
 		equipment_models = [2 if upgraded_rpv else 0, 2 if upgraded_steam else 0, 1 if efficient else 0, 2 if upgraded_grid else 0]
 	else:

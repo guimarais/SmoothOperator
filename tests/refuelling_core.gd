@@ -75,6 +75,7 @@ func verify():
 	empty.toggle()
 	empty.toggle()
 	empty.sales = 10000
+	empty.cash += empty.sales
 	empty.settle(Plant.Phase.HANDOVER)
 	assert(empty.emergency_loans.is_empty() and not empty.career_over)
 	var insolvent = Plant.new()

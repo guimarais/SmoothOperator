@@ -519,7 +519,7 @@ func update_web_leave_warning():
 
 func refresh():
 	update_web_leave_warning()
-	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or plant.grid_fault() or maxf(plant.heat,plant.pressure) >= 75))
+	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or plant.grid_fault() or maxf(plant.heat,plant.pressure) >= Plant.WARNING_LEVEL))
 	var live = plant.phase == Plant.Phase.RUNNING
 	play.text = ["Start shift","Pause","Resume","Plan next shift","Plan retry","Plan retry"][plant.phase]
 	if not OS.has_feature("mobile") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
@@ -665,7 +665,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 		if at_position.distance_to(Vector2(24+i*16,134)) < 8:
 			return Plant.Infrastructure.PLANT_NAMES[i] + (" · Owned" if plant.station_infrastructure[i] else " · Unowned")
 	if Rect2(128,60,140,100).has_point(at_position):
-		return "Core heat %.1f · Pressure %.1f · Warning at 75, trip at 95" % [plant.heat,plant.pressure]
+		return "Core heat %.1f · Pressure %.1f · Warning at %.0f, trip at %.0f" % [plant.heat,plant.pressure,Plant.WARNING_LEVEL,Plant.TRIP_LEVEL]
 	if Rect2(1078,60,182,100).has_point(at_position):
 		return "Estimated %.1f shifts to reload · Objective: 90%% delivery" % plant.estimated_shifts()
 	return ""
@@ -682,7 +682,7 @@ func draw_sidebars():
 		warning = "PUMP FAULT\nCheck\nMaintenance"
 	elif plant.grid_fault():
 		warning = "GRID FAULT\nOpen grid\nresync"
-	elif maxf(plant.heat,plant.pressure) >= 75:
+	elif maxf(plant.heat,plant.pressure) >= Plant.WARNING_LEVEL:
 		warning = "WARNING\nCheck heat\nand pressure"
 	elif plant.crew.full_auto() and not plant.fully_automated():
 		warning = "SUPERVISION\nREQUIRED"
@@ -698,7 +698,9 @@ func draw_sidebars():
 		var level = [plant.heat,plant.pressure][i]
 		label("%s  %.0f%%" % [["Heat","Pressure"][i], level],138,y,13)
 		panel(138,y+7,120,10,BG)
-		panel(138,y+7,1.2*clampf(level,0,100),10,RED if level>=75 else [GOLD,Color("b5a2ff")][i])
+		panel(138,y+7,1.2*clampf(level,0,100),10,[GOLD,Color("b5a2ff")][i])
+		panel(138+1.2*Plant.WARNING_LEVEL,y+18,1.2*(Plant.TRIP_LEVEL-Plant.WARNING_LEVEL),3,GOLD)
+		panel(138+1.2*Plant.TRIP_LEVEL,y+7,1.2*(100-Plant.TRIP_LEVEL),10,RED)
 	card(1078,60,182,100,Color("23394a"))
 	label("Core life",1088,80,14)
 	panel(1088,88,160,11,BG)
@@ -883,7 +885,7 @@ func refresh_personnel(report: bool):
 				action.text = "Training · %d" % member.training
 				action.disabled = true
 			elif member.rank == 2:
-				action.text = "Master"
+				action.text = "Fully trained"
 				action.disabled = true
 			else:
 				action.text = "Promote · %d Ƒ" % plant.training_price(member.rank)
@@ -893,7 +895,7 @@ func refresh_personnel(report: bool):
 		if held:
 			mode.tooltip_text = "%s assistance: %.0f%%" % [ROLE_BENEFITS[i],100*Plant.Crew.BONUSES[member.rank]*crew.adaptation_factor(role)]
 			if role == "Manager":
-				mode.tooltip_text = "Assist: +%d%% positive profit; Auto: choose targets and coordinate crew" % [1,2,5][member.rank]
+				mode.tooltip_text = "Assist: +%d%% positive profit; Auto: coordinate crew" % [1,2,5][member.rank]
 			if member.training:
 				mode.text = "Unavailable"
 
@@ -917,7 +919,6 @@ func draw_personnel():
 			label(ROLE_BENEFITS[i],x+12,604,14,MUTED)
 			continue
 		Pixels.portrait(self,i,x+66,495,4,member.training>0,member.rank)
-		label(Plant.Crew.LEVELS[member.rank],x+12,573,15)
 		for j in range(3):
 			Pixels.rank_star(self,x+12+j*23,580,2,j<=member.rank)
 		var caption = "%d Ƒ / shift" % Plant.Crew.WAGES[member.rank]

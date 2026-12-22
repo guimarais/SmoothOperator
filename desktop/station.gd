@@ -68,13 +68,13 @@ func _process(delta: float):
 func box(x: float, y: float, w: float, h: float, color: String):
 	draw_rect(Rect2(round(x), round(y), round(w), round(h)), Color(color))
 
-func pipe(x, y, w, h, color):
+func pipe(x, y, w, h, color, direction := 1):
 	box(x-1,y-1,w+2,h+2,INK)
 	box(x,y,w,h,color)
 	if w > h:
 		box(x,y,w,1,LIGHT)
 		for i in range(0, w-8, 17):
-			var offset = fmod(i + time * 14, w-6)
+			var offset = fposmod(i + direction * time * 14, w-6)
 			box(x+offset,y+1,4,2,"fff2b0")
 
 func tank(x, y, w, h):
@@ -99,10 +99,10 @@ func tower(x):
 	box(x-16,46,32,1,"ffa382")
 	for i in range(14):
 		var age = fmod(i*3+time*5,42)
-		var size = int(4+age/4)
+		var size = int(7+age/3)
 		var px = x+age*0.8+sin(age)*3
-		box(px-size,43-age,size*2,size,"e5a69f")
-		box(px-size+2,41-age,size*2-4,3,"ffcaab")
+		box(px-size,43-age,size*2,size,"f3d9d4")
+		box(px-size+2,41-age,size*2-4,4,"fff4e3")
 
 func _draw():
 	if not plant:
@@ -169,7 +169,9 @@ func _draw():
 	tank(55,61,57,76)
 	box(64,78,38,42,INK)
 	if glow > 0.0:
-		draw_rect(Rect2(63,78,40,43),Color(0.08,0.42,1.0,glow*0.65))
+		draw_rect(Rect2(49,65,68,68),Color(0.05,0.36,1.0,glow*0.28))
+		draw_rect(Rect2(57,72,52,55),Color(0.12,0.58,1.0,glow*0.5))
+		draw_rect(Rect2(63,78,40,43),Color(0.20,0.75,1.0,glow*0.9))
 		draw_rect(Rect2(60,75,46,49),Color(0.1,0.55,1.0,glow*0.2),false,2)
 	for x in range(67,102,6):
 		box(x,87,4,29,Color("244269").lerp(Color("55bcff"),glow).to_html(false))
@@ -185,11 +187,14 @@ func _draw():
 	box(131,116,14,9,"ff525d" if plant.fault else COLD)
 	box(137,116,2,9,INK)
 	# Secondary steam circuit, rotating turbine, condenser and generator.
-	pipe(186,40,92,5,LIGHT)
+	pipe(186,40,92,7,LIGHT)
+	for i in range(7):
+		var puff = fposmod(i * 14 + time * 16, 86)
+		box(189+puff,37+sin(puff*0.15)*2,7,5,"ffffff")
 	pipe(186,42,5,20,LIGHT)
 	pipe(273,42,5,48,LIGHT)
 	pipe(314,109,5,20,LIGHT)
-	pipe(204,126,112,4,"7bb6e9")
+	pipe(204,126,112,4,"7bb6e9",-1)
 	tank(265,118,65,21)
 	box(273,125,49,6,COLD)
 	box(261,97,128,6,EDGE)

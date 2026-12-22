@@ -77,9 +77,7 @@ func _initialize():
 	assert(cards.selected == 2 and "Turbineer" in cards.details(2))
 	cards.modes[2].pressed.emit()
 	assert(p.crew.autonomous("Turbineer") and cards.plus[2].disabled)
-	assert(not cards.plus[0].disabled)
-	cards.plus[0].pressed.emit()
-	assert(p.dispatch_target == p.profile()[0]+5)
+	assert(cards.plus[0].disabled and not cards.plus[0].visible)
 	var before = p.load
 	cards.plus[2].pressed.emit()
 	assert(p.load == before)

@@ -25,6 +25,24 @@ func _initialize():
 		threshold.settle(Plant.Phase.HANDOVER)
 		assert((threshold.bonus > 0) == (amount >= 90))
 
+	var live = Plant.new()
+	live.toggle()
+	live.event_schedule.clear()
+	var initial = live.cash
+	for i in 300:
+		live.tick()
+	assert(live.sales > 0 and is_equal_approx(live.cash, initial + live.sales))
+	var saved = live.make_snapshot()
+	var resumed = Plant.new()
+	assert(resumed.load_snapshot(saved))
+	assert(is_equal_approx(resumed.cash, live.cash))
+	var legacy = saved.duplicate(true)
+	legacy.erase("sales_credited_live")
+	legacy.cash -= legacy.sales
+	var migrated = Plant.new()
+	assert(migrated.load_snapshot(legacy))
+	assert(is_equal_approx(migrated.cash, live.cash))
+
 	var manual = Plant.new()
 	var eco = Plant.new()
 	var recovery = Plant.new()
@@ -91,4 +109,4 @@ func _initialize():
 	quit()
 
 func covered_trip(p, balance):
-	return p.bonus == 0 and p.sales > 0 and is_equal_approx(p.cash,balance + p.sales - p.upkeep())
+	return p.bonus == 0 and p.sales > 0 and is_equal_approx(p.cash,balance - p.upkeep())

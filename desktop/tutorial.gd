@@ -294,16 +294,8 @@ func show_screen_tour():
 		var button = controls.modes[1]
 		highlight = Rect2(button.position,button.size)
 		block_except(highlight)
-		prompt = "Set the Operator to Auto so the Manager can dispatch a target." if step == 37 else "Return the Operator to Assist."
-	elif step in [38,39]:
-		var button = controls.plus[0] if step == 38 else controls.minus[0]
-		highlight = Rect2(button.position,button.size)
-		block_except(highlight)
-		tour_value = game.plant.dispatch_target
-		controls.tutorial_key_index = 0
-		controls.tutorial_key_direction = 1 if step == 38 else -1
-		controls.set_process_unhandled_key_input(true)
-		prompt = "%s the Manager's crew target." % ("Increase" if step == 38 else "Decrease")
+		prompt = "Set the Operator to Auto. Staff follow demand and the Manager coordinates their response." if step == 37 else "Return the Operator to Assist."
+
 	elif step == 41:
 		game.plant.phase = Plant.Phase.RUNNING
 		game.plant.spawn_challenge(3)
@@ -466,6 +458,8 @@ func finish_button():
 
 func advance():
 	step += 1
+	if level == 0 and step == 38:
+		step = 40
 	show_step()
 
 func _process(_delta):
@@ -489,7 +483,7 @@ func _process(_delta):
 		elif step == 36 and game.plant.phase == Plant.Phase.TRIPPED:
 			game.plant.phase = Plant.Phase.READY
 			advance()
-		elif (step == 37 and game.plant.crew.autonomous("Operator")) or (step in [38,39] and game.plant.dispatch_target != tour_value) or (step == 40 and not game.plant.crew.autonomous("Operator")) or (step == 41 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 3) or (step == 42 and not game.plant.challenges.any(func(event): return event.kind == 3)) or (step == 43 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 4) or (step == 44 and not game.plant.grid_fault()):
+		elif (step == 37 and game.plant.crew.autonomous("Operator")) or (step == 40 and not game.plant.crew.autonomous("Operator")) or (step == 41 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 3) or (step == 42 and not game.plant.challenges.any(func(event): return event.kind == 3)) or (step == 43 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 4) or (step == 44 and not game.plant.grid_fault()):
 			advance()
 	elif level in [1,2,3] and step == 0:
 		var key = ["rods","flow","load"][level-1]

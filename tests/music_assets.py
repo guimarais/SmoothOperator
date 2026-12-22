@@ -6,7 +6,7 @@ import sys
 import wave
 
 AUDIO = Path(__file__).resolve().parents[1] / "desktop" / "audio"
-EXPECTED_BEATS = {"coastal": (128, 104), "night_shift": (160, 112), "grid_dub": (32, 88)}
+EXPECTED_BEATS = {"coastal": (128, 104), "night_shift": (160, 112), "grid_dub": (128, 88)}
 
 for name, (beats, bpm) in EXPECTED_BEATS.items():
     with wave.open(str(AUDIO / f"{name}.wav"), "rb") as track:

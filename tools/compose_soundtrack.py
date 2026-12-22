@@ -185,7 +185,48 @@ def night_shift():
     save("night_shift", mix)
 
 
+def grid_dub():
+    global RNG
+    RNG = np.random.default_rng(20261222)
+    beat = 60.0 / 88.0
+    bars = 32
+    mix = np.zeros(round(bars * 4 * beat * RATE), dtype=np.float64)
+    chords = [[45,48,52,55,59], [43,47,50,55,59], [41,45,48,52,57], [40,44,47,50,55],
+              [45,48,52,55,59], [43,47,50,55,59], [38,41,45,48,53], [40,44,47,50,55]]
+    roots = [33,31,29,28,33,31,26,28]
+    motifs = [[72,69,64,67], [71,67,62,64], [69,65,60,64], [67,64,59,62]]
+    kicks = [drum("kick") for _ in range(4)]
+    hats = [drum("hat") for _ in range(8)]
+    for bar in range(bars):
+        start = bar * 4 * beat
+        chord = chords[bar % 8]
+        section = bar // 8
+        for i, note in enumerate(chord[1:]):
+            add(mix, pad(note, 4.2 * beat), start + i * 0.018, 0.025 if section in [0,4] else 0.032)
+        for when in [0, 1.5, 2.5]:
+            add(mix, kicks[int(bar + when) % 4], start + when * beat, 0.17 if bar % 8 != 7 or when != 3 else 0.11)
+        for eighth in [1,3,5,7]:
+            add(mix, hats[(bar + eighth) % 8], start + eighth * 0.5 * beat, 0.018 if section == 0 else 0.027)
+        root = roots[bar % 8]
+        for when, note, length in [(0,root,0.72), (1.5,root+7,0.38), (2.5,root,0.54), (3.25,root+12,0.30)]:
+            add(mix, pluck(note, length, "bass"), start + when * beat, 0.12)
+        # Dark chord stabs and tempo-synchronous dub delays wrap with the loop.
+        for when in ([0.75, 2.75] if section != 2 else [1.25, 3.25]):
+            for i, note in enumerate(chord[1:4]):
+                sound = pluck(note, 0.50, "piano")
+                add_echo(mix, sound, start + when * beat + i * 0.011, 0.026, beat * 0.75, 4)
+        if bar >= 4 and bar % 2 == 0:
+            motif = motifs[(bar // 2 + section) % len(motifs)]
+            for i, note in enumerate(motif):
+                if section == 2 and i == 2:
+                    continue
+                sound = pluck(note, 0.65, "bell")
+                add_echo(mix, sound, start + [0.5, 1.5, 2.75, 3.5][i] * beat, 0.07, beat * 0.75, 4)
+    save("grid_dub", mix)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     coastal()
     night_shift()
+    grid_dub()
