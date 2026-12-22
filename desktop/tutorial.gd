@@ -96,15 +96,15 @@ func show_step():
 		0:
 			if step == 0:
 				prompt = "Welcome! Grid demand tells you how much electricity the station should deliver."
-				highlight = Rect2(348,404,394,104)
+				highlight = Rect2(274,74,300,120)
 				next_button("Find demand")
 			elif step == 1:
 				prompt = "Watch heat and pressure; high values can trip the reactor."
-				highlight = Rect2(128,404,210,104)
+				highlight = Rect2(128,74,140,120)
 				next_button("Understand limits")
 			else:
 				prompt = "Deliver 90% of requested energy for the shift bonus. Core life tells you when to refuel."
-				highlight = Rect2(1032,404,228,104)
+				highlight = Rect2(1078,74,182,120)
 				finish_button()
 		1,2,3:
 			var roles = [1,3,2]
@@ -114,7 +114,7 @@ func show_step():
 			highlight = bounds
 			if step == 0:
 				prompt = ["Withdraw rods to raise reactor power.","Increase coolant flow to remove heat from the reactor.","Increase turbine load to deliver electricity to the grid."][level-1]
-				action("Increase +5",Rect2(bounds.end.x-138,bounds.position.y+85,130,48),func():
+				action("Increase +5",Rect2(game.plant_controls.plus[roles[level-1]].position,game.plant_controls.plus[roles[level-1]].size),func():
 					p.adjust(key, p.get(key)+5)
 					p.phase = Plant.Phase.RUNNING
 					for i in range(2*Plant.HZ):
@@ -129,7 +129,7 @@ func show_step():
 				p.spawn_challenge(3)
 				prompt = "The pump has failed. Cooling is reduced. Select the corrective action."
 				highlight = game.plant_controls.bounds(5)
-				action("Restore pump",Rect2(710,367,538,28),func():
+				action("Restore pump",Rect2(game.plant_controls.pump.position,game.plant_controls.pump.size),func():
 					p.phase = Plant.Phase.RUNNING
 					p.challenge_action(0,1)
 					while p.repair_ticks > 0 and p.phase == Plant.Phase.RUNNING:

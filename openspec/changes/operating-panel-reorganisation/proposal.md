@@ -2,7 +2,7 @@
 The primary operating controls should be easier to reach on a landscape phone. This extends the parent `pixel-art-career` and `shift-playtest-feedback` operating view.
 
 ## What Changes
-Place Operator, AuxOp and Turbineer controls along the bottom, with the plant view above secondary role and status cards. Preserve existing actions, keyboard controls, events and tutorial navigation.
+Place Operator, AuxOp and Turbineer controls along the bottom, with the plant view immediately above them and a single row of secondary role and status cards above the plant. Preserve existing actions, keyboard controls, events and tutorial navigation.
 
 ## Capabilities
 ### Modified Capabilities

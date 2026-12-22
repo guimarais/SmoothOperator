@@ -23,16 +23,18 @@ func _initialize():
 	assert(cards.headers[4].visible and cards.headers[5].visible)
 	assert(cards.bounds(1).end.x < cards.bounds(3).position.x and cards.bounds(3).end.x < cards.bounds(2).position.x)
 	for role in [1, 3, 2]:
-		assert(cards.bounds(role).position.y == 510 and cards.bounds(role).end.y <= 720)
+		assert(cards.bounds(role).position.y == 572 and cards.bounds(role).end.y <= 720)
 		assert(cards.minus[role].position.y >= cards.bounds(role).position.y)
 		assert(cards.plus[role].position.y >= cards.bounds(role).position.y)
+		assert(cards.minus[role].size.y >= 60 and cards.plus[role].size.y >= 60)
+		assert(cards.minus[role].get_theme_stylebox("disabled").border_width_left > 0)
 	for role in [0, 4, 5]:
-		assert(cards.bounds(role).end.y <= cards.bounds(1).position.y)
-	assert(cards.equipment_hotspots[1].position.y == 68 + (187 - 68) * 0.75)
+		assert(cards.bounds(role).position.y == 74 and cards.bounds(role).end.y <= 198)
+	assert(is_equal_approx(cards.equipment_hotspots[1].position.y, 198 + (187 - 68) * 1.2))
 	p.toggle()
 	p.event_schedule = [{"tick": 68 * Plant.HZ, "kind": 3}]
 	cards.refresh(p)
-	assert(not cards.headers[4].visible and not cards.headers[5].visible)
+	assert(cards.headers[4].visible and cards.headers[5].visible)
 	p.fault = true
 	cards.refresh(p)
 	assert(cards.pump.visible)
