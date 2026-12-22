@@ -36,6 +36,9 @@ In the desktop career, a period of paid operation. Normal shifts hand over an on
 **Operating setting**:
 The value commanded by the player or assigned employee for a plant control. The plant’s actual response may differ.
 
+**Perfect combination**:
+The safe operating settings that deliver closest to grid demand without exceeding it, using the least fuel and coolant among equally delivering choices.
+
 **Control rod withdrawal**:
 How far the control rods have been lifted out of the core. Greater withdrawal increases the game's target reactor power.
 
