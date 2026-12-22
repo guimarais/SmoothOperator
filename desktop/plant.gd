@@ -222,7 +222,6 @@ var crew = Crew.new()
 var wages := 0
 var outage_wages := 0
 var dispatch_target := 45
-var export_setting := 100
 var repair_ticks := 0
 var fault_ticks := 0
 var crew_orders := {}
@@ -230,21 +229,27 @@ var crew_grid_target := -1
 var crew_rng := RandomNumberGenerator.new()
 
 # Events remain in the shift state so pauses and saved games preserve progress.
-const CHALLENGE_TYPES = ["timing", "pattern", "diagnosis", "pump repair", "grid resync"]
-const CHALLENGE_ROLES = ["Operator", "Turbineer", "Electrician", "Maintenance", "Electrician"]
+const CHALLENGE_TYPES = ["timing", "pattern", "diagnosis", "pump repair", "grid resync", "crew priorities", "dispatch forecast", "circuit routing", "valve sequence", "parts inspection"]
+const CHALLENGE_ROLES = ["Operator", "Turbineer", "Electrician", "Maintenance", "Electrician", "Manager", "Manager", "Electrician", "Maintenance", "Maintenance"]
+const PERSISTENT_CHALLENGES = [3, 4, 7, 8]
 const CHALLENGE_DURATION = 20 * HZ
 var event_schedule := []
 var challenges := []
 var challenge_results := []
 var challenge_effects := []
+var coordination_ticks := 0
+var inspection_saved := false
+var review_state := "none"
+var review_countdown := -1.0
+var review_reward := 0.0
 
 func spawn_challenge(kind: int) -> void:
 	if kind < 0 or kind >= CHALLENGE_TYPES.size():
 		return
 	for event in challenges:
-		if event.kind == kind and kind >= 3:
+		if event.kind == kind and kind in PERSISTENT_CHALLENGES:
 			return
-	challenges.append({"kind": kind, "age": 0, "step": 0, "response_due": -1, "dial": 30.0, "held": 0, "engaged": false})
+	challenges.append({"kind": kind, "age": 0, "step": 0, "response_due": -1, "dial": 30.0, "held": 0, "engaged": false, "answer": (shift + ticks) % 3})
 	if kind == 3:
 		fault = true
 
@@ -252,14 +257,20 @@ func resolve_challenge(index: int, outcome: String) -> void:
 	if index < 0 or index >= challenges.size() or outcome not in ["Perfect", "Successful", "Failed"]:
 		return
 	var event = challenges[index]
-	if event.kind >= 3 and outcome == "Failed":
+	if event.kind in PERSISTENT_CHALLENGES and outcome == "Failed":
 		event.response_due = -1
 		event.held = 0
+		event.step = 0
+		event.last_failure = event.age
 		return
 	if event.kind == 3 and fault and repair_ticks == 0:
 		start_repair()
 	challenge_results.append({"kind": event.kind, "outcome": outcome, "tick": ticks})
-	if outcome != "Successful":
+	if event.kind in [5, 6] and outcome != "Failed":
+		coordination_ticks = 20 * HZ
+	if event.kind == 9 and outcome != "Failed":
+		inspection_saved = true
+	if event.kind <= 2 and outcome != "Successful":
 		challenge_effects.append({"remaining": 15 * HZ, "factor": 0.03 if outcome == "Perfect" else (-0.025 if event.kind == 2 and station_infrastructure[1] else -0.05)})
 	challenges.remove_at(index)
 
@@ -286,6 +297,21 @@ func challenge_action(index: int, choice: int) -> void:
 			resolve_challenge(index, "Successful" if choice == 1 else "Failed")
 		4:
 			adjust_balance(index, -5 if choice == 0 else (5 if choice == 2 else 0))
+		5, 8:
+			var sequence = [2, 0, 1] if event.kind == 5 else [0, 2, 1]
+			if choice != sequence[event.step]:
+				resolve_challenge(index, "Failed")
+			else:
+				event.step += 1
+				if event.step == sequence.size():
+					resolve_challenge(index, "Successful")
+		6:
+			var current = profile()[period()]
+			var next = profile()[mini(period() + 1, profile().size() - 1)]
+			var answer = 0 if next < current else (2 if next > current else 1)
+			resolve_challenge(index, "Successful" if choice == answer else "Failed")
+		7, 9:
+			resolve_challenge(index, "Successful" if choice == event.get("answer", 0) else "Failed")
 
 func challenge_window(kind: int) -> int:
 	var role = CHALLENGE_ROLES[kind]
@@ -308,10 +334,11 @@ func adjust_balance(index: int, delta: float) -> void:
 func make_event_schedule():
 	event_schedule.clear()
 	var count = crew_rng.randi_range(1,2) if shift < 7 else 3
-	var first_kind = crew_rng.randi_range(3,4)
+	var pool = [2, 3, 4, 5, 9] if shift < 7 else [2, 3, 4, 5, 6, 7, 8, 9]
+	var start = crew_rng.randi_range(0, pool.size() - 1)
 	for slot in range(count):
 		var second = crew_rng.randi_range(25,65) if slot == 0 else (crew_rng.randi_range(75,135) if slot == 1 else crew_rng.randi_range(80,140))
-		event_schedule.append({"tick": second * HZ, "kind": 3 + (first_kind-3+slot)%2})
+		event_schedule.append({"tick": second * HZ, "kind": pool[(start + slot) % pool.size()]})
 
 func update_challenges() -> void:
 	if not training:
@@ -334,15 +361,15 @@ func update_challenges() -> void:
 			if event.age >= event.response_due:
 				var rank = crew.roster[role].rank
 				var roll = (shift * 17 + event.kind * 31 + int(ticks / HZ)) % 10
-				resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] else "Failed")
+				resolve_challenge(index, "Successful" if roll < [5, 7, 9][rank] * crew.adaptation_factor(role) else "Failed")
 				continue
 		else:
 			event.response_due = -1
-		if event.kind < 3 and event.age >= challenge_window(event.kind):
+		if event.kind not in PERSISTENT_CHALLENGES and event.age >= challenge_window(event.kind):
 			resolve_challenge(index, "Failed")
 
 func response_ticks(role: String) -> int:
-	return maxi(1, roundi(crew.response_seconds(role, crew_rng) * HZ))
+	return maxi(1, roundi(crew.response_seconds(role, crew_rng) * HZ * (0.9 if coordination_ticks > 0 else 1.0)))
 
 func autonomous_fuel_required() -> float:
 	var expected := 0.0
@@ -412,7 +439,7 @@ func update_crew():
 			dispatch_target = demand
 	var desired = demand if crew.autonomous("Manager") else dispatch_target
 	for role in Crew.ROLES:
-		if role == "Manager" or not crew.autonomous(role):
+		if role in ["Manager", "Electrician"] or not crew.autonomous(role):
 			crew_orders.erase(role)
 			continue
 		var command_target = desired
@@ -440,8 +467,7 @@ func update_crew():
 		match role:
 			"Operator": rods = mini(100, aim + 5)
 			"Turbineer": load = mini(100, aim)
-			"AuxOp": flow = mini(100, maxi(aim + 22, roundi(power) + 20))
-			"Electrician": export_setting = mini(100, aim + 2)
+			"AuxOp": flow = mini(100, maxi(aim + 25, roundi(power) + 20))
 
 
 func _init():
@@ -496,7 +522,8 @@ func target() -> int:
 	return profile()[period()]
 
 func actual_flow() -> int:
-	return maxi(0, flow - ((30 if station_infrastructure[5] else 45) if fault else 0))
+	var available = maxi(0, flow - ((30 if station_infrastructure[5] else 45) if fault else 0))
+	return roundi(available * (0.8 if challenges.any(func(event): return event.kind == 8) else 1.0))
 
 func coverage() -> float:
 	return 100.0 * accepted / requested if requested > 0 else 0.0
@@ -508,10 +535,10 @@ func upkeep() -> float:
 	return settled_upkeep if settled_upkeep >= 0 else upkeep_before_reload_discount()
 
 func upkeep_before_reload_discount() -> float:
-	return Campaign.UPKEEP * float(ticks) / DURATION * (0.9 if station_infrastructure[0] else 1.0)
+	return Campaign.UPKEEP * float(ticks) / DURATION * (0.9 if station_infrastructure[0] else 1.0) * (0.98 if inspection_saved else 1.0)
 
 func profit() -> float:
-	return sales + bonus + manager_reward - upkeep() - storage_expense - wages - outage_wages - (outage_fee if outage else 0.0)
+	return sales + bonus + manager_reward + review_reward - upkeep() - storage_expense - wages - outage_wages - (outage_fee if outage else 0.0)
 
 func burn_multiplier() -> float:
 	return (0.8 if efficient else 1.0) * (0.92 if equipment_models[0] == 1 else 1.0) * (1.0 - crew.assist("Turbineer"))
@@ -527,6 +554,9 @@ func settle(result: Phase) -> void:
 	if phase != Phase.RUNNING:
 		return
 	phase = result
+	if phase == Phase.HANDOVER and not training:
+		review_state = "pending"
+		review_countdown = float(response_ticks("Manager")) / HZ if crew.autonomous("Manager") else -1.0
 	if training:
 		return
 	if phase == Phase.HANDOVER and output > 0 and accepted >= requested * 0.9 and requested > 0:
@@ -549,6 +579,25 @@ func settle(result: Phase) -> void:
 		crew.complete_shift(2 if station_infrastructure[2] else 1)
 	if phase == Phase.HANDOVER and profit() > 0:
 		unlocked = true
+
+func complete_review(correct: bool) -> void:
+	if phase != Phase.HANDOVER or review_state != "pending":
+		return
+	review_state = "complete" if correct else "failed"
+	review_countdown = -1.0
+	if correct:
+		review_reward = 10.0
+		cash += review_reward
+
+func advance_review(delta: float) -> bool:
+	if phase != Phase.HANDOVER or review_state != "pending" or review_countdown < 0 or not crew.autonomous("Manager"):
+		return false
+	review_countdown = maxf(0.0, review_countdown - delta)
+	if review_countdown == 0:
+		var rank = crew.roster.Manager.rank
+		complete_review(crew_rng.randf() < [0.5, 0.7, 0.9][rank] * crew.adaptation_factor("Manager"))
+		return true
+	return false
 
 func fuel_bundle_price() -> int:
 	var price = Campaign.EMERGENCY_PRICE if outage and not fleet_infrastructure[3] else Campaign.RELOAD_PRICE
@@ -610,10 +659,6 @@ func adjust_dispatch(value: int) -> void:
 		dispatch_target = clampi(value,0,100)
 		crew_grid_target = target()
 
-func adjust_export(value: int) -> void:
-	if phase in [Phase.READY,Phase.RUNNING] and not crew.autonomous("Electrician"):
-		export_setting = clampi(value,0,100)
-
 func adjust(key: String, value: int) -> void:
 	if phase not in [Phase.READY, Phase.RUNNING] or delegated(key):
 		return
@@ -644,6 +689,11 @@ func toggle() -> void:
 		burned = 0
 		bonus = 0
 		manager_reward = 0.0
+		review_reward = 0.0
+		review_state = "none"
+		review_countdown = -1.0
+		coordination_ticks = 0
+		inspection_saved = false
 		planned_manager_rate = 0.0
 		wages = 0
 		storage_expense = 0
@@ -655,7 +705,7 @@ func toggle() -> void:
 		dispatch_target = profile()[0]
 		crew_orders.clear()
 		crew_grid_target = -1
-		challenges = challenges.filter(func(event): return event.kind >= 3)
+		challenges = challenges.filter(func(event): return event.kind in PERSISTENT_CHALLENGES)
 		for event in challenges:
 			event.response_due = -1
 			event.held = 0
@@ -691,6 +741,8 @@ func tick() -> void:
 	if phase != Phase.RUNNING:
 		return
 	# Fictional game units. All rates use a fixed 60 Hz simulation clock.
+	if coordination_ticks > 0:
+		coordination_ticks -= 1
 	update_crew()
 	if phase != Phase.RUNNING:
 		return
@@ -717,7 +769,7 @@ func tick() -> void:
 	gross += (generation - gross) / (1.5 * HZ)
 	pump_draw = minf(draw, gross)
 	var loss := gross * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - crew.assist("Electrician"))
-	output = maxf(0, minf(minf(export_capacity(), export_setting), gross - pump_draw - loss))
+	output = maxf(0, minf(export_capacity(), gross - pump_draw - loss))
 	var challenge_factor := 1.0
 	for index in range(challenge_effects.size() - 1, -1, -1):
 		var effect = challenge_effects[index]
@@ -725,9 +777,11 @@ func tick() -> void:
 		effect.remaining -= 1
 		if effect.remaining <= 0:
 			challenge_effects.remove_at(index)
-	output = minf(minf(export_capacity(), export_setting), maxf(0.0, output * challenge_factor))
+	output = minf(export_capacity(), maxf(0.0, output * challenge_factor))
 	if grid_fault():
 		output *= 0.9 if station_infrastructure[1] else 0.8
+	if challenges.any(func(event): return event.kind == 7):
+		output *= 0.8
 	var heat_goal := 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - crew.assist("AuxOp")) + unused * 0.42
 	heat += (heat_goal - heat) / (6.0 * HZ)
 	pressure += (17 + heat * 0.63 + unused * 0.66 - pressure) / (4.0 * HZ)
@@ -810,7 +864,7 @@ const SAVE_FIELDS = [
 	"fuel","batch_age","core_size","core_bundles","fresh_storage_upgraded","emergency_loans","career_over","outage_fee","fuel_retirements","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
 	"sales","requested","accepted","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
 	"efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
-	"wages","outage_wages","dispatch_target","export_setting","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects"
+	"wages","outage_wages","dispatch_target","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects","coordination_ticks","inspection_saved","review_state","review_countdown","review_reward"
 ]
 
 const SAVE_HISTORY_LIMIT = 5

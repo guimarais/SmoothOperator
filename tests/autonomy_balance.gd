@@ -26,9 +26,9 @@ func _initialize():
 	for rank in range(3):
 		var p = crew_with(rank, false, 42)
 		p.toggle()
-		var original = [p.rods,p.load,p.flow,p.export_setting]
+		var original = [p.rods,p.load,p.flow]
 		p.tick()
-		assert([p.rods,p.load,p.flow,p.export_setting] == original)
+		assert([p.rods,p.load,p.flow] == original)
 		var order = p.crew_orders.Operator
 		assert(order.due >= Plant.Crew.RESPONSE_MIN[rank]*Plant.HZ)
 		assert(order.due <= Plant.Crew.RESPONSE_MAX[rank]*Plant.HZ)

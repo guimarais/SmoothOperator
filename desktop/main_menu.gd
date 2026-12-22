@@ -37,6 +37,7 @@ var web_audio_pending := OS.has_feature("web")
 var audio_prompt: Button
 
 func _ready():
+	get_window().size_changed.connect(queue_redraw)
 	var settings = ConfigFile.new()
 	if settings.load(SETTINGS_PATH) == OK:
 		motion = settings.get_value("display","motion",true)
@@ -92,13 +93,28 @@ func show_home():
 	message = ""
 	if web_audio_pending and music:
 		audio_prompt = button("Click or tap to enable sound",920,16,320,func(): pass,GOLD)
-	button("Campaign",64,180,254,func(): show_mode("campaign"))
-	button("Free Play",686,180,254,func(): show_mode("free-play"))
-	button("Tutorial",40,266,180,func(): training_requested.emit(),GOLD)
-	button("Educational mode",424,266,240,func(): education_requested.emit(),GOLD)
-	button("Settings",232,266,180,show_settings,GOLD)
+	var titles = ["Campaign", "Free Play", "Tutorial", "Educational mode"]
+	var actions = [func(): show_mode("campaign"), func(): show_mode("free-play"),
+		func(): training_requested.emit(), func(): education_requested.emit()]
+	for i in titles.size():
+		var card = button(titles[i],40+i*302,38,294,actions[i])
+		card.size.y = 220
+		card.add_theme_font_size_override("font_size",20)
+		card.add_theme_color_override("font_color",WHITE)
+		card.add_theme_color_override("font_hover_color",WHITE)
+		card.add_theme_color_override("font_pressed_color",WHITE)
+		card.tooltip_text = titles[i]
+		for state in ["normal", "hover", "pressed", "focus"]:
+			var style = StyleBoxFlat.new()
+			style.bg_color = Color(1,1,1,0.07) if state == "hover" else Color(1,1,1,0.12) if state == "pressed" else Color.TRANSPARENT
+			style.content_margin_top = 150
+			if state == "focus":
+				style.set_border_width_all(3)
+				style.border_color = WHITE
+			card.add_theme_stylebox_override(state,style)
+	button("Settings",440,278,180,show_settings,GOLD)
 	if not OS.has_feature("mobile"):
-		button("Quit",1059,266,180,func(): get_tree().quit(),GOLD)
+		button("Quit",660,278,180,func(): get_tree().quit(),GOLD)
 	queue_redraw()
 
 func show_mode(game_mode: String):
@@ -303,19 +319,83 @@ func save_settings():
 func text_at(text: String, x: int, y: int, size := 18, color := WHITE):
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
+func draw_home_card(index: int, x: int):
+	# Shared pixel-art palette; each illustration depicts a different way to play.
+	draw_rect(Rect2(x,38,294,220),PANEL)
+	draw_rect(Rect2(x+8,46,278,132),Color("273c59"))
+	draw_rect(Rect2(x+8,150,278,28),Color("456c69"))
+	if index < 2:
+		draw_rect(Rect2(x+22,59,46,6),Color("647d97"))
+		draw_rect(Rect2(x+32,53,24,6),Color("647d97"))
+		draw_rect(Rect2(x+163,62,38,5),Color("647d97"))
+		if index == 1:
+			draw_rect(Rect2(x+8,136,278,14),Color("60918b"))
+			draw_rect(Rect2(x+22,117,50,33),Color("557e79"))
+			draw_rect(Rect2(x+232,108,38,42),Color("557e79"))
+			draw_rect(Rect2(x+22,123,7,27),Color("354f57"))
+			draw_rect(Rect2(x+16,116,19,10),Color("82b398"))
+			draw_rect(Rect2(x+246,116,7,34),Color("354f57"))
+			draw_rect(Rect2(x+237,109,25,11),Color("82b398"))
+		draw_rect(Rect2(x+74,100,150,65),Color("9aadc0"))
+		draw_rect(Rect2(x+88,88,68,77),Color("c3d2d3"))
+		draw_rect(Rect2(x+102,78,40,12),Color("c3d2d3"))
+		draw_rect(Rect2(x+166,105,42,60),Color("71899e"))
+		draw_rect(Rect2(x+81,97,82,5),Color("e2e8dd"))
+		draw_rect(Rect2(x+171,111,32,28),Color("354c61"))
+		for n in 3:
+			draw_rect(Rect2(x+175,115+n*7,24,3),Color("9cd5cf"))
+		draw_rect(Rect2(x+107,139,23,26),Color("526a7c"))
+		draw_rect(Rect2(x+115,142,7,23),Color("e1c47e"))
+		for n in 3:
+			draw_rect(Rect2(x+92+n*20,117,10,12),Color("67e4c4"))
+		if index == 0:
+			draw_rect(Rect2(x+222,64,5,45),WHITE)
+			draw_rect(Rect2(x+227,64,28,18),GOLD)
+			draw_rect(Rect2(x+232,69,13,4),Color("fff0bf"))
+			draw_rect(Rect2(x+20,153,43,9),Color("d5b77c"))
+			draw_rect(Rect2(x+28,145,5,8),Color("d5b77c"))
+			draw_rect(Rect2(x+39,139,5,14),Color("d5b77c"))
+			draw_rect(Rect2(x+50,132,5,21),Color("d5b77c"))
+	elif index == 2:
+		draw_rect(Rect2(x+190,56,60,44),Color("71899e"))
+		draw_rect(Rect2(x+195,61,50,34),Color("172e47"))
+		draw_rect(Rect2(x+201,79,6,9),MINT)
+		draw_rect(Rect2(x+211,71,6,17),MINT)
+		draw_rect(Rect2(x+221,76,6,12),GOLD)
+		draw_rect(Rect2(x+231,66,6,22),MINT)
+		draw_rect(Rect2(x+112,120,125,41),Color("71899e"))
+		draw_rect(Rect2(x+120,126,108,21),Color("1b526b"))
+		for n in 5:
+			draw_rect(Rect2(x+126+n*18,132,10,8),[MINT,GOLD,WHITE][n%3])
+		draw_rect(Rect2(x+185,151,35,5),Color("b8d5d4"))
+		Pixels.draw(self,"cat",x+38,67,5)
+	else:
+		draw_rect(Rect2(x+30,91,62,9),Color("91aabc"))
+		draw_rect(Rect2(x+30,91,9,47),Color("91aabc"))
+		draw_rect(Rect2(x+30,130,62,8),Color("91aabc"))
+		draw_rect(Rect2(x+39,101,44,28),Color("335e75"))
+		for n in 3:
+			draw_rect(Rect2(x+47+n*11,106,5,17),Color("a9e3dd"))
+		draw_rect(Rect2(x+92,58,112,106),Color("9aadc0"))
+		draw_rect(Rect2(x+100,53,96,7),Color("d8e2d9"))
+		draw_rect(Rect2(x+104,70,88,82),Color("1b526b"))
+		draw_rect(Rect2(x+116,81,64,62),Color("63c9e8"))
+		for n in 4:
+			draw_rect(Rect2(x+121+n*16,88,8,47),Color("f4d791"))
+		draw_rect(Rect2(x+204,90,42,8),Color("9aadc0"))
+		draw_rect(Rect2(x+238,90,8,48),Color("9aadc0"))
+		draw_rect(Rect2(x+204,130,42,8),Color("9aadc0"))
+		draw_rect(Rect2(x+213,104,17,17),Color("ffce66"))
+		draw_rect(Rect2(x+218,108,7,9),Color("273c59"))
+	if DisplayServer.get_name() == "headless" or DisplayServer.window_get_size().x >= 1000:
+		var descriptions = ["Build your career", "Run your plant", "Learn with Alfredo", "Explore nuclear energy"]
+		draw_string(ThemeDB.fallback_font,Vector2(x,245),descriptions[index],HORIZONTAL_ALIGNMENT_CENTER,294,15,MUTED)
+
 func _draw():
 	draw_rect(Rect2(0,0,1280,340),BG)
 	if page == "home":
-		text_at("Keep the grid humming.",40,55,34)
-		text_at("Operate a station. Build your team. Grow the fleet.",40,88,18,MUTED)
-		draw_rect(Rect2(40,108,598,136),PANEL)
-		draw_rect(Rect2(662,108,578,136),PANEL)
-		text_at("Coastal Station",64,144,22)
-		text_at("Follow contracts and grow a fleet.",64,164,15,MUTED)
-		text_at("Your own station",686,144,22)
-		text_at("An open-ended power business.",686,164,15,MUTED)
-		Pixels.draw(self,"cat",475,122,5)
-		Pixels.draw(self,"bolt",1114,135,10)
+		for i in 4:
+			draw_home_card(i,40+i*302)
 	elif page == "mode":
 		text_at("Campaign" if selected_mode == "campaign" else "Free Play",40,54,34)
 		text_at("Coastal Station campaign" if selected_mode == "campaign" else "An open-ended power business.",40,88,18,MUTED)

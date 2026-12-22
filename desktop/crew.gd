@@ -1,6 +1,8 @@
 extends RefCounted
 
 const ROLES = ["Manager", "Operator", "Turbineer", "AuxOp", "Electrician", "Maintenance"]
+const OPERATING_ROLES = ["Operator", "Turbineer", "AuxOp"]
+const SUPPORT_ROLES = ["Manager", "Electrician", "Maintenance"]
 const LEVELS = ["Apprentice", "Senior", "Master"]
 const WAGES = [20, 40, 65]
 const BONUSES = [0.05, 0.10, 0.20]
