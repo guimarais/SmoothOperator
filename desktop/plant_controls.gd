@@ -12,7 +12,6 @@ const MINT = Color("67e4c4")
 const GOLD = Color("ffbe70")
 const RED = Color("ff8379")
 const KEYS = ["dispatch_target","rods","load","flow","","repair"]
-const LABELS = ["Crew target","Control rods","Turbine load","Coolant flow","Electrical support","Pump repair"]
 const ICONS = ["heart","rods","load","flow","bolt","heat"]
 const SHORTCUTS = [[KEY_T,KEY_Y],[KEY_Q,KEY_W],[KEY_Z,KEY_X],[KEY_A,KEY_S]]
 const KEY_LABELS = ["T / Y","Q / W","Z / X","A / S"]
@@ -97,7 +96,7 @@ func _ready():
 		var rect = bounds(index)
 		var role = Crew.ROLES[index]
 		var primary = index in [1,2,3]
-		var header = make_button("",Rect2(rect.position+Vector2(4,4),Vector2(rect.size.x-8 if not primary else 150,22 if not primary else 49)),func():
+		var header = make_button("",Rect2(rect.position+Vector2(4,4),Vector2(rect.size.x-8 if not primary else 150,22 if not primary else 34)),func():
 			inspect(index),MINT,true)
 		headers.append(header)
 		var mode = make_button("",Rect2(rect.position+Vector2(rect.size.x-76,22 if not primary else 10),Vector2(68,28)),func():
@@ -126,9 +125,9 @@ func _ready():
 				changed.emit(false),GOLD)
 			pump.add_theme_font_size_override("font_size",12)
 			continue
-		var button_y = 63 if primary else 58
-		var button_width = rect.size.x / 2 - (40 if primary else 8)
-		var button_height = 68 if primary else 36
+		var button_y = 69 if primary else 58
+		var button_width = rect.size.x / 2 - 8
+		var button_height = 64 if primary else 36
 		var left = make_button("−",Rect2(rect.position+Vector2(6,button_y),Vector2(button_width,button_height)),func(): change_value(index,-5),MINT,true)
 		var right = make_button("+",Rect2(rect.position+Vector2(rect.size.x-button_width-6,button_y),Vector2(button_width,button_height)),func(): change_value(index,5),MINT,true)
 		for button in [left,right]:
@@ -379,9 +378,10 @@ func _draw():
 		else:
 			Pixels.portrait(self,index,int(x+8),int(y+4),2,member.training>0,member.rank)
 		text_at(role,x+46,y+22,16)
-		text_at("Player-controlled" if member.is_empty() else Crew.LEVELS[member.rank],x+46,y+42,12,MUTED)
-		text_at(LABELS[index],x+12,y+56,13,MUTED)
-
 		if not OS.has_feature("mobile"):
-			text_at(KEY_LABELS[index],x+rect.size.x-60,y+56,12,MUTED)
-		draw_string(ThemeDB.fallback_font,Vector2(x+rect.size.x/2-36,y+108),"%d%%" % int(plant.get(KEYS[index])),HORIZONTAL_ALIGNMENT_CENTER,72,22,WHITE)
+			text_at(KEY_LABELS[index],x+rect.size.x-128,y+29,12,MUTED)
+		var value = int(plant.get(KEYS[index]))
+		var bar = Rect2(x+6,y+41,rect.size.x-12,22)
+		draw_rect(bar,BG)
+		draw_rect(Rect2(bar.position,Vector2(bar.size.x*value/100.0,bar.size.y)),Color("346e68"))
+		draw_string(ThemeDB.fallback_font,Vector2(bar.position.x,bar.position.y+16),"%d%%" % value,HORIZONTAL_ALIGNMENT_CENTER,bar.size.x,14,WHITE)

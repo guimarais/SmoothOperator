@@ -29,6 +29,10 @@ func _initialize():
 		assert(cards.plus[role].position.y >= cards.bounds(role).position.y)
 		assert(cards.minus[role].size.y >= 60 and cards.plus[role].size.y >= 60)
 		assert(cards.minus[role].get_theme_stylebox("disabled").border_width_left > 0)
+		assert(is_equal_approx(cards.minus[role].position.x, cards.bounds(role).position.x + 6))
+		assert(is_equal_approx(cards.plus[role].position.x + cards.plus[role].size.x, cards.bounds(role).end.x - 6))
+		assert(is_equal_approx(cards.minus[role].size.x, cards.plus[role].size.x))
+		assert(cards.plus[role].position.x - (cards.minus[role].position.x + cards.minus[role].size.x) <= 4)
 	for role in [0, 4, 5]:
 		assert(cards.bounds(role).position.y == 60 and cards.bounds(role).end.y <= 164)
 	assert(is_equal_approx(cards.equipment_hotspots[1].position.y, 164 + (187 - 68) * 1.31))
