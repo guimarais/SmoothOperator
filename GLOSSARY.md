@@ -33,6 +33,9 @@ An open-ended practice mode where the operator chooses what to try.
 **Shift**:
 In the desktop career, a period of paid operation. Normal shifts hand over an online plant. In the HTML edition, a shift runs from startup through controlled shutdown.
 
+**Operating setting**:
+The value commanded by the player or assigned employee for a plant control. The plant’s actual response may differ.
+
 **Control rod withdrawal**:
 How far the control rods have been lifted out of the core. Greater withdrawal increases the game's target reactor power.
 
@@ -59,9 +62,6 @@ The period after power production stops while the plant sheds its remaining heat
 
 ## Pixel art edition
 
-**Turbine follower**:
-An optional control that copies the operator’s chosen power setting to turbine load. The operator can switch back to manual control.
-
 **Accepted energy**:
 Electricity delivered to the grid up to the amount requested during each interval.
 
@@ -80,8 +80,12 @@ Money earned from a shift before expenses.
 **Fuel inventory**:
 Fuel the player has bought and still has available for generation.
 
+**Funds**:
+The fermis available to the player for purchases and operating expenses.
+_Avoid_: Cash.
+
 **Fuel purchase**:
-An exchange of cash for fuel inventory.
+An exchange of funds for fuel inventory.
 
 **Fuel expense**:
 The purchase cost of new fuel bundles. Consuming fuel already purchased reduces remaining core endurance without a further expense.
@@ -106,6 +110,14 @@ The personnel assigned to a reactor’s plant roles.
 
 **Plant role**:
 A set of operating responsibilities that the player or an assigned employee can perform.
+
+**Operating role**:
+A plant role primarily responsible for directly adjusting plant equipment during a shift: Operator, Turbineer or AuxOp.
+_Avoid_: Active job.
+
+**Support role**:
+A plant role primarily responsible for coordination, assistance and discrete interventions: Manager, Electrician or Maintenance.
+_Avoid_: Passive job.
 
 **Qualification**:
 Completion of the fictional training required to perform a given role on a reactor type.

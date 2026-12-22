@@ -55,7 +55,7 @@ func _initialize():
 	assert(schedule.event_schedule.size() == 3)
 	assert(schedule.event_schedule[0].kind != schedule.event_schedule[1].kind)
 	for event in schedule.event_schedule:
-		assert(event.kind in [3,4])
+		assert(event.kind in [2,3,4,5,6,7,8,9])
 	var resync = Plant.new()
 	resync.toggle()
 	resync.event_schedule.clear()

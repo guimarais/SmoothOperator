@@ -10,6 +10,51 @@ const COLD = "56ded1"
 var plant
 var time := 0.0
 var glow := 0.0
+var sky_seconds := -1.0 # Negative keeps the original menu sunset.
+
+const SKIES = [
+	["517ca3","6c98b7","83aac2","9abac9","adc9d1","c1d5d6","d4dfd6","e9e9d8","f8eed5"],
+	["3982bc","4d95c7","63a7d1","7bb7d9","92c6de","a8d3e2","bfdfdf","d1e8dc","e0eedb"],
+	["484478","62518b","805891","a86290","c86c86","e37a7d","f58e76","ffac78","ffc17e"],
+	["101a3c","18284e","213458","293c60","304667","394d6e","425573","4d5e79","596780"]
+]
+
+func update_sky(in_menu: bool, motion_enabled: bool):
+	if in_menu:
+		sky_seconds = -1.0
+	elif plant.phase == plant.Phase.READY:
+		sky_seconds = 0.0
+	elif sky_seconds < 0.0:
+		sky_seconds = float(plant.ticks) / plant.HZ if motion_enabled else 0.0
+	elif motion_enabled:
+		sky_seconds = float(plant.ticks) / plant.HZ
+
+func sky_weights() -> Array:
+	if sky_seconds < 0.0:
+		return [2, 2, 0.0]
+	for i in 3:
+		var start = 40.0 + i * 45.0
+		if sky_seconds < start:
+			return [i, i, 0.0]
+		if sky_seconds < start + 5.0:
+			return [i, i + 1, (sky_seconds - start) / 5.0]
+	return [3, 3, 0.0]
+
+func sky_disk(cx: int, cy: int, radius: int, color: Color):
+	if color.a <= 0.0:
+		return
+	for dy in range(-radius, radius + 1):
+		var half = int(sqrt(radius * radius - dy * dy))
+		if dy < 6 or dy % 5 != 0:
+			draw_rect(Rect2(cx-half,cy+dy,half*2,1),color)
+
+func sky_moon(opacity: float):
+	if opacity <= 0.0:
+		return
+	for dy in range(-17, 18):
+		var half = int(sqrt(289 - dy * dy))
+		var left = maxi(475 - half, 468 + half)
+		draw_rect(Rect2(left, 49 + dy, 475 + half - left, 1), Color(0.9,0.94,1.0,opacity))
 
 func _process(delta: float):
 	if not plant:
@@ -62,20 +107,23 @@ func tower(x):
 func _draw():
 	if not plant:
 		return
-	var sky = ["484478","62518b","805891","a86290","c86c86","e37a7d","f58e76","ffac78","ffc17e"]
+	var phase = sky_weights()
+	var weights = [0.0, 0.0, 0.0, 0.0]
+	weights[phase[0]] += 1.0 - phase[2]
+	weights[phase[1]] += phase[2]
 	for i in range(9):
-		box(0,i*13,640,13,sky[i])
+		draw_rect(Rect2(0,i*13,640,13),Color(SKIES[phase[0]][i]).lerp(Color(SKIES[phase[1]][i]),phase[2]))
 	for i in range(48):
-		box(i*97%640,i*17%44,1,1,"ffd9b6")
-	for dy in range(-23,24):
-		var half = int(sqrt(529-dy*dy))
-		if dy < 6 or dy%5 != 0:
-			box(475-half,49+dy,half*2,1,"ffe298")
+		draw_rect(Rect2(i*97%640,i*17%44,1,1),Color(1.0,0.9,0.8,maxf(weights[2],weights[3])))
+	sky_disk(255,24,19,Color(1.0,0.91,0.67,weights[0]))
+	sky_disk(475,49,23,Color(1.0,0.89,0.60,weights[2]))
+	sky_moon(weights[3])
 	for i in range(15):
 		var x = (i*163)%640
 		var y = 16+(i*29)%55
-		box(x,y,38,2,"ed9592")
-		box(x+10,y-2,17,2,"ed9592")
+		var cloud = Color("ed9592").lerp(Color("bacddd"),weights[0] + weights[1]).lerp(Color("50617f"),weights[3])
+		draw_rect(Rect2(x,y,38,2),cloud)
+		draw_rect(Rect2(x+10,y-2,17,2),cloud)
 	for x in range(0,640,3):
 		var y = 83+sin(x*.048)*7+cos(x*.08)*3+sin(x*.22)*2
 		box(x,y,3,118-y,"795582")

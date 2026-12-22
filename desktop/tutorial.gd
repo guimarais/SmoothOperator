@@ -76,7 +76,7 @@ func show_practice_results():
 	show()
 	level = 7
 	step = 1
-	highlight = Rect2(20,464,344,236)
+	highlight = Rect2(20,464,600,236)
 	if game.plant.phase == Plant.Phase.HANDOVER and 7 not in completed:
 		completed.append(7)
 	prompt = "Review delivery, revenue and expenses in the shift statement. A completed shift with at least 90% delivery earns a bonus."
@@ -96,15 +96,15 @@ func show_step():
 		0:
 			if step == 0:
 				prompt = "Welcome! Grid demand tells you how much electricity the station should deliver."
-				highlight = Rect2(348,604,394,104)
+				highlight = Rect2(274,60,300,100)
 				next_button("Find demand")
 			elif step == 1:
 				prompt = "Watch heat and pressure; high values can trip the reactor."
-				highlight = Rect2(128,604,210,104)
+				highlight = Rect2(128,60,140,100)
 				next_button("Understand limits")
 			else:
 				prompt = "Deliver 90% of requested energy for the shift bonus. Core life tells you when to refuel."
-				highlight = Rect2(1032,604,228,104)
+				highlight = Rect2(1078,60,182,100)
 				finish_button()
 		1,2,3:
 			var roles = [1,3,2]
@@ -114,7 +114,7 @@ func show_step():
 			highlight = bounds
 			if step == 0:
 				prompt = ["Withdraw rods to raise reactor power.","Increase coolant flow to remove heat from the reactor.","Increase turbine load to deliver electricity to the grid."][level-1]
-				action("Increase +5",Rect2(bounds.end.x-138,bounds.position.y+85,130,48),func():
+				action("Increase +5",Rect2(game.plant_controls.plus[roles[level-1]].position,game.plant_controls.plus[roles[level-1]].size),func():
 					p.adjust(key, p.get(key)+5)
 					p.phase = Plant.Phase.RUNNING
 					for i in range(2*Plant.HZ):
@@ -128,8 +128,8 @@ func show_step():
 			if step == 0:
 				p.spawn_challenge(3)
 				prompt = "The pump has failed. Cooling is reduced. Select the corrective action."
-				highlight = Rect2(998,494,262,96)
-				action("Restore pump",Rect2(998,550,262,40),func():
+				highlight = game.plant_controls.bounds(5)
+				action("Restore pump",Rect2(game.plant_controls.pump.position,game.plant_controls.pump.size),func():
 					p.phase = Plant.Phase.RUNNING
 					p.challenge_action(0,1)
 					while p.repair_ticks > 0 and p.phase == Plant.Phase.RUNNING:
@@ -166,14 +166,14 @@ func show_step():
 			if step == 0:
 				p.phase = Plant.Phase.HANDOVER
 				prompt = "Buy a fresh fuel bundle between shifts. The price doubles during an outage."
-				action("Buy bundle · 350 Ƒ",Rect2(406,630,244,40),func(): p.order_fuel(); advance())
+				action("Buy bundle · 350 Ƒ",Rect2(900,630,300,40),func(): p.order_fuel(); advance())
 			elif step == 1:
 				p.reload_required = true
 				prompt = "The starter core contains nine bundles. Open an outage to replace an old one."
 				action("Open outage",Rect2(460,250,360,48),func(): p.open_outage(); advance())
 			elif step == 2:
 				prompt = "Use the prepaid bundle to refuel. The removed bundle goes into spent fuel storage."
-				action("Replace oldest bundle",Rect2(406,672,244,40),func(): p.refuel(); advance())
+				action("Replace oldest bundle",Rect2(900,672,300,40),func(): p.refuel(); advance())
 			else:
 				prompt = "Each spent bundle costs 10 Ƒ per subsequent shift. Fuel consumption itself carries no charge."
 				finish_button()
