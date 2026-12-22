@@ -22,6 +22,13 @@ func _initialize():
 	assert(cards.plus[0].disabled)
 	assert(cards.headers[4].visible and cards.headers[5].visible)
 	assert(cards.bounds(1).end.x < cards.bounds(3).position.x and cards.bounds(3).end.x < cards.bounds(2).position.x)
+	for role in [1, 3, 2]:
+		assert(cards.bounds(role).position.y == 510 and cards.bounds(role).end.y <= 720)
+		assert(cards.minus[role].position.y >= cards.bounds(role).position.y)
+		assert(cards.plus[role].position.y >= cards.bounds(role).position.y)
+	for role in [0, 4, 5]:
+		assert(cards.bounds(role).end.y <= cards.bounds(1).position.y)
+	assert(cards.equipment_hotspots[1].position.y == 68 + (187 - 68) * 0.75)
 	p.toggle()
 	p.event_schedule = [{"tick": 68 * Plant.HZ, "kind": 3}]
 	cards.refresh(p)

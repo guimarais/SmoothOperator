@@ -35,16 +35,16 @@ var tilt_enabled := false
 
 func bounds(index: int) -> Rect2:
 	match index:
-		0: return Rect2(752,604,270,104)
-		1: return Rect2(128,388,280,202)
-		3: return Rect2(418,388,280,202)
-		2: return Rect2(708,388,280,202)
-		4: return Rect2(998,388,262,100)
-		_: return Rect2(998,494,262,96)
+		0: return Rect2(752,404,270,104)
+		1: return Rect2(128,510,370,202)
+		3: return Rect2(508,510,370,202)
+		2: return Rect2(888,510,372,202)
+		4: return Rect2(128,302,560,100)
+		_: return Rect2(698,302,562,96)
 
-# The plant drawing occupies the area to the right of the station rail.
+# Map the original plant hit regions onto the shortened plant view.
 func plant_rect(rect: Rect2) -> Rect2:
-	return Rect2(128 + rect.position.x * 0.9, rect.position.y, rect.size.x * 0.9, rect.size.y)
+	return Rect2(128 + rect.position.x * 0.9, 68 + (rect.position.y - 68) * 0.75, rect.size.x * 0.9, rect.size.y * 0.75)
 
 func role_visible(index: int) -> bool:
 	if index < 4 or plant.phase == plant.Phase.READY or selected == index:
@@ -306,8 +306,8 @@ func _draw():
 			var feedback = "%s · %s · %s" % [plant.CHALLENGE_TYPES[result.kind].capitalize(), result.outcome, effect]
 			text_at(feedback,490,205,17,RED if result.outcome == "Failed" else MINT)
 	if selected >= 0:
-		draw_rect(Rect2(128,359,860,25),BG)
-		text_at(details(selected),138,377,13,WHITE)
+		draw_rect(Rect2(128,273,860,25),BG)
+		text_at(details(selected),138,291,13,WHITE)
 	for index in Crew.ROLES.size():
 		if not role_visible(index):
 			var empty_rect = bounds(index)
@@ -324,12 +324,6 @@ func _draw():
 		var tint = GOLD if selected == index else (RED if index == 5 and plant.fault else Color("52617d"))
 		draw_rect(rect,PANEL)
 		draw_rect(Rect2(rect.position,Vector2(rect.size.x,2)),tint)
-		var anchors = [180,168,594,270,1110,765]
-		if index in [1,2,3]:
-			var anchor = Vector2(128 + anchors[index]*0.9,366)
-			draw_rect(Rect2(anchor-Vector2(3,3),Vector2(6,6)),tint)
-			draw_line(anchor,Vector2(anchor.x,378),tint,2)
-			draw_line(Vector2(anchor.x,378),Vector2(rect.get_center().x,y),tint,2)
 		if member.is_empty():
 			Pixels.draw(self,ICONS[index],int(x+13),int(y+14),3)
 		else:

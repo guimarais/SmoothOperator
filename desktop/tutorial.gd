@@ -76,7 +76,7 @@ func show_practice_results():
 	show()
 	level = 7
 	step = 1
-	highlight = Rect2(20,464,344,236)
+	highlight = Rect2(20,464,600,236)
 	if game.plant.phase == Plant.Phase.HANDOVER and 7 not in completed:
 		completed.append(7)
 	prompt = "Review delivery, revenue and expenses in the shift statement. A completed shift with at least 90% delivery earns a bonus."
@@ -96,15 +96,15 @@ func show_step():
 		0:
 			if step == 0:
 				prompt = "Welcome! Grid demand tells you how much electricity the station should deliver."
-				highlight = Rect2(348,604,394,104)
+				highlight = Rect2(348,404,394,104)
 				next_button("Find demand")
 			elif step == 1:
 				prompt = "Watch heat and pressure; high values can trip the reactor."
-				highlight = Rect2(128,604,210,104)
+				highlight = Rect2(128,404,210,104)
 				next_button("Understand limits")
 			else:
 				prompt = "Deliver 90% of requested energy for the shift bonus. Core life tells you when to refuel."
-				highlight = Rect2(1032,604,228,104)
+				highlight = Rect2(1032,404,228,104)
 				finish_button()
 		1,2,3:
 			var roles = [1,3,2]
@@ -128,8 +128,8 @@ func show_step():
 			if step == 0:
 				p.spawn_challenge(3)
 				prompt = "The pump has failed. Cooling is reduced. Select the corrective action."
-				highlight = Rect2(998,494,262,96)
-				action("Restore pump",Rect2(998,550,262,40),func():
+				highlight = game.plant_controls.bounds(5)
+				action("Restore pump",Rect2(710,367,538,28),func():
 					p.phase = Plant.Phase.RUNNING
 					p.challenge_action(0,1)
 					while p.repair_ticks > 0 and p.phase == Plant.Phase.RUNNING:

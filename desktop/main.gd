@@ -490,7 +490,7 @@ func refresh():
 	fuel_alert.visible = not selecting and not report and plant.fuel_retirements > 0 and not core_view.visible
 	fuel_alert.text = "FUEL RETIRED · Output limited to %.0f%%" % (100 * plant.core_fraction())
 	station.position = Vector2(0,68) if selecting or report else Vector2(128,68)
-	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,2)
+	station.scale = Vector2(2,2) if selecting or report else Vector2(1.8,1.5)
 	emergency.position = Vector2(10,660)
 	if not report:
 		equipment_view = false
@@ -600,9 +600,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 	for i in range(6):
 		if at_position.distance_to(Vector2(24+i*16,152)) < 8:
 			return Plant.Infrastructure.PLANT_NAMES[i] + (" · Owned" if plant.station_infrastructure[i] else " · Unowned")
-	if Rect2(128,604,210,104).has_point(at_position):
+	if Rect2(128,404,210,104).has_point(at_position):
 		return "Core heat %.1f · Pressure %.1f · Warning at 75, trip at 95" % [plant.heat,plant.pressure]
-	if Rect2(1032,604,228,104).has_point(at_position):
+	if Rect2(1032,404,228,104).has_point(at_position):
 		return "Estimated %.1f shifts to reload · Objective: 90%% delivery" % plant.estimated_shifts()
 	return ""
 
@@ -613,21 +613,21 @@ func draw_sidebars():
 	draw_string(ThemeDB.fallback_font,Vector2(20,139),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
 	for i in range(6):
 		draw_circle(Vector2(24+i*16,152),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))
-	card(128,604,210,104,Color("302e52"))
+	card(128,404,210,104,Color("302e52"))
 	for i in range(2):
-		var y = 614+i*42
+		var y = 414+i*42
 		var level = [plant.heat,plant.pressure][i]
 		label(["Heat","Pressure"][i],142,y+12,13)
 		meter(142,y+17,level,RED if level>=75 else [GOLD,Color("b5a2ff")][i],true)
-	card(1032,604,228,104,Color("23394a"))
-	label("Core life",1044,622,13)
-	meter(1044,630,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,GOLD)
-	label("Delivery · %.0f%% / 90%%" % plant.coverage(),1044,666,13)
-	meter(1044,674,plant.coverage(),MINT)
-	label("%d Ƒ" % roundi(plant.sales),1202,622,13,GOLD)
+	card(1032,404,228,104,Color("23394a"))
+	label("Core life",1044,422,13)
+	meter(1044,430,100*plant.fuel/Plant.Campaign.CYCLE_BUDGET,GOLD)
+	label("Delivery · %.0f%% / 90%%" % plant.coverage(),1044,466,13)
+	meter(1044,474,plant.coverage(),MINT)
+	label("%d Ƒ" % roundi(plant.sales),1202,422,13,GOLD)
 
 func draw_dispatch():
-	card(348,604,394,104,PANEL)
+	card(348,404,394,104,PANEL)
 	var message = "Tap − or + on the role cards." if OS.has_feature("mobile") else "Tap card halves or use their keyboard shortcuts."
 	var tint = WHITE
 	if plant.crew.full_auto():
@@ -664,10 +664,10 @@ func draw_dispatch():
 
 	elif not plant.crew.full_auto() and absf(plant.output-plant.target()) < 2 and plant.phase == Plant.Phase.RUNNING:
 		message = "On target! Watch the forecast for the next change."
-	draw_string(ThemeDB.fallback_font,Vector2(360,622),message,HORIZONTAL_ALIGNMENT_LEFT,370,12,tint)
+	draw_string(ThemeDB.fallback_font,Vector2(360,422),message,HORIZONTAL_ALIGNMENT_LEFT,370,12,tint)
 	for i in range(2):
 		var value = [plant.output,plant.target()][i]
-		var y = 633+i*25
+		var y = 433+i*25
 		var color = [MINT,GOLD][i]
 		label(["Output","Demand"][i],360,y+12,13,color)
 		panel(425,y,220,12,BG)
@@ -680,10 +680,10 @@ func draw_dispatch():
 	elif next < plant.profile().size():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
 		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
-	label(title,360,697,13,MUTED)
+	label(title,360,497,13,MUTED)
 	for i in plant.profile().size():
 		var h = 0.18 * plant.profile()[i]
-		panel(550+i*19,699-h,15,h,GOLD if i == plant.period() else MUTED)
+		panel(550+i*19,499-h,15,h,GOLD if i == plant.period() else MUTED)
 
 func refresh_shop():
 	order.disabled = not plant.can_order()
