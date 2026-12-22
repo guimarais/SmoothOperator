@@ -11,11 +11,11 @@ const MUTED = Color("acbcd3")
 const MINT = Color("67e4c4")
 const GOLD = Color("ffbe70")
 const RED = Color("ff8379")
-const KEYS = ["dispatch_target","rods","load","flow","export_setting","repair"]
-const LABELS = ["Crew target","Control rods","Turbine load","Coolant flow","Grid export","Pump repair"]
+const KEYS = ["dispatch_target","rods","load","flow","","repair"]
+const LABELS = ["Crew target","Control rods","Turbine load","Coolant flow","Electrical support","Pump repair"]
 const ICONS = ["heart","rods","load","flow","bolt","heat"]
-const SHORTCUTS = [[KEY_T,KEY_Y],[KEY_Q,KEY_W],[KEY_Z,KEY_X],[KEY_A,KEY_S],[KEY_C,KEY_V]]
-const KEY_LABELS = ["T / Y","Q / W","Z / X","A / S","C / V"]
+const SHORTCUTS = [[KEY_T,KEY_Y],[KEY_Q,KEY_W],[KEY_Z,KEY_X],[KEY_A,KEY_S]]
+const KEY_LABELS = ["T / Y","Q / W","Z / X","A / S"]
 const BENEFITS = ["Completion bonus","Power response","Fuel economy","Cooling efficiency","Electrical losses","Repair time"]
 
 var plant
@@ -25,6 +25,7 @@ var modes: Array[Button] = []
 var minus: Array[Button] = []
 var plus: Array[Button] = []
 var pump: Button
+var grid_sync: Button
 var equipment_hotspots: Array[Button] = []
 var alerts: Array[Button] = []
 var challenge_choices: Array[Button] = []
@@ -47,7 +48,7 @@ func plant_rect(rect: Rect2) -> Rect2:
 	return Rect2(128 + rect.position.x * 0.9, rect.position.y, rect.size.x * 0.9, rect.size.y)
 
 func role_visible(index: int) -> bool:
-	if index < 4 or plant.phase == plant.Phase.READY or selected == index:
+	if index < 5 or plant.phase == plant.Phase.READY or selected == index:
 		return true
 	if index == 5:
 		return plant.fault
@@ -109,6 +110,15 @@ func _ready():
 			changed.emit(true),GOLD)
 		mode.add_theme_font_size_override("font_size",13)
 		modes.append(mode)
+		if index == 4:
+			grid_sync = make_button("Grid Synced",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
+				for i in plant.challenges.size():
+					if plant.challenges[i].kind == 4:
+						challenge_selected = i
+						selected_challenge_kind = 4
+						changed.emit(false)
+						return,GOLD)
+			continue
 		if index == 5:
 			pump = make_button("Backup pump",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
 				for i in plant.challenges.size():
@@ -126,15 +136,16 @@ func _ready():
 			button_height = mini(button_height, 34)
 		minus.append(make_button("",Rect2(rect.position+Vector2(4,button_y),Vector2(rect.size.x/2-4,button_height)),func(): change_value(index,-5),MINT,true))
 		plus.append(make_button("",Rect2(rect.position+Vector2(rect.size.x/2,button_y),Vector2(rect.size.x/2-4,button_height)),func(): change_value(index,5),MINT,true))
-	var alert_positions = [Vector2(140,76), Vector2(365,76), Vector2(590,76), Vector2(815,76), Vector2(1040,76)]
-	for kind in range(5):
-		var alert = make_button("", Rect2(alert_positions[kind],Vector2(210,46)), func():
+	for kind in range(plant.CHALLENGE_TYPES.size() if plant else 10):
+		var position = Vector2(140 + (kind % 5) * 225, 76 + (kind / 5) * 50)
+		var color = Color("69b4ff") if kind in [2,4,7] else (GOLD if kind in [3,8,9] else MINT)
+		var alert = make_button("", Rect2(position,Vector2(210,46)), func():
 			for i in plant.challenges.size():
 				if plant.challenges[i].kind == kind:
 					challenge_selected = i
 					selected_challenge_kind = kind
 					break
-			changed.emit(false), [GOLD, MINT, Color("69b4ff"), GOLD, Color("69b4ff")][kind])
+			changed.emit(false), color)
 		alerts.append(alert)
 	for choice in range(3):
 		var option = make_button("", Rect2(394+choice*165,305,155,38), func():
@@ -192,7 +203,7 @@ func can_adjust(index: int) -> bool:
 	if index == 0:
 		if plant.training:
 			return false
-		if not (plant.crew.autonomous("Operator") or plant.crew.autonomous("Turbineer") or plant.crew.autonomous("AuxOp") or plant.crew.autonomous("Electrician")):
+		if not (plant.crew.autonomous("Operator") or plant.crew.autonomous("Turbineer") or plant.crew.autonomous("AuxOp")):
 			return false
 	return true
 
@@ -203,7 +214,6 @@ func change_value(index: int, delta: int):
 	var value = clampi(int(plant.get(key))+delta,0,100)
 	match index:
 		0: plant.adjust_dispatch(value)
-		4: plant.adjust_export(value)
 		_: plant.adjust(key,value)
 	changed.emit(false)
 
@@ -223,12 +233,15 @@ func refresh(current):
 			modes[i].text = "Auto %ds" % ceili(float(order.due-plant.ticks)/plant.HZ)
 		modes[i].disabled = not controllable or plant.training or not plant.crew.available(role) or (plant.phase != plant.Phase.READY and not plant.crew.autonomous(role))
 		modes[i].tooltip_text = "Choose Assist or Auto before starting; take over Auto at any time."
-		if i < 5:
+		if i < 4:
 			minus[i].visible = role_visible(i)
 			plus[i].visible = role_visible(i)
 			var enabled = can_adjust(i)
 			minus[i].disabled = not enabled or plant.get(KEYS[i]) <= 0
 			plus[i].disabled = not enabled or plant.get(KEYS[i]) >= 100
+	grid_sync.visible = role_visible(4)
+	grid_sync.disabled = plant.phase != plant.Phase.RUNNING or not plant.grid_fault()
+	grid_sync.text = "Sync Grid" if plant.grid_fault() else "Grid Synced"
 	pump.visible = role_visible(5)
 	pump.disabled = not (plant.phase == plant.Phase.RUNNING and plant.fault and plant.repair_ticks == 0)
 	pump.text = "Repairing..." if plant.repair_ticks > 0 else ("Backup pump" if plant.fault else "Pump healthy")
@@ -240,7 +253,7 @@ func refresh(current):
 			if event.kind == kind:
 				active = true
 				var remaining = ceili(float(plant.challenge_window(kind)-event.age)/plant.HZ)
-				alerts[kind].text = "%s · %s" % [["Reactor timing","Turbine pattern","Electrical diagnosis","⚒ Pump repair","⚡ Grid resync"][kind], "%ds" % remaining if remaining > 0 else "Overdue"]
+				alerts[kind].text = "%s · %s" % [["Reactor timing","Turbine pattern","Electrical diagnosis","⚒ Pump repair","⚡ Grid resync","Crew priorities","Dispatch forecast","Circuit routing","Valve sequence","Parts inspection"][kind], "%ds" % remaining if remaining > 0 else "Overdue"]
 		alerts[kind].visible = active and controllable
 		alerts[kind].modulate = Color(1,1,1, 0.85 + 0.15 * absf(sin(float(plant.ticks) / 18.0)))
 	balance_slider.visible = challenge_selected >= 0 and selected_challenge_kind == 4 and controllable
@@ -254,7 +267,8 @@ func refresh(current):
 		if button.visible:
 			var kind = plant.challenges[challenge_selected].kind
 			button.visible = kind != 0 or choice == 1
-			button.text = [["", "Stop", ""], ["Blue", "Gold", "Mint"], ["Reduce load", "Check sensor", "Increase flow"], ["Raise power","Restore pump","Reduce coolant"], ["− Dial","Hold","+ Dial"]][kind][choice]
+			var choices = [["", "Stop", ""], ["Blue", "Gold", "Mint"], ["Reduce load", "Check sensor", "Increase flow"], ["Raise power","Restore pump","Reduce coolant"], ["− Dial","Hold","+ Dial"], ["2 · Medium", "3 · Low", "1 · Urgent"], ["Falling", "Steady", "Rising"], ["Route A", "Route B", "Route C"], ["Valve A", "Valve B", "Valve C"], ["Part A", "Part B", "Part C"]]
+			button.text = choices[kind][choice]
 	queue_redraw()
 
 func details(index: int) -> String:
@@ -282,9 +296,11 @@ func _draw():
 	if valid_challenge_selection():
 		var event = plant.challenges[challenge_selected]
 		draw_rect(Rect2(380,225,520,125),BG)
-		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?", "Coolant pump failed. Choose the corrective action.", "Keep the dial inside the blue range for 3 seconds."][event.kind]
+		var prompt = ["Stop the marker in the gold zone", "Repeat the color pattern", "Sensor reading disagrees with stable output. What should you check?", "Coolant pump failed. Choose the corrective action.", "Keep the dial inside the blue range for 3 seconds.", "Select requests in order: urgent, medium, low.", "Compare current and next demand: falling, steady or rising?", "Choose the continuous route that avoids the fault.", "Repeat the valve sequence: A, C, B.", "Select the part with the worn marking."][event.kind]
 		text_at("Maintenance recommends restoring the pump." if event.kind == 3 and plant.crew.assist("Maintenance") > 0 else prompt,394,249,15,WHITE)
 		text_at("Time left: %ds" % maxi(0, ceili(float(plant.challenge_window(event.kind)-event.age)/plant.HZ)),394,272,13,MUTED)
+		if event.has("last_failure") and event.age - event.last_failure < 3 * plant.HZ:
+			text_at("Incorrect · retry",735,272,13,RED)
 		if event.kind == 0:
 			draw_rect(Rect2(555,267,200,9),PANEL)
 			draw_rect(Rect2(640,265,30,13),GOLD)
@@ -294,6 +310,26 @@ func _draw():
 			draw_rect(Rect2(670-2.2*plant.balance_width(),281,4.4*plant.balance_width(),12),Color("69b4ff"))
 			draw_rect(Rect2(560+2.2*event.dial,278,3,18),WHITE)
 			text_at("%.1f / 3s" % (event.held / float(plant.HZ)),790,292,13,MINT)
+		elif event.kind == 6:
+			var period = plant.period()
+			text_at("Demand: %d → %d" % [plant.profile()[period],plant.profile()[mini(period+1,plant.profile().size()-1)]],570,294,15,MINT)
+		elif event.kind == 7:
+			for route in range(3):
+				var y = 274 + route * 9
+				var safe = route == event.get("answer", 0)
+				draw_line(Vector2(570,y),Vector2(760,y),MINT if safe else RED,2)
+				text_at("ABC"[route],550,y+4,11,WHITE)
+				if not safe:
+					text_at("×",660,y+4,11,RED)
+		elif event.kind == 9:
+			for part in range(3):
+				var x = 570 + part * 70
+				draw_rect(Rect2(x,272,40,22),PANEL)
+				text_at("ABC"[part],x+4,288,12,WHITE)
+				if part == event.get("answer",0):
+					draw_line(Vector2(x+20,275),Vector2(x+35,291),GOLD,3)
+		elif event.kind in [5,8]:
+			text_at("Step %d of 3" % (event.step+1),650,294,13,MINT)
 		elif event.kind == 1:
 			text_at("Step %d of 3" % (event.step+1),650,272,13,MINT)
 			for i in range(3):
@@ -302,7 +338,11 @@ func _draw():
 	if not plant.challenge_results.is_empty():
 		var result = plant.challenge_results.back()
 		if plant.ticks - result.tick < 5 * plant.HZ:
-			var effect = {"Perfect": "+3% output", "Successful": "normal output", "Failed": "−5% output"}[result.outcome]
+			var effect = {"Perfect": "+3% output", "Successful": "resolved", "Failed": "−5% output"}[result.outcome]
+			if result.kind in [5, 6]:
+				effect = "No reward" if result.outcome == "Failed" else "Crew response +10%"
+			elif result.kind == 9:
+				effect = "No reward" if result.outcome == "Failed" else "Upkeep −2%"
 			var feedback = "%s · %s · %s" % [plant.CHALLENGE_TYPES[result.kind].capitalize(), result.outcome, effect]
 			text_at(feedback,490,205,17,RED if result.outcome == "Failed" else MINT)
 	if selected >= 0:
@@ -336,6 +376,8 @@ func _draw():
 			Pixels.portrait(self,index,int(x+8),int(y+5),2,member.training>0,member.rank)
 		text_at(role,x+46,y+22,16)
 		text_at("Player-controlled" if member.is_empty() else Crew.LEVELS[member.rank],x+46,y+42,12,MUTED)
+		if index == 4:
+			continue
 		if index == 5:
 			text_at("Pump fault" if plant.fault else "Systems ready",x+12,y+60,14,RED if plant.fault else MINT)
 			continue
