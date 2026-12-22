@@ -50,26 +50,9 @@ func verify():
 	root.add_child(game)
 	game.start_training()
 	assert(game.tutorial.level == -1)
-	for level in [0,1,2,3,5,6]:
-		game.tutorial.start_level(level)
-		assert(game.tutorial.level == level and game.tutorial.visible)
-		for i in range(5):
-			if game.tutorial.level == -1:
-				break
-			game.tutorial.buttons.back().pressed.emit()
-		assert(level in game.tutorial.completed)
-	game.tutorial.start_level(4)
-	game.tutorial.buttons.back().pressed.emit()
-	assert(game.tutorial.balancing)
-	for i in range(3*Plant.HZ):
-		game.plant.adjust_balance(0,50.0-game.plant.challenges[0].dial)
-		game.plant.tick()
-	game.tutorial._process(0.0)
-	assert(not game.tutorial.balancing and game.tutorial.step == 2)
-	game.tutorial.buttons.back().pressed.emit()
-	assert(4 in game.tutorial.completed)
+	# Interactive lessons have their own end-to-end coverage.
 	game.tutorial.start_level(7)
-	assert(not game.tutorial.visible)
+	assert(game.tutorial.visible and game.tutorial.step == 0)
 	game.plant.phase = Plant.Phase.HANDOVER
 	game.tutorial.show_practice_results()
 	assert(game.tutorial.visible and game.tutorial.level == 7 and 7 in game.tutorial.completed)

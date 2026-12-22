@@ -382,6 +382,53 @@ func autonomous_fuel_required() -> float:
 func grid_fault() -> bool:
 	return challenges.any(func(event): return event.kind == 4)
 
+func operating_target_conditions() -> Array:
+	var kinds := []
+	for event in challenges:
+		kinds.append(event.kind)
+	var factors := []
+	for effect in challenge_effects:
+		factors.append(effect.factor)
+	return [target(), thermal_capacity(), steam_capacity(), export_capacity(), core_fraction(), equipment_models.duplicate(), upgraded_steam, station_infrastructure.duplicate(), crew.assist("AuxOp"), crew.assist("Electrician"), fault, kinds, factors]
+
+func perfect_operating_settings() -> Dictionary:
+	# Evaluate settled behavior, rather than a transient simulation tick.
+	var demand := float(target())
+	var best := {"rods": 0, "flow": 0, "load": 0, "power": INF, "output": -1.0, "distance": INF}
+	var cooling_assist = crew.assist("AuxOp")
+	var electric_assist = crew.assist("Electrician")
+	var factor := 1.0
+	for effect in challenge_effects:
+		factor += effect.factor
+	var grid_factor = (0.9 if station_infrastructure[1] else 0.8) if grid_fault() else 1.0
+	var route_factor = 0.8 if challenges.any(func(event): return event.kind == 7) else 1.0
+	var valve_fault = challenges.any(func(event): return event.kind == 8)
+	for r in range(0, 101, 5):
+		var power = minf(r, thermal_capacity() * core_fraction())
+		for f in range(0, 101, 5):
+			var flow = maxi(0, f - ((30 if station_infrastructure[5] else 45) if fault else 0))
+			flow = roundi(flow * (0.8 if valve_fault else 1.0))
+			var draw = flow * 0.05 * (1.0 - cooling_assist)
+			for l in range(0, 101, 5):
+				var excess = maxf(power - flow, 0)
+				var unused = maxf(power - l, 0)
+				var heat_goal = 20 + power * (0.46 if upgraded_steam or equipment_models[1] == 1 else 0.54) + excess * 1.12 * (1.0 - cooling_assist) + unused * 0.42
+				var pressure_goal = 17 + heat_goal * 0.63 + unused * 0.66
+				if maxf(heat_goal, pressure_goal) >= 95:
+					continue
+				var generation = minf(l + draw, minf(steam_capacity(), minf(power, flow + 20)))
+				if equipment_models[2] == 2:
+					generation = minf(l + draw, generation * 1.05)
+				var output = maxf(0.0, minf(export_capacity(), generation - minf(draw, generation) - generation * (0.01 if equipment_models[3] == 1 else 0.02) * (1.0 - electric_assist)))
+				output = minf(export_capacity(), maxf(0.0, output * factor)) * grid_factor * route_factor
+				output = minf(thermal_capacity() * core_fraction(), output)
+				if output > demand + 0.0001:
+					continue
+				var distance = absi(r - rods) + absi(f - self.flow) + absi(l - load)
+				if output > best.output + 0.0001 or (is_equal_approx(output, best.output) and (power < best.power or (is_equal_approx(power, best.power) and (f < best.flow or (f == best.flow and distance < best.distance))))):
+					best = {"rods": r, "flow": f, "load": l, "power": power, "output": output, "distance": distance}
+	return best
+
 func automation_blocker() -> String:
 	if not crew.full_auto():
 		return "Fill all six roles with qualified, available autonomous staff."

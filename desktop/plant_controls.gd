@@ -32,6 +32,10 @@ var challenge_selected := -1
 var selected_challenge_kind := -1
 var balance_slider: HSlider
 var tilt_enabled := false
+var target_conditions := []
+var operating_targets := {}
+var tutorial_key_index := -1
+var tutorial_key_direction := 0
 
 func bounds(index: int) -> Rect2:
 	match index:
@@ -198,6 +202,8 @@ func _unhandled_key_input(event: InputEvent):
 	for index in SHORTCUTS.size():
 		var direction = SHORTCUTS[index].find(event.keycode)
 		if direction >= 0:
+			if tutorial_key_index >= 0 and (index != tutorial_key_index or (tutorial_key_direction != 0 and (-1 if direction == 0 else 1) != tutorial_key_direction)):
+				return
 			change_value(index, -5 if direction == 0 else 5)
 			get_viewport().set_input_as_handled()
 			return
@@ -218,14 +224,20 @@ func change_value(index: int, delta: int):
 	if not can_adjust(index):
 		return
 	var key = KEYS[index]
-	var value = clampi(int(plant.get(key))+delta,0,100)
+	var current = int(plant.get(key))
+	var value = clampi((ceili(current / 5.0) if delta > 0 else floori(current / 5.0)) * 5 if current % 5 != 0 else current + delta, 0, 100)
 	match index:
 		0: plant.adjust_dispatch(value)
 		_: plant.adjust(key,value)
 	changed.emit(false)
 
 func refresh(current):
+	var plant_changed = plant != current
 	plant = current
+	var conditions: Array = plant.operating_target_conditions()
+	if plant_changed or conditions != target_conditions:
+		target_conditions = conditions
+		operating_targets = plant.perfect_operating_settings()
 	var controllable = plant.phase in [plant.Phase.READY,plant.Phase.RUNNING,plant.Phase.PAUSED]
 	for i in Crew.ROLES.size():
 		var role = Crew.ROLES[i]
@@ -233,6 +245,10 @@ func refresh(current):
 		headers[i].visible = role_visible(i)
 		modes[i].visible = role_visible(i)
 		headers[i].tooltip_text = details(i)
+		if i in [1,2,3] and not operating_targets.is_empty():
+			headers[i].tooltip_text += " · Ideal %d%%" % operating_targets[KEYS[i]]
+			if operating_targets.output + 0.01 < plant.target():
+				headers[i].tooltip_text += " · Exact demand unavailable at 5% settings"
 		equipment_hotspots[i].tooltip_text = details(5 if i==3 and plant.fault else i)
 		modes[i].text = "Player" if member.is_empty() else ("Course" if member.training else ("Auto" if plant.crew.autonomous(role) else "Assist"))
 		var order = plant.crew_orders.get(role,{})
@@ -355,6 +371,8 @@ func _draw():
 	if selected >= 0:
 		draw_rect(Rect2(128,535,860,25),BG)
 		text_at(details(selected),138,553,13,WHITE)
+	if not operating_targets.is_empty() and operating_targets.output + 0.01 < plant.target():
+		text_at("Demand cannot be met exactly at 5% settings",145,528,13,GOLD)
 	for index in Crew.ROLES.size():
 		var rect = bounds(index)
 		var x = rect.position.x
@@ -384,4 +402,9 @@ func _draw():
 		var bar = Rect2(x+6,y+41,rect.size.x-12,22)
 		draw_rect(bar,BG)
 		draw_rect(Rect2(bar.position,Vector2(bar.size.x*value/100.0,bar.size.y)),Color("346e68"))
+		if not operating_targets.is_empty():
+			var goal: int = operating_targets[KEYS[index]]
+			var marker_x = clampf(bar.position.x + bar.size.x * goal / 100.0, bar.position.x + 2, bar.end.x - 2)
+			draw_rect(Rect2(marker_x-2,bar.position.y,4,bar.size.y),GOLD)
+			text_at("Ideal %d%%" % goal,bar.end.x-75,bar.position.y+16,12,GOLD)
 		draw_string(ThemeDB.fallback_font,Vector2(bar.position.x,bar.position.y+16),"%d%%" % value,HORIZONTAL_ALIGNMENT_CENTER,bar.size.x,14,WHITE)

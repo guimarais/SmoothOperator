@@ -386,6 +386,7 @@ func finish_leave(quit_game: bool):
 		get_tree().quit()
 		return
 	if is_instance_valid(tutorial):
+		tutorial.clear_blockers()
 		tutorial.hide()
 		tutorial.queue_free()
 		tutorial = null
@@ -490,8 +491,10 @@ func _physics_process(delta):
 		refresh()
 	elif plant.phase == Plant.Phase.HANDOVER and plant.review_state == "pending" and plant.review_countdown >= 0:
 		review_timer.text = "Manager responds in %ds" % ceili(plant.review_countdown)
-	if plant.phase == Plant.Phase.RUNNING:
+	if plant.phase == Plant.Phase.RUNNING and not (is_instance_valid(tutorial) and tutorial.freeze_simulation):
 		plant.tick()
+		if is_instance_valid(tutorial) and tutorial.level == 0:
+			plant.ticks = 0
 		if plant.at_report():
 			if is_instance_valid(tutorial) and tutorial.level == 7:
 				tutorial.show_practice_results()
@@ -556,7 +559,7 @@ func refresh():
 		equipment_view = false
 		personnel_view = false
 		infrastructure_view = false
-	core_button.visible = report and not selecting and not is_instance_valid(tutorial)
+	core_button.visible = report and not selecting and (not is_instance_valid(tutorial) or tutorial.level == 6)
 	personnel_tab.visible = report
 	personnel_tab.text = "Shift report" if personnel_view else "Personnel"
 	equipment_tab.visible = report
