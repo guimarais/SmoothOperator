@@ -1,7 +1,7 @@
 # plant-operation Specification
 
 ## Purpose
-TBD - created by archiving change tutorial-overhaul. Update Purpose after archive.
+Define the guided introduction to plant operation and the operating targets shown to players.
 ## Requirements
 ### Requirement: Teach the operating interface interactively
 The tutorial SHALL introduce the operating screen and require players to perform each introduced interaction using the actual game interface. Read-only indicators SHALL require acknowledgement. Instructions SHALL block unrelated gameplay actions while keeping tutorial navigation and exit available. Training SHALL not affect a career.
