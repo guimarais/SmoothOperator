@@ -33,6 +33,9 @@ An open-ended practice mode where the operator chooses what to try.
 **Shift**:
 In the desktop career, a period of paid operation. Normal shifts hand over an online plant. In the HTML edition, a shift runs from startup through controlled shutdown.
 
+**Operating setting**:
+The value commanded by the player or assigned employee for a plant control. The plant’s actual response may differ.
+
 **Control rod withdrawal**:
 How far the control rods have been lifted out of the core. Greater withdrawal increases the game's target reactor power.
 
