@@ -3,4 +3,4 @@ Retain the station rail on the left. Directly below the header, place heat and p
 
 Secondary role names and states remain visible, with actions available from the row. Mini-games may temporarily cover the forecast and occupy a larger area; the normal layout returns after the interaction. Preserve keyboard shortcuts, equipment hotspots, fault interactions, tutorial guidance and safe-area handling. The handover body and main menu remain unchanged. Inspect desktop and simulated landscape-phone layouts; physical-phone usability remains a playtest.
 
-Show the current total Funds in a compact header, alongside the station name and shift controls. Reduce the height of the secondary row while retaining the full forecast and accessible actions. Show recognizable role symbols for Manager, Electrician and Maintenance.
+Show the current total Funds in a compact header, alongside the station name and shift controls; the core-life and delivery card contains no monetary amount. Reduce the height of the secondary row while retaining the full forecast and accessible actions. Show recognizable role symbols for Manager, Electrician and Maintenance.

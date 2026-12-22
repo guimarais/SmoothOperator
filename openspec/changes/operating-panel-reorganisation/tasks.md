@@ -12,3 +12,4 @@
 - Physical-phone usability testing remains pending.
 - Single-row revision: Godot 4.5.1 interactive plant, operating challenges, accessibility, playtest, shift planning, mobile lifecycle and handover checks passed. Inspected desktop and an 800×450 simulated landscape window and exercised a pump-repair mini-game. Actual pointer clicks adjusted all three primary controls and selected a scaled plant hotspot. Strict OpenSpec validation and `git diff --check` passed.
 - Compact header revision: inspected the operating screen at desktop and simulated phone sizes, plus the handover with a long station name and large funds balance. Pointer input and the interactive plant, challenge, accessibility, shift planning, mobile lifecycle, handover and game-mode checks passed; strict validation and `git diff --check` passed.
+- Removed the monetary amount from the core-life card and visually inspected the operating screen; strict validation and `git diff --check` passed.

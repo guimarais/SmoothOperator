@@ -648,7 +648,6 @@ func draw_sidebars():
 	label("Delivery %.0f%% / 90%%" % plant.coverage(),1088,120,13)
 	panel(1088,128,160,11,BG)
 	panel(1088,128,1.6*clampf(plant.coverage(),0,100),11,MINT)
-	label("%d Ƒ" % roundi(plant.sales),1088,155,12,GOLD)
 
 func draw_dispatch():
 	card(274,60,300,100,PANEL)

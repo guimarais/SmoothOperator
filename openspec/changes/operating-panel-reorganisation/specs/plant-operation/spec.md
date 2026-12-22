@@ -27,3 +27,4 @@ The operating header SHALL show the player's current total funds. The compact se
 #### Scenario: View station funds
 - **WHEN** a player views an operating shift
 - **THEN** the header displays the current total funds in fermis
+- **AND** the core-life and delivery card contains no monetary amount
