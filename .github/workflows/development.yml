@@ -151,7 +151,7 @@ jobs:
           java-version: '17'
       - name: Configure Android SDK
         run: |
-          sdkmanager --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
           settings="${XDG_CONFIG_HOME:-$HOME/.config}/godot/editor_settings-4.5.tres"
           mkdir -p "$(dirname "$settings")"
           cat > "$settings" <<SETTINGS
