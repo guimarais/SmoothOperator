@@ -1,10 +1,13 @@
 """Verify release version allocation and export metadata in a temporary project."""
 
 import configparser
+import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 root = Path(__file__).resolve().parents[1]
 script = root / ".github/scripts/configure-export.py"
@@ -63,4 +66,25 @@ with tempfile.TemporaryDirectory() as working:
     assert ios["application/export_project_only"] == "false"
     assert 'config/version="0.11"' in project.read_text()
 
-print("Development and release version allocation and export metadata checks passed")
+workflow = (root / ".github/workflows/development.yml").read_text()
+step = re.search(
+    r"- name: Configure Android SDK\n\s+run: \|\n(?P<script>.*?)(?=\n\s+- name: Build Android debug APK)",
+    workflow,
+    re.S,
+)
+assert step, "Android SDK configuration step not found"
+with tempfile.TemporaryDirectory() as working:
+    sdk = Path(working) / "android sdk"
+    sdkmanager = sdk / "cmdline-tools/latest/bin/sdkmanager"
+    sdkmanager.parent.mkdir(parents=True)
+    sdkmanager.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ANDROID_HOME/invoked.txt"\n')
+    sdkmanager.chmod(0o755)
+    env = os.environ.copy()
+    env.update(ANDROID_HOME=str(sdk), JAVA_HOME=working, XDG_CONFIG_HOME=str(Path(working) / "config"), PATH=os.defpath)
+    configured = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", textwrap.dedent(step.group("script"))], env=env, text=True, capture_output=True)
+    assert configured.returncode == 0, configured.stderr
+    assert (sdk / "invoked.txt").read_text().splitlines() == ["--install", "platform-tools", "platforms;android-35", "build-tools;35.0.0"]
+    settings = Path(env["XDG_CONFIG_HOME"]) / "godot/editor_settings-4.5.tres"
+    assert f'export/android/android_sdk_path = "{sdk}"' in settings.read_text()
+
+print("Development and release version allocation, export metadata and Android SDK setup checks passed")
