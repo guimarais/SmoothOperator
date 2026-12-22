@@ -64,6 +64,8 @@ func _initialize():
 	p.spawn_challenge(7)
 	cards.refresh(p)
 	assert(cards.alerts.size() == 10 and cards.alerts[7].visible)
+	for alert in cards.alerts:
+		assert(alert.position.y >= 164 and alert.position.y + alert.size.y < cards.bounds(1).position.y)
 	cards.alerts[7].pressed.emit()
 	assert(cards.valid_challenge_selection())
 	p.challenges.clear()

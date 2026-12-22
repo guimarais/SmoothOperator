@@ -23,6 +23,15 @@ func _initialize():
 	assert(cards.headers[4].visible and cards.headers[5].visible)
 	assert(cards.grid_sync.text == "Grid Synced" and cards.grid_sync.disabled)
 	assert(cards.bounds(1).end.x < cards.bounds(3).position.x and cards.bounds(3).end.x < cards.bounds(2).position.x)
+	for role in [1, 3, 2]:
+		assert(cards.bounds(role).position.y == 572 and cards.bounds(role).end.y <= 720)
+		assert(cards.minus[role].position.y >= cards.bounds(role).position.y)
+		assert(cards.plus[role].position.y >= cards.bounds(role).position.y)
+		assert(cards.minus[role].size.y >= 60 and cards.plus[role].size.y >= 60)
+		assert(cards.minus[role].get_theme_stylebox("disabled").border_width_left > 0)
+	for role in [0, 4, 5]:
+		assert(cards.bounds(role).position.y == 60 and cards.bounds(role).end.y <= 164)
+	assert(is_equal_approx(cards.equipment_hotspots[1].position.y, 164 + (187 - 68) * 1.31))
 	p.toggle()
 	p.spawn_challenge(4)
 	cards.refresh(p)
@@ -32,7 +41,7 @@ func _initialize():
 	p.challenges.clear()
 	p.event_schedule = [{"tick": 68 * Plant.HZ, "kind": 3}]
 	cards.refresh(p)
-	assert(cards.headers[4].visible and not cards.headers[5].visible)
+	assert(cards.headers[4].visible and cards.headers[5].visible)
 	p.fault = true
 	cards.refresh(p)
 	assert(cards.pump.visible)
