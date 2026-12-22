@@ -108,6 +108,14 @@ The personnel assigned to a reactor’s plant roles.
 **Plant role**:
 A set of operating responsibilities that the player or an assigned employee can perform.
 
+**Operating role**:
+A plant role primarily responsible for directly adjusting plant equipment during a shift: Operator, Turbineer or AuxOp.
+_Avoid_: Active job.
+
+**Support role**:
+A plant role primarily responsible for coordination, assistance and discrete interventions: Manager, Electrician or Maintenance.
+_Avoid_: Passive job.
+
 **Qualification**:
 Completion of the fictional training required to perform a given role on a reactor type.
 

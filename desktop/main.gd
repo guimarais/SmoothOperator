@@ -42,6 +42,12 @@ var outage_button: Button
 var core_button: Button
 var core_view: Control
 var fuel_alert: Label
+var review_buttons: Array[Button] = []
+var review_takeover: Button
+var review_panel: ColorRect
+var review_detail: Label
+var review_timer: Label
+var app_paused := false
 var equipment_tab: Button
 var equipment_view := false
 var personnel_view := false
@@ -91,6 +97,37 @@ func _ready():
 	play = button("Start campaign",1072,14,180,MINT,toggle)
 	home_button = button("Home",584,14,78,GOLD,return_home)
 	save_button = button("Save game",674,14,120,MINT,func(): save_campaign(); refresh())
+	review_panel = ColorRect.new()
+	review_panel.color = BG
+	review_panel.position = Vector2(350,230)
+	review_panel.size = Vector2(750,80)
+	add_child(review_panel)
+	var review_title = Label.new()
+	review_title.position = Vector2(15,5)
+	review_title.text = "Handover review: which report item differs from the statement?"
+	review_title.add_theme_font_size_override("font_size",16)
+	review_panel.add_child(review_title)
+	review_detail = Label.new()
+	review_detail.position = Vector2(15,29)
+	review_detail.add_theme_font_size_override("font_size",15)
+	review_panel.add_child(review_detail)
+	review_timer = Label.new()
+	review_timer.position = Vector2(15,52)
+	review_timer.add_theme_font_size_override("font_size",14)
+	review_panel.add_child(review_timer)
+	for choice in range(3):
+		var option = button(["Upkeep discrepancy", "Output matches", "Payroll matches"][choice], 360 + choice * 190, 320, 180, GOLD, func():
+			if plant.review_state == "pending":
+				plant.complete_review(choice == 0)
+				save_shift_end()
+				refresh())
+		option.focus_mode = Control.FOCUS_ALL
+		review_buttons.append(option)
+	review_takeover = button("Take over", 940, 320, 140, MINT, func():
+		plant.set_role_auto("Manager", false)
+		plant.review_countdown = -1.0
+		refresh())
+	review_takeover.focus_mode = Control.FOCUS_ALL
 	station_button = button("",72,14,480,MINT,show_rename)
 	station_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	station_button.add_theme_font_size_override("font_size",26)
@@ -427,10 +464,12 @@ func _notification(what):
 			if plant.phase == Plant.Phase.RUNNING:
 				toggle()
 		NOTIFICATION_APPLICATION_PAUSED:
+			app_paused = true
 			if plant.phase == Plant.Phase.RUNNING:
 				toggle()
 			soundtrack.stream_paused = true
 		NOTIFICATION_APPLICATION_RESUMED:
+			app_paused = false
 			soundtrack.stream_paused = false
 			if OS.has_feature("mobile"):
 				fit_mobile_safe_area.call_deferred()
@@ -441,6 +480,11 @@ func _physics_process(delta):
 			station.time += delta
 			station.queue_redraw()
 		return
+	if not app_paused and not is_instance_valid(leave_dialog) and not (equipment_view or personnel_view or infrastructure_view or core_view.visible) and plant.advance_review(delta):
+		save_shift_end()
+		refresh()
+	elif plant.phase == Plant.Phase.HANDOVER and plant.review_state == "pending" and plant.review_countdown >= 0:
+		review_timer.text = "Manager responds in %ds" % ceili(plant.review_countdown)
 	if plant.phase == Plant.Phase.RUNNING:
 		plant.tick()
 		if plant.at_report():
@@ -487,6 +531,15 @@ func refresh():
 	if plant.training and plant.phase in [Plant.Phase.TRIPPED,Plant.Phase.HANDOVER,Plant.Phase.EMPTY]:
 		play.text = "Campaigns"
 	var report = plant.at_report()
+	var reviewing = report and plant.phase == Plant.Phase.HANDOVER and plant.review_state == "pending" and not (selecting or equipment_view or personnel_view or infrastructure_view or plant.training)
+	review_panel.visible = reviewing
+	review_detail.text = "Report: upkeep %d Ƒ · Statement: upkeep %d Ƒ" % [roundi(plant.upkeep()) + 1, roundi(plant.upkeep())]
+	review_timer.text = "Manager responds in %ds" % ceili(plant.review_countdown) if plant.review_countdown >= 0 else "Select the discrepancy, or continue to skip."
+	review_buttons[0].text = "Upkeep · suggested" if plant.crew.assist("Manager") > 0 else "Upkeep discrepancy"
+	for option in review_buttons:
+		option.visible = reviewing
+		option.disabled = plant.crew.autonomous("Manager")
+	review_takeover.visible = reviewing and plant.crew.autonomous("Manager")
 	fuel_alert.visible = not selecting and not report and plant.fuel_retirements > 0 and not core_view.visible
 	fuel_alert.text = "FUEL RETIRED · Output limited to %.0f%%" % (100 * plant.core_fraction())
 	station.position = Vector2(0,68) if selecting or report else Vector2(128,68)
@@ -707,13 +760,15 @@ func draw_report():
 		summary += "   •   Sales retained"
 	elif plant.bonus:
 		summary += "   •   Bonus earned"
+	if plant.review_state in ["complete", "failed"]:
+		summary += "   •   Review: " + ("+10 Ƒ" if plant.review_state == "complete" else "no reward")
 	draw_string(ThemeDB.fallback_font,Vector2(100,454),summary,HORIZONTAL_ALIGNMENT_LEFT,840,15,MUTED)
 	card(20,464,600,236,PANEL)
 	label("Shift statement",40,497,20)
 	var entries = [
 		["Grid sales",plant.sales],
 		["Completion bonus",plant.bonus],
-		["Manager reward",plant.manager_reward],
+		["Manager rewards",plant.manager_reward + plant.review_reward],
 		["Upkeep",-plant.upkeep()],
 		["Payroll",-plant.wages - plant.outage_wages],
 		["Spent fuel storage",-plant.storage_expense]]
@@ -866,7 +921,7 @@ func draw_personnel():
 		var member = plant.crew.roster.get(role,{})
 		var x = 20+i*210
 		card(x,464,200,248,PANEL)
-		label(role,x+12,489,18)
+		label(role + (" · Operating" if role in Plant.Crew.OPERATING_ROLES else " · Support"),x+12,489,15)
 		if member.is_empty():
 			Pixels.portrait(self,i,x+66,495,4,true)
 			label("Vacant",x+12,578,17,MUTED)
