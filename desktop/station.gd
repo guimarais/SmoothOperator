@@ -165,7 +165,7 @@ func _draw():
 		box(x,60 if x<240 else 82,3,57,WALL)
 	# Coolant circuit and core.
 	pipe(98,83,83,5,HOT)
-	pipe(99,119,84,5,COLD)
+	pipe(99,119,84,5,COLD,-1)
 	tank(55,61,57,76)
 	box(64,78,38,42,INK)
 	if glow > 0.0:
@@ -183,6 +183,10 @@ func _draw():
 	for i in range(6):
 		box(176,78+i*6,24,3,HOT if i<3 else COLD)
 		box(176+21*(i%2),80+i*6,3,5,HOT if i<3 else COLD)
+	draw_string(ThemeDB.fallback_font,Vector2(119,95),"FLOW",HORIZONTAL_ALIGNMENT_LEFT,-1,6,Color(LIGHT))
+	box(116,96,39,9,INK)
+	box(118,98,35,5,"263f5a")
+	box(118,98,35*clampf(plant.actual_flow()/100.0,0,1),5,COLD)
 	tank(126,110,24,22)
 	box(131,116,14,9,"ff525d" if plant.fault else COLD)
 	box(137,116,2,9,INK)

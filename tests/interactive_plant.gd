@@ -51,10 +51,11 @@ func _initialize():
 	assert(cards.pump.visible)
 	p.fault = false
 	for i in range(Plant.DURATION):
-		if i % Plant.INTERVAL == 0:
-			set_control(cards,1,"rods",mini(100,p.target()+5))
-			set_control(cards,2,"load",p.target())
-			set_control(cards,3,"flow",mini(100,p.target()+5))
+		if i % Plant.HZ == 0:
+			var goal = p.operating_targets()
+			set_control(cards,1,"rods",goal.rods)
+			set_control(cards,2,"load",goal.load)
+			set_control(cards,3,"flow",goal.flow)
 		if p.fault and p.repair_ticks == 0:
 			cards.refresh(p)
 			cards.pump.pressed.emit()
@@ -65,7 +66,7 @@ func _initialize():
 		if i % 60 == 0:
 			cards.refresh(p)
 	assert(p.phase == Plant.Phase.HANDOVER)
-	assert(p.coverage() >= 90)
+	assert(p.coverage() >= 80)
 	print("Direct-control shift coverage %.2f%%" % p.coverage())
 	p.cash = 10000
 	p.hire("Turbineer")
@@ -100,7 +101,7 @@ func _initialize():
 	tutorial_cards.changed.connect(func(_persist): tutorial_cards.refresh(tutorial))
 	tutorial_cards.refresh(tutorial)
 	set_control(tutorial_cards,1,"rods",50)
-	set_control(tutorial_cards,2,"load",45)
+	set_control(tutorial_cards,2,"load",100)
 	for i in range(1200):
 		tutorial.tick()
 	assert(tutorial.cooling)

@@ -2,3 +2,8 @@ Retain rods, coolant and turbine load with the existing readable demand waves. A
 
 ## Visual prototype decision
 The player selected **A · Plant centre** as the preferred operating layout. The production view retains its existing centred plant with controls below and incorporates the agreed visual indicators. The throwaway comparison is preserved on `prototype/shift-playtest-round-two` at commit `56d10e1`; it asks which treatment makes the staff, safety zones and plant motion easiest to read.
+
+## Follow-up playtest
+Use twelve 15-second demand periods in the three-minute shift, grouped into four 45-second sky phases. Larger demand swings and visible, bounded steam and cooling conditions create distinct rod, pump and steam-valve decisions. Conditions relate to current and recent demand and vary by shift. Preserve background transitions. Track demand-following accuracy each tick, including overproduction and zero demand, and pay up to a fixed rate independently of energy volume. Save and resume the tracking state. The Manager status is an event button. The primary return water flows towards the vessel and a graphic depicts actual flow. A root script imports, exports and launches the current Linux build. The separate `minigame-tutorial` change is specification-only.
+
+Normal mode displays the forthcoming demand profile. Hiding it is reserved for a possible future hard mode, which is not part of this change.

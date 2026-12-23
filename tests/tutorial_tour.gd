@@ -112,7 +112,7 @@ func verify():
 	tutorial.buttons.back().pressed.emit()
 	assert(6 in tutorial.completed)
 	tutorial.start_level(8)
-	for pair in [[3,12],[1,10],[2,9]]:
+	for pair in [[3,12],[1,10],[2,20]]:
 		for i in range(pair[1]):
 			game.plant_controls.plus[pair[0]].pressed.emit()
 			tutorial._process(0)

@@ -667,7 +667,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if Rect2(128,60,140,100).has_point(at_position):
 		return "Core heat %.1f · Pressure %.1f · Warning at %.0f, trip at %.0f" % [plant.heat,plant.pressure,Plant.WARNING_LEVEL,Plant.TRIP_LEVEL]
 	if Rect2(1078,60,182,100).has_point(at_position):
-		return "Estimated %.1f shifts to reload · Objective: 90%% delivery" % plant.estimated_shifts()
+		return "Estimated %.1f shifts to reload · Objective: 90%% tracking" % plant.estimated_shifts()
 	return ""
 
 func draw_sidebars():
@@ -688,7 +688,7 @@ func draw_sidebars():
 		warning = "SUPERVISION\nREQUIRED"
 	elif plant.target() > plant.export_capacity():
 		warning = "DEMAND ABOVE\nGRID CAPACITY"
-	elif plant.target()+plant.pump_draw > minf(plant.thermal_capacity(),plant.steam_capacity()):
+	elif plant.operating_targets().output < plant.target() - 1.0:
 		warning = "DEMAND ABOVE\nPLANT CAPACITY"
 	if not warning.is_empty():
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(18,172),warning,HORIZONTAL_ALIGNMENT_LEFT,96,12,-1,GOLD)
@@ -705,7 +705,7 @@ func draw_sidebars():
 	label("Core life",1088,80,14)
 	panel(1088,88,160,11,BG)
 	panel(1088,88,160*clampf(plant.fuel/Plant.Campaign.CYCLE_BUDGET,0,1),11,GOLD)
-	label("Delivery %.0f%% / 90%%" % plant.coverage(),1088,120,13)
+	label("Tracking %.0f%% / 90%%" % plant.coverage(),1088,120,13)
 	panel(1088,128,160,11,BG)
 	panel(1088,128,1.6*clampf(plant.coverage(),0,100),11,MINT)
 
@@ -720,14 +720,15 @@ func draw_dispatch():
 		var seconds = ceili((next*Plant.INTERVAL-plant.ticks)/60.0)
 		title = "Next %d%% in %ds" % [plant.profile()[next],seconds]
 	label(title,284,99,13,GOLD)
+	label("Cooling capacity %.0f%% · Steam %.0f%%" % [plant.cooling_factor()*100,plant.steam_factor()*100],284,113,11,MUTED)
 	var profile = plant.profile()
 	var bar_width = 276.0 / profile.size()
 	for i in profile.size():
-		var h = 0.35 * profile[i]
+		var h = maxf(2.0, 0.35 * profile[i])
 		var color = GOLD if i == plant.period() else (MINT if i == next else MUTED)
 		panel(284+i*bar_width,151-h,bar_width-3,h,color)
 	var progress = clampf(float(plant.ticks)/Plant.DURATION,0.0,1.0)
-	panel(284+progress*276,110,2,43,WHITE)
+	panel(284+progress*276,117,2,36,WHITE)
 
 func refresh_shop():
 	order.disabled = not plant.can_order()
@@ -740,7 +741,7 @@ func draw_report():
 	var title = "Game over · Loan unpaid" if plant.career_over else ("Refuelling outage" if plant.outage else ("Shift complete" if complete else plant.reason))
 	Pixels.draw(self,"cat",26,392,3,not complete)
 	label(title,100,418,23,WHITE if complete else RED)
-	var summary = "%.1f%% delivered" % plant.coverage()
+	var summary = "%.1f%% demand tracking" % plant.coverage()
 	if plant.outage:
 		summary = "Offline   •   No grid revenue"
 		if plant.reload_required:
@@ -748,7 +749,7 @@ func draw_report():
 	elif plant.reload_required:
 		summary += "   •   Refuelling due"
 	elif not complete:
-		summary += "   •   Sales retained"
+		summary += "   •   Tracking pay retained"
 	elif plant.bonus:
 		summary += "   •   Bonus earned"
 	if plant.review_state in ["complete", "failed"]:
@@ -757,7 +758,7 @@ func draw_report():
 	card(20,464,600,236,PANEL)
 	label("Shift statement",40,497,20)
 	var entries = [
-		["Grid sales",plant.sales],
+		["Tracking pay",plant.sales],
 		["Completion bonus",plant.bonus],
 		["Manager rewards",plant.manager_reward + plant.review_reward],
 		["Upkeep",-plant.upkeep()],

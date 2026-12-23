@@ -16,12 +16,13 @@ func verify():
 	p.phase = Plant.Phase.RUNNING
 	for i in range(45 * Plant.HZ):
 		p.tick()
+		p.ticks = 0
 	assert(absf(p.output - first.output) < 0.1)
 	assert(p.phase == Plant.Phase.RUNNING and p.heat < 95 and p.pressure < 95)
 	var conditions = p.operating_target_conditions()
 	p.rods = 100
 	p.heat = 90
-	assert(p.operating_target_conditions() == conditions)
+	assert(p.operating_target_conditions() != conditions)
 	p.spawn_challenge(3)
 	assert(p.operating_target_conditions() != conditions)
 	var fault = p.perfect_operating_settings()
@@ -40,6 +41,7 @@ func verify():
 	limited.phase = Plant.Phase.RUNNING
 	for i in range(45 * Plant.HZ):
 		limited.tick()
+		limited.ticks = 0
 	assert(absf(limited.output - limited_target.output) < 0.1)
 	var controls = Controls.new()
 	root.add_child(controls)

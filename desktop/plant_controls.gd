@@ -24,6 +24,7 @@ var modes: Array[Button] = []
 var minus: Array[Button] = []
 var plus: Array[Button] = []
 var pump: Button
+var manager_status: Button
 var grid_sync: Button
 var equipment_hotspots: Array[Button] = []
 var alerts: Array[Button] = []
@@ -108,6 +109,14 @@ func _ready():
 			changed.emit(true),GOLD)
 		mode.add_theme_font_size_override("font_size",12)
 		modes.append(mode)
+		if index == 0:
+			manager_status = make_button("Staff focused",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
+				for i in plant.challenges.size():
+					if plant.challenges[i].kind in [5,6]:
+						challenge_selected = i
+						selected_challenge_kind = plant.challenges[i].kind
+						changed.emit(false)
+						return,GOLD)
 		if index == 4:
 			grid_sync = make_button("Grid Synced",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
 				for i in plant.challenges.size():
@@ -234,7 +243,7 @@ func refresh(current):
 	var conditions: Array = plant.operating_target_conditions()
 	if plant_changed or conditions != target_conditions:
 		target_conditions = conditions
-		operating_targets = plant.perfect_operating_settings()
+		operating_targets = plant.operating_targets()
 	var controllable = plant.phase in [plant.Phase.READY,plant.Phase.RUNNING,plant.Phase.PAUSED]
 	for i in Crew.ROLES.size():
 		var role = Crew.ROLES[i]
@@ -257,6 +266,9 @@ func refresh(current):
 			var enabled = can_adjust(i)
 			minus[i].disabled = not enabled or plant.get(KEYS[i]) <= 0
 			plus[i].disabled = not enabled or plant.get(KEYS[i]) >= 100
+	manager_status.visible = role_visible(0)
+	manager_status.disabled = plant.phase != plant.Phase.RUNNING or not plant.challenges.any(func(event): return event.kind in [5,6])
+	manager_status.text = "Staff focused" if manager_status.disabled else "Crew event"
 	grid_sync.visible = role_visible(4)
 	grid_sync.disabled = plant.phase != plant.Phase.RUNNING or not plant.grid_fault()
 	grid_sync.text = "Sync Grid" if plant.grid_fault() else "Grid Synced"
@@ -388,8 +400,6 @@ func _draw():
 					Pixels.rank_star(self,x+8+j*15,y+29,1,j<=member.rank)
 			if index == 5:
 				text_at("Pump fault" if plant.fault else "No fault",x+8,y+54,12,RED if plant.fault else MUTED)
-			elif index == 0:
-				text_at("Staff focused",x+8,y+61,12,MUTED)
 			continue
 		if member.is_empty():
 			Pixels.draw(self,ICONS[index],int(x+13),int(y+12),3)

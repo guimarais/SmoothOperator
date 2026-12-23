@@ -1,8 +1,8 @@
 extends RefCounted
 
 const TITLE = "Coastal Station"
-const PROFILE = [45, 65, 50, 75, 55, 80, 60, 70, 45]
-const INTERVAL = 20
+const PROFILE = [45, 80, 35, 70, 20, 75, 40, 85, 30, 65, 15, 0]
+const INTERVAL = 15
 const FAULT_SECOND = 68
 const CYCLE_SHIFTS = 6
 const CYCLE_BUDGET = 70.8
@@ -14,5 +14,5 @@ const SPENT_STORAGE_PRICE = 10
 const FRESH_BUNDLE_LIMIT = 5
 const UPGRADE_PRICE = 150
 const BONUS = 100
-const EXPANSION_PROFILE = [55, 75, 65, 90, 60, 95, 70, 85, 55]
+const EXPANSION_PROFILE = [55, 90, 30, 80, 15, 95, 45, 85, 20, 75, 10, 0]
 const EQUIPMENT_PRICE = 450

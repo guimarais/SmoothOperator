@@ -6,14 +6,15 @@ func run_shift(p):
 	p.toggle()
 	p.event_schedule.clear()
 	for i in Plant.DURATION:
-		p.adjust("rods", p.target() + 5)
-		p.adjust("flow", p.target() + 5)
-		p.adjust("load", p.target())
+		var goal = p.operating_targets()
+		p.adjust("rods", goal.rods)
+		p.adjust("flow", goal.flow)
+		p.adjust("load", goal.load)
 		if p.fault:
 			p.fault = false
 		p.tick()
 	assert(p.phase == Plant.Phase.HANDOVER)
-	assert(p.sales <= p.requested * 0.1 + 0.00001)
+	assert(p.sales <= 6.0 * Plant.DURATION / Plant.HZ + 0.00001)
 
 func _initialize():
 	for amount in [89.99,90.0]:
