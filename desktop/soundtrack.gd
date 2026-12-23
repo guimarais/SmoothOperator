@@ -3,8 +3,10 @@ extends AudioStreamPlayer
 const NORMAL = [preload("res://audio/coastal.wav"),preload("res://audio/night_shift.wav"),preload("res://audio/grid_dub.wav")]
 const TITLE = preload("res://audio/title_theme.wav")
 const EMERGENCY = preload("res://audio/emergency.wav")
+var caution_stream: AudioStream = load("res://audio/caution.wav") if ResourceLoader.exists("res://audio/caution.wav") else null
 var track := 0
 var warning := false
+var severity := 0
 var title_screen := true
 var enabled := true
 var normal_position := 0.0
@@ -16,7 +18,7 @@ func _ready():
 
 func play_current():
 	stop()
-	stream = TITLE if title_screen else (EMERGENCY if warning else NORMAL[track])
+	stream = TITLE if title_screen else (EMERGENCY if severity == 2 else (caution_stream if severity == 1 else NORMAL[track]))
 	if enabled and DisplayServer.get_name() != "headless":
 		play(normal_position if not title_screen and not warning else 0.0)
 
@@ -26,13 +28,15 @@ func next_track():
 		normal_position = 0.0
 	play_current()
 
-func set_context(on_title: bool, active_warning: bool):
-	if on_title == title_screen and active_warning == warning:
+func set_context(on_title: bool, urgent: bool, caution := false):
+	var next_severity = 2 if urgent else (1 if caution and caution_stream != null else 0)
+	if on_title == title_screen and next_severity == severity:
 		return
-	if not title_screen and not warning and playing:
+	if not title_screen and severity == 0 and playing:
 		normal_position = get_playback_position()
 	title_screen = on_title
-	warning = active_warning
+	severity = next_severity
+	warning = severity > 0
 	play_current()
 
 func set_enabled(value: bool):

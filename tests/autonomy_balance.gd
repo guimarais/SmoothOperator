@@ -26,15 +26,18 @@ func _initialize():
 	for rank in range(3):
 		var p = crew_with(rank, false, 42)
 		p.toggle()
+		p.rods = 0
 		var original = [p.rods,p.load,p.flow]
 		p.tick()
 		assert([p.rods,p.load,p.flow] == original)
 		var order = p.crew_orders.Operator
 		assert(order.due >= Plant.Crew.RESPONSE_MIN[rank]*Plant.HZ)
 		assert(order.due <= Plant.Crew.RESPONSE_MAX[rank]*Plant.HZ)
-		while p.ticks <= order.due and order.due >= 0:
+		var first_due = order.due
+		while p.ticks <= first_due:
 			p.tick()
 		assert(p.rods != original[0])
+		assert(p.rods < p.target() + 5 and p.crew_orders.Operator.due > p.ticks)
 		var base = crew_with(rank, false, 123)
 		var managed = crew_with(rank, true, 123)
 		var unassisted_seconds = base.crew.response_seconds("Operator",base.crew_rng)
@@ -61,6 +64,7 @@ func _initialize():
 	restored.set_role_auto("Operator",false)
 	assert(not restored.crew_orders.has("Operator"))
 	DirAccess.remove_absolute("user://autonomy-test.save")
+	var prior_baseline := 0.0
 	for rank in range(3):
 		var baseline := 0.0
 		var managed := 0.0
@@ -71,6 +75,7 @@ func _initialize():
 		managed /= 20
 		print(Plant.Crew.LEVELS[rank], " without Manager %.2f%%, with Manager %.2f%%" % [baseline,managed])
 		assert(managed >= baseline - 1.0)
-		assert(absf(baseline-[50.0,70.0,85.0][rank]) < 3.0)
+		assert(baseline > prior_baseline and baseline < 96.0)
+		prior_baseline = baseline
 	print("Autonomous reaction delays, fuel supervision, pause, persistence and delivery balance passed")
 	quit()

@@ -17,6 +17,7 @@ func at_steady_state(upgrades: Array, rods: int, flow: int, load: int):
 	p.toggle()
 	p.toggle()
 	p.event_schedule.clear()
+	p.training = true
 	p.adjust("rods",rods)
 	p.adjust("flow",flow)
 	p.adjust("load",load)
@@ -65,9 +66,10 @@ func _initialize():
 			fleet_test.toggle()
 			fleet_test.event_schedule.clear()
 			for i in Plant.DURATION:
-				fleet_test.adjust("rods",mini(100,fleet_test.target()+5))
-				fleet_test.adjust("flow",mini(100,fleet_test.target()+5))
-				fleet_test.adjust("load",fleet_test.target())
+				var goal = fleet_test.operating_targets()
+				fleet_test.adjust("rods",goal.rods)
+				fleet_test.adjust("flow",goal.flow)
+				fleet_test.adjust("load",goal.load)
 				if fleet_test.fault:
 					fleet_test.fault = false
 				fleet_test.tick()

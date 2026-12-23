@@ -6,14 +6,15 @@ func run_shift(p):
 	p.toggle()
 	p.event_schedule.clear()
 	for i in Plant.DURATION:
-		p.adjust("rods", p.target() + 5)
-		p.adjust("flow", p.target() + 5)
-		p.adjust("load", p.target())
+		var goal = p.operating_targets()
+		p.adjust("rods", goal.rods)
+		p.adjust("flow", goal.flow)
+		p.adjust("load", goal.load)
 		if p.fault:
 			p.fault = false
 		p.tick()
 	assert(p.phase == Plant.Phase.HANDOVER)
-	assert(p.sales <= p.requested * 0.1 + 0.00001)
+	assert(p.sales <= 6.0 * Plant.DURATION / Plant.HZ + 0.00001)
 
 func _initialize():
 	for amount in [89.99,90.0]:
@@ -24,6 +25,24 @@ func _initialize():
 		threshold.ticks = Plant.DURATION
 		threshold.settle(Plant.Phase.HANDOVER)
 		assert((threshold.bonus > 0) == (amount >= 90))
+
+	var live = Plant.new()
+	live.toggle()
+	live.event_schedule.clear()
+	var initial = live.cash
+	for i in 300:
+		live.tick()
+	assert(live.sales > 0 and is_equal_approx(live.cash, initial + live.sales))
+	var saved = live.make_snapshot()
+	var resumed = Plant.new()
+	assert(resumed.load_snapshot(saved))
+	assert(is_equal_approx(resumed.cash, live.cash))
+	var legacy = saved.duplicate(true)
+	legacy.erase("sales_credited_live")
+	legacy.cash -= legacy.sales
+	var migrated = Plant.new()
+	assert(migrated.load_snapshot(legacy))
+	assert(is_equal_approx(migrated.cash, live.cash))
 
 	var manual = Plant.new()
 	var eco = Plant.new()
@@ -91,4 +110,4 @@ func _initialize():
 	quit()
 
 func covered_trip(p, balance):
-	return p.bonus == 0 and p.sales > 0 and is_equal_approx(p.cash,balance + p.sales - p.upkeep())
+	return p.bonus == 0 and p.sales > 0 and is_equal_approx(p.cash,balance - p.upkeep())

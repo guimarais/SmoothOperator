@@ -46,7 +46,7 @@ How far the control rods have been lifted out of the core. Greater withdrawal in
 The circulation of water in the primary circuit. A pump fault can reduce actual flow below the operator's setting.
 
 **Turbine load**:
-The electrical output the operator asks the turbine generator to supply. Available steam limits what it can deliver.
+The commanded opening of the turbine steam admission valve, expressed as a percentage of its full travel. Available steam limits generation.
 
 **Core heat**:
 A fictional gauge of accumulated heat in the reactor. It rises when the plant produces heat faster than it can carry it away.
@@ -78,7 +78,7 @@ Shift revenue less upkeep, payroll and spent fuel storage expense. Fresh fuel pu
 The fictional currency used for plant earnings, purchases and operating expenses. The plural is fermis.
 
 **Shift revenue**:
-Money earned from a shift before expenses.
+Money earned from a shift before expenses, including payment for following grid demand.
 
 **Fuel inventory**:
 Fuel the player has bought and still has available for generation.
@@ -215,6 +215,9 @@ A planned period of offline operation during which one fuel bundle is replaced.
 
 **Reload order**:
 A purchase of a fresh fuel bundle for a station’s inventory.
+
+**Demand-following accuracy**:
+How closely a plant’s electrical output matches grid demand over time, including when demand is zero.
 
 ## Reference
 

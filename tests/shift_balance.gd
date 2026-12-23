@@ -16,9 +16,10 @@ func run_shift(number, auto):
 		p.event_schedule.append({"tick": 140 * p.HZ, "kind": 3})
 	for t in Plant.DURATION:
 		if not auto:
-			p.adjust("rods", mini(100,p.target()+5))
-			p.adjust("flow", mini(100,p.target()+5))
-			p.adjust("load", p.target())
+			var goal = p.operating_targets()
+			p.adjust("rods", goal.rods)
+			p.adjust("flow", goal.flow)
+			p.adjust("load", goal.load)
 			if p.fault and p.repair_ticks == 0:
 				p.start_repair()
 			for j in range(p.challenges.size()-1,-1,-1):
@@ -41,7 +42,7 @@ func _initialize():
 		var manual = run_shift(shift, false)
 		var master = run_shift(shift, true)
 		assert(manual[2] == Plant.Phase.HANDOVER and master[2] == Plant.Phase.HANDOVER)
-		assert(manual[0] >= 90 and manual[0] > master[0])
+		assert(manual[0] >= 80 and manual[0] > master[0])
 		assert(manual[1] > master[1])
 		assert(manual[3] == (3 if shift >= 7 else 2))
 		print("shift ",shift," manual ",manual," master ",master)

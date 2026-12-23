@@ -166,7 +166,7 @@ func show_practice_results():
 	if game.plant.phase == Plant.Phase.HANDOVER and 7 not in completed:
 		completed.append(7)
 		save_progress()
-	prompt = "Review delivery, revenue and expenses in the shift statement. A completed shift with at least 90% delivery earns a bonus."
+	prompt = "Review demand tracking, revenue and expenses in the shift statement. A completed shift with at least 90% tracking earns a bonus."
 	game.plant_controls.set_process_unhandled_key_input(false)
 	clear_buttons()
 	clear_blockers()
@@ -248,7 +248,7 @@ func show_step():
 func show_screen_tour():
 	var controls = game.plant_controls
 	if step < 3:
-		prompt = ["Grid demand is the output requested; compare it with delivered electricity.", "Heat and pressure show plant stress. High values can trip the reactor.", "Core life shows remaining fuel; the shift objective rewards reliable delivery."][step]
+		prompt = ["Grid demand is the output requested; compare it with delivered electricity.", "Heat and pressure show plant stress. High values can trip the reactor.", "Core life shows remaining fuel; the shift objective rewards following demand."][step]
 		highlight = [Rect2(274,60,300,100), Rect2(128,60,140,100), Rect2(1078,60,182,100)][step]
 		next_button("Understood")
 	elif step < 9:
@@ -294,16 +294,8 @@ func show_screen_tour():
 		var button = controls.modes[1]
 		highlight = Rect2(button.position,button.size)
 		block_except(highlight)
-		prompt = "Set the Operator to Auto so the Manager can dispatch a target." if step == 37 else "Return the Operator to Assist."
-	elif step in [38,39]:
-		var button = controls.plus[0] if step == 38 else controls.minus[0]
-		highlight = Rect2(button.position,button.size)
-		block_except(highlight)
-		tour_value = game.plant.dispatch_target
-		controls.tutorial_key_index = 0
-		controls.tutorial_key_direction = 1 if step == 38 else -1
-		controls.set_process_unhandled_key_input(true)
-		prompt = "%s the Manager's crew target." % ("Increase" if step == 38 else "Decrease")
+		prompt = "Set the Operator to Auto. Staff follow demand and the Manager coordinates their response." if step == 37 else "Return the Operator to Assist."
+
 	elif step == 41:
 		game.plant.phase = Plant.Phase.RUNNING
 		game.plant.spawn_challenge(3)
@@ -344,7 +336,7 @@ func show_transition_lesson():
 		controls.tutorial_key_index = index
 		controls.tutorial_key_direction = 1 if increase else -1
 		controls.set_process_unhandled_key_input(true)
-		var prompts = ["Establish coolant flow at 60% before raising power.", "Withdraw the rods to 50% to raise reactor power.", "Set turbine load to 45% and watch output rise."] if increase else ["Reduce turbine load to zero to stop generation.", "Insert the control rods fully to reduce reactor power."]
+		var prompts = ["Establish coolant flow at 60% before raising power.", "Withdraw the rods to 50% to raise reactor power.", "Open the turbine steam valve to 100% and watch output rise."] if increase else ["Reduce turbine load to zero to stop generation.", "Insert the control rods fully to reduce reactor power."]
 		prompt = prompts[step]
 	elif (level == 8 and step == 3) or (level == 9 and step == 2):
 		game.plant.phase = Plant.Phase.RUNNING
@@ -385,7 +377,7 @@ func show_fuel_lesson():
 	var button: Control
 	match step:
 		0:
-			prompt = "The handover statement shows delivery, revenue and expenses."
+			prompt = "The handover statement shows demand tracking, revenue and expenses."
 			next_button("Understood")
 			return
 		1:
@@ -433,7 +425,7 @@ func show_guided_shift():
 		clear_blockers()
 		controls.set_process_unhandled_key_input(true)
 		freeze_simulation = false
-		prompt = "The shift is running. Watch delivery, the next demand and equipment alerts."
+		prompt = "The shift is running. Watch demand tracking, the next demand and equipment alerts."
 	elif step == 5:
 		highlight = Rect2(controls.pump.position,controls.pump.size)
 		block_except(highlight)
@@ -466,6 +458,8 @@ func finish_button():
 
 func advance():
 	step += 1
+	if level == 0 and step == 38:
+		step = 40
 	show_step()
 
 func _process(_delta):
@@ -489,7 +483,7 @@ func _process(_delta):
 		elif step == 36 and game.plant.phase == Plant.Phase.TRIPPED:
 			game.plant.phase = Plant.Phase.READY
 			advance()
-		elif (step == 37 and game.plant.crew.autonomous("Operator")) or (step in [38,39] and game.plant.dispatch_target != tour_value) or (step == 40 and not game.plant.crew.autonomous("Operator")) or (step == 41 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 3) or (step == 42 and not game.plant.challenges.any(func(event): return event.kind == 3)) or (step == 43 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 4) or (step == 44 and not game.plant.grid_fault()):
+		elif (step == 37 and game.plant.crew.autonomous("Operator")) or (step == 40 and not game.plant.crew.autonomous("Operator")) or (step == 41 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 3) or (step == 42 and not game.plant.challenges.any(func(event): return event.kind == 3)) or (step == 43 and controls.valid_challenge_selection() and controls.selected_challenge_kind == 4) or (step == 44 and not game.plant.grid_fault()):
 			advance()
 	elif level in [1,2,3] and step == 0:
 		var key = ["rods","flow","load"][level-1]
@@ -510,7 +504,7 @@ func _process(_delta):
 		if (step == 1 and game.plant.fresh_bundles > 0) or (step == 2 and game.core_view.visible) or (step == 3 and game.plant.outage) or (step == 4 and game.core_view.selected >= 0) or (step == 5 and game.plant.spent_bundles > 0) or (step == 6 and not game.core_view.visible):
 			advance()
 	elif level == 8:
-		if (step == 0 and game.plant.flow >= 60) or (step == 1 and game.plant.rods >= 50) or (step == 2 and game.plant.load >= 45) or (step == 3 and game.plant.cooling):
+		if (step == 0 and game.plant.flow >= 60) or (step == 1 and game.plant.rods >= 50) or (step == 2 and game.plant.load >= 100) or (step == 3 and game.plant.cooling):
 			advance()
 	elif level == 9:
 		if (step == 0 and game.plant.load == 0) or (step == 1 and game.plant.rods == 0) or (step == 2 and game.plant.phase == Plant.Phase.HANDOVER):

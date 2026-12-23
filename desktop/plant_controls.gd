@@ -24,6 +24,7 @@ var modes: Array[Button] = []
 var minus: Array[Button] = []
 var plus: Array[Button] = []
 var pump: Button
+var manager_status: Button
 var grid_sync: Button
 var equipment_hotspots: Array[Button] = []
 var alerts: Array[Button] = []
@@ -108,6 +109,14 @@ func _ready():
 			changed.emit(true),GOLD)
 		mode.add_theme_font_size_override("font_size",12)
 		modes.append(mode)
+		if index == 0:
+			manager_status = make_button("Staff focused",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
+				for i in plant.challenges.size():
+					if plant.challenges[i].kind in [5,6]:
+						challenge_selected = i
+						selected_challenge_kind = plant.challenges[i].kind
+						changed.emit(false)
+						return,GOLD)
 		if index == 4:
 			grid_sync = make_button("Grid Synced",Rect2(rect.position+Vector2(12,65),Vector2(rect.size.x-24,28)),func():
 				for i in plant.challenges.size():
@@ -214,10 +223,7 @@ func can_adjust(index: int) -> bool:
 	if plant.crew.autonomous(Crew.ROLES[index]) and not plant.training:
 		return false
 	if index == 0:
-		if plant.training:
-			return false
-		if not (plant.crew.autonomous("Operator") or plant.crew.autonomous("Turbineer") or plant.crew.autonomous("AuxOp")):
-			return false
+		return false
 	return true
 
 func change_value(index: int, delta: int):
@@ -234,10 +240,10 @@ func change_value(index: int, delta: int):
 func refresh(current):
 	var plant_changed = plant != current
 	plant = current
-	var conditions: Array = plant.operating_target_conditions()
+	var conditions: Array = plant.operating_target_conditions() if plant.phase == plant.Phase.READY else [plant.period()]
 	if plant_changed or conditions != target_conditions:
 		target_conditions = conditions
-		operating_targets = plant.perfect_operating_settings()
+		operating_targets = plant.operating_targets()
 	var controllable = plant.phase in [plant.Phase.READY,plant.Phase.RUNNING,plant.Phase.PAUSED]
 	for i in Crew.ROLES.size():
 		var role = Crew.ROLES[i]
@@ -247,8 +253,6 @@ func refresh(current):
 		headers[i].tooltip_text = details(i)
 		if i in [1,2,3] and not operating_targets.is_empty():
 			headers[i].tooltip_text += " · Ideal %d%%" % operating_targets[KEYS[i]]
-			if operating_targets.output + 0.01 < plant.target():
-				headers[i].tooltip_text += " · Exact demand unavailable at 5% settings"
 		equipment_hotspots[i].tooltip_text = details(5 if i==3 and plant.fault else i)
 		modes[i].text = "Player" if member.is_empty() else ("Course" if member.training else ("Auto" if plant.crew.autonomous(role) else "Assist"))
 		var order = plant.crew_orders.get(role,{})
@@ -257,11 +261,14 @@ func refresh(current):
 		modes[i].disabled = not controllable or plant.training or not plant.crew.available(role) or (plant.phase != plant.Phase.READY and not plant.crew.autonomous(role))
 		modes[i].tooltip_text = "Choose Assist or Auto before starting; take over Auto at any time."
 		if i < 4:
-			minus[i].visible = role_visible(i)
-			plus[i].visible = role_visible(i)
+			minus[i].visible = role_visible(i) and i != 0
+			plus[i].visible = role_visible(i) and i != 0
 			var enabled = can_adjust(i)
 			minus[i].disabled = not enabled or plant.get(KEYS[i]) <= 0
 			plus[i].disabled = not enabled or plant.get(KEYS[i]) >= 100
+	manager_status.visible = role_visible(0)
+	manager_status.disabled = plant.phase != plant.Phase.RUNNING or not plant.challenges.any(func(event): return event.kind in [5,6])
+	manager_status.text = "Staff focused" if manager_status.disabled else "Crew event"
 	grid_sync.visible = role_visible(4)
 	grid_sync.disabled = plant.phase != plant.Phase.RUNNING or not plant.grid_fault()
 	grid_sync.text = "Sync Grid" if plant.grid_fault() else "Grid Synced"
@@ -301,7 +308,7 @@ func details(index: int) -> String:
 		return role + " · Player-operated · Hire staff at handover"
 	if member.training:
 		return role + " · Course in progress"
-	var expertise = Crew.LEVELS[member.rank]
+	var expertise = "%d / 3 stars" % (member.rank + 1)
 	if plant.crew.autonomous(role):
 		var order = plant.crew_orders.get(role, {})
 		var status = "Responding in %ds" % ceili(float(order.due-plant.ticks)/plant.HZ) if not order.is_empty() and order.due >= plant.ticks else "Autonomous"
@@ -371,8 +378,6 @@ func _draw():
 	if selected >= 0:
 		draw_rect(Rect2(128,535,860,25),BG)
 		text_at(details(selected),138,553,13,WHITE)
-	if not operating_targets.is_empty() and operating_targets.output + 0.01 < plant.target():
-		text_at("Demand cannot be met exactly at 5% settings",145,528,13,GOLD)
 	for index in Crew.ROLES.size():
 		var rect = bounds(index)
 		var x = rect.position.x
@@ -383,19 +388,27 @@ func _draw():
 		draw_rect(rect,PANEL)
 		draw_rect(Rect2(rect.position,Vector2(rect.size.x,2)),tint)
 		if index in [0,4,5]:
-			Pixels.draw(self,ICONS[index],int(x+8),int(y+3),2)
+			if member.is_empty():
+				Pixels.draw(self,ICONS[index],int(x+8),int(y+3),2)
+			else:
+				Pixels.portrait(self,index,int(x+8),int(y+3),1,member.training>0,member.rank)
 			text_at(role,x+28,y+18,14)
-			text_at("Player" if member.is_empty() else Crew.LEVELS[member.rank],x+8,y+38,11,MUTED)
+			if member.is_empty():
+				text_at("Player",x+8,y+38,11,MUTED)
+			else:
+				for j in range(3):
+					Pixels.rank_star(self,x+8+j*15,y+29,1,j<=member.rank)
 			if index == 5:
 				text_at("Pump fault" if plant.fault else "No fault",x+8,y+54,12,RED if plant.fault else MUTED)
-			elif index == 0:
-				text_at("Target %d%%" % int(plant.get(KEYS[index])),x+8,y+54,12,MUTED)
 			continue
 		if member.is_empty():
 			Pixels.draw(self,ICONS[index],int(x+13),int(y+12),3)
 		else:
 			Pixels.portrait(self,index,int(x+8),int(y+4),2,member.training>0,member.rank)
 		text_at(role,x+46,y+22,16)
+		if not member.is_empty():
+			for j in range(3):
+				Pixels.rank_star(self,x+46+j*15,y+25,1,j<=member.rank)
 		if not OS.has_feature("mobile"):
 			text_at(KEY_LABELS[index],x+rect.size.x-128,y+29,12,MUTED)
 		var value = int(plant.get(KEYS[index]))

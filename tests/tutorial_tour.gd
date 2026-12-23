@@ -47,7 +47,7 @@ func verify():
 	game.emergency.pressed.emit()
 	tutorial._process(0)
 	assert(tutorial.step == 37)
-	for button in [game.plant_controls.modes[1],game.plant_controls.plus[0],game.plant_controls.minus[0],game.plant_controls.modes[1],game.plant_controls.pump,game.plant_controls.challenge_choices[1],game.plant_controls.grid_sync]:
+	for button in [game.plant_controls.modes[1],game.plant_controls.modes[1],game.plant_controls.pump,game.plant_controls.challenge_choices[1],game.plant_controls.grid_sync]:
 		button.pressed.emit()
 		tutorial._process(0)
 	assert(tutorial.step == 44)
@@ -112,7 +112,7 @@ func verify():
 	tutorial.buttons.back().pressed.emit()
 	assert(6 in tutorial.completed)
 	tutorial.start_level(8)
-	for pair in [[3,12],[1,10],[2,9]]:
+	for pair in [[3,12],[1,10],[2,20]]:
 		for i in range(pair[1]):
 			game.plant_controls.plus[pair[0]].pressed.emit()
 			tutorial._process(0)
