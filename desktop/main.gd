@@ -519,7 +519,8 @@ func update_web_leave_warning():
 
 func refresh():
 	update_web_leave_warning()
-	soundtrack.set_context(selecting and (education == null or not education.visible), not selecting and not plant.outage and (plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]) and (plant.fault or plant.grid_fault() or maxf(plant.heat,plant.pressure) >= Plant.WARNING_LEVEL))
+	var alert = plant.alert_level() if not selecting else 0
+	soundtrack.set_context(selecting and (education == null or not education.visible), alert == 2, alert == 1)
 	var live = plant.phase == Plant.Phase.RUNNING
 	play.text = ["Start shift","Pause","Resume","Plan next shift","Plan retry","Plan retry"][plant.phase]
 	if not OS.has_feature("mobile") and plant.phase in [Plant.Phase.RUNNING,Plant.Phase.PAUSED]:
@@ -673,7 +674,12 @@ func _get_tooltip(at_position: Vector2) -> String:
 func draw_sidebars():
 	card(8,60,112,590,PANEL)
 	label("STATIONS",18,86,13,MUTED)
-	panel(14,102,100,44,Color("23394a"))
+	var alert = plant.alert_level()
+	var alert_color = RED if alert == 2 else GOLD
+	var strength = (1.0 if int(plant.ticks / (Plant.HZ / 2)) % 2 == 0 else 0.25) if motion_enabled else 1.0
+	panel(14,102,100,44,Color("23394a").lerp(alert_color, 0.38 * strength) if alert > 0 else Color("23394a"))
+	if alert > 0:
+		draw_rect(Rect2(14,102,100,44), Color(alert_color.r, alert_color.g, alert_color.b, strength), false, 2)
 	draw_string(ThemeDB.fallback_font,Vector2(20,121),plant.station_name,HORIZONTAL_ALIGNMENT_LEFT,94,12,WHITE)
 	for i in range(6):
 		draw_circle(Vector2(24+i*16,134),5,Color(Plant.Infrastructure.COLORS[i]) if plant.station_infrastructure[i] else MUTED.darkened(0.6))

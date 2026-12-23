@@ -240,7 +240,7 @@ func change_value(index: int, delta: int):
 func refresh(current):
 	var plant_changed = plant != current
 	plant = current
-	var conditions: Array = plant.operating_target_conditions()
+	var conditions: Array = plant.operating_target_conditions() if plant.phase == plant.Phase.READY else [plant.period()]
 	if plant_changed or conditions != target_conditions:
 		target_conditions = conditions
 		operating_targets = plant.operating_targets()

@@ -22,3 +22,11 @@
 
 - Follow-up: The new `play.sh` imported, exported and launched a Linux build with a desktop window; a failed build was also verified to stop before launch. The 1280×720 operating screen was inspected in `docs/images/shift-playtest-round-three.png`. The normal sky remains four 45-second phases with existing five-second transitions. ShellCheck was unavailable; `bash -n` passed.
 - Follow-up regression: zero-demand full payment, over-delivery penalty, legacy and current save migration, Manager event access, 12 periods and all three target ranges passed. Gameplay, equipment, economy, personnel, challenges, tutorials, saves, sky and audio checks passed. In six paired event scenarios, reactive manual target-following scored 81.8–87.7% and Master Auto 75.0–82.7%; the 90% bonus and new pacing need human playtesting. Across 20 seeds, unguided Apprentice, Senior and Master crews averaged 71.26%, 74.03% and 80.62% tracking; Manager coordination improved those averages.
+
+## Stable targets and warning music
+- [x] Align normal conditions and recommended settings with 15-second demand periods; persist the current target across saves.
+- [ ] Add the distinct warning music.
+- [x] Add prioritized red/orange station-card alerts with reduced-motion support.
+- [ ] Verify timing, save/resume, alert transitions, playback and visual behavior; record checks and listening limitations.
+
+- Stable targets: Godot regression checks covered fixed targets through heat and faults, boundary refresh, in-progress save restore, legacy saves and delayed Auto corrections. Reduced-motion desktop captures were inspected for orange and red alert priority. The Sound-generated warning track could not be saved because its local downloader timed out; until it is available, heat or pressure warnings retain normal music. Urgent faults continue to use the existing urgent track.

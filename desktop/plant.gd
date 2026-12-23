@@ -48,6 +48,7 @@ var requested := 0.0
 var accepted := 0.0
 var tracking_score := 0.0
 var tracking_time := 0.0
+var target_cache_period := -1
 var target_cache_conditions := []
 var target_cache := {}
 var reason := ""
@@ -389,17 +390,26 @@ func autonomous_fuel_required() -> float:
 func grid_fault() -> bool:
 	return challenges.any(func(event): return event.kind == 4)
 
+func alert_level() -> int:
+	if phase not in [Phase.RUNNING, Phase.PAUSED] or outage:
+		return 0
+	if fault or challenges.any(func(event): return event.kind in [3,4,7,8]):
+		return 2
+	if maxf(heat, pressure) >= WARNING_LEVEL:
+		return 1
+	return 0
+
 func cooling_factor() -> float:
 	if training:
 		return 1.0
 	var previous = profile()[maxi(0, period() - 1)]
-	var wave = ((int(ticks / (10 * HZ)) + shift * 3) % 4) * 0.06
+	var wave = ((period() + shift * 3) % 4) * 0.06
 	return clampf(1.05 - previous * 0.002 - wave, 0.68, 1.0)
 
 func steam_factor() -> float:
 	if training:
 		return 1.0
-	var wave = ((int(ticks / (12 * HZ)) + shift * 2) % 4) * 0.07
+	var wave = ((period() + shift * 2) % 4) * 0.07
 	return clampf(1.0 - target() * 0.0015 - wave, 0.68, 1.0)
 
 func operating_target_conditions() -> Array:
@@ -412,8 +422,9 @@ func operating_target_conditions() -> Array:
 	return [target(), cooling_factor(), steam_factor(), floori(heat / 10.0), thermal_capacity(), steam_capacity(), export_capacity(), core_fraction(), equipment_models.duplicate(), upgraded_steam, station_infrastructure.duplicate(), crew.assist("AuxOp"), crew.assist("Electrician"), fault, kinds, factors]
 
 func operating_targets() -> Dictionary:
-	var conditions = operating_target_conditions()
-	if conditions != target_cache_conditions:
+	var conditions = operating_target_conditions() if phase == Phase.READY else []
+	if target_cache_period != period() or target_cache.is_empty() or (phase == Phase.READY and conditions != target_cache_conditions):
+		target_cache_period = period()
 		target_cache_conditions = conditions
 		target_cache = perfect_operating_settings()
 	return target_cache
@@ -562,6 +573,8 @@ func remember_plant():
 		starting_state[key] = get(key)
 
 func start_training():
+	target_cache_period = -1
+	target_cache.clear()
 	training = true
 	rods = 0
 	load = 0
@@ -768,6 +781,8 @@ func toggle() -> void:
 			remember_plant()
 		installed_this_stop = false
 		ticks = 0
+		target_cache_period = -1
+		target_cache.clear()
 		fuel_retirements = 0
 		sales = 0
 		burned = 0
@@ -956,7 +971,7 @@ const SAVE_FIELDS = [
 	"fuel","batch_age","core_size","core_bundles","fresh_storage_upgraded","emergency_loans","career_over","outage_fee","fuel_retirements","fresh_bundles","spent_bundles","storage_expense","settled_upkeep","pending_reload_discount","active_reload_discount","station_infrastructure","fleet_infrastructure","reload_required","outage","reloaded",
 	"sales","sales_credited_live","requested","accepted","tracking_score","tracking_time","reason","cash","burned","bonus","manager_reward","planned_manager_rate","unlocked","installed_this_stop",
 	"efficient","upgraded_rpv","upgraded_steam","upgraded_grid","equipment_models","starting_state",
-	"wages","outage_wages","dispatch_target","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects","coordination_ticks","inspection_saved","review_state","review_countdown","review_reward"
+	"target_cache_period","target_cache","wages","outage_wages","dispatch_target","repair_ticks","fault_ticks","crew_orders","crew_grid_target","event_schedule","challenges","challenge_results","challenge_effects","coordination_ticks","inspection_saved","review_state","review_countdown","review_reward"
 ]
 
 const SAVE_HISTORY_LIMIT = 5
@@ -1096,6 +1111,9 @@ func load_snapshot(snapshot: Dictionary) -> bool:
 	if not valid_snapshot(snapshot):
 		return false
 	snapshot = snapshot.duplicate(true)
+	target_cache_period = -1
+	target_cache.clear()
+	target_cache_conditions.clear()
 	for key in SAVE_FIELDS:
 		if snapshot.has(key):
 			set(key,snapshot[key])
